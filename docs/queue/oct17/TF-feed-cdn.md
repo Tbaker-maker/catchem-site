@@ -17,7 +17,7 @@ MAIN JOB (one job, sized to finish in one usage window): Make every data URL in 
 
 RULES: no new costs, no extra API calls, keep page load the same or faster. Minimize human steps. User-facing copy: no em dashes; no buy, sell, hold, support, resistance, bottom, printed, play, target, invest, stack, load up or crypto words.
 
-KEEP GOING: when this merges, report, then wait for the RD prompt that starts publishing public-data and stops committing feed/items, sets and buckets to main.
+KEEP GOING: when this merges, report, then wait for the RD prompt that starts publishing public-data and stops committing feed/items, sets and buckets to main. Note: this replaces the release-asset plan in P-1017-RD15, because browsers cannot fetch GitHub release assets (no CORS).
 
 BONUS (only if usage is left): Add a test that a 404 on public-data falls back to main and the second file in the same session goes straight to the base that worked, plus a test that no raw main URL is hardcoded outside the config function. Merge each finished piece as its own small green PR.
 
