@@ -1,6 +1,6 @@
 // Overwritten by scripts/build.mjs on deploy with the git commit being shipped.
-export const BUILD_SHA = "dev";
-export const BUILD_DATE = "2026-09-28";
+export const BUILD_SHA = "9b4e8994d6b93e8fb77a5ea73c69f74451658b3c";
+export const BUILD_DATE = "2026-10-28";
 
 export function formatStamp(sha, date) {
   const short = String(sha || "dev").slice(0, 7) || "dev";
