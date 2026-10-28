@@ -35,7 +35,7 @@ assert.match(index, /cardImagesSealed/);
 
 const data = readFileSync(new URL("../src/data.mjs", import.meta.url), "utf8");
 assert.match(data, /prodrow:v3:/);
-assert.match(data, /rawpub:v3:/);
+assert.match(data, /rawpub:v4:/);
 assert.match(data, /publicDataVersion/);
 assert.match(data, /warmBucket/);
 assert.match(data, /prodrow-bucket:v3:/);
