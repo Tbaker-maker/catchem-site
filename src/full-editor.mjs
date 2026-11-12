@@ -10,6 +10,49 @@ export const PAPER_URL = browserAssetUrl("research/assets/" + "paper-" + "rows.j
 export const POCKET_URL = browserAssetUrl("research/assets/" + "pocket-" + "rows.json");
 export const PAPER_PATH = "/data/editor/" + "paper-" + "rows.json";
 export const POCKET_PATH = "/data/editor/" + "pocket-" + "rows.json";
+export const POCKET_IMG_PREFIX = "/data/editor/pocket/";
+
+// Official paper scans live at /data/editor/tcg/{set}/{num}_hires.png.
+// /cards/seed/{id}.png is almost always unpublished (404), including vintage
+// Base Charizard (base1-4). Pocket pictures go through /data/editor/pocket/{id}.
+export function tcgHiresPath(idOrSrc) {
+  const raw = String(idOrSrc || "").trim();
+  const seed = raw.match(/^\/cards\/seed\/([A-Za-z0-9-]+)\.png$/i);
+  const key = seed ? seed[1] : raw;
+  if (/^tcgp-[A-Za-z0-9-]+$/i.test(key)) return "";
+  if (/^(jp|c30|pk)-/i.test(key)) return "";
+  const m = key.match(/^([a-z0-9]+)-([A-Za-z0-9._-]+)$/i);
+  if (!m) return "";
+  return "/data/editor/tcg/" + m[1].toLowerCase() + "/" + m[2] + "_hires.png";
+}
+
+export function editorScanUrls(card) {
+  const c = card && typeof card === "object" ? card : { id: card };
+  const id = String((c && c.id) || "");
+  const src = String((c && c.src) || "");
+  const out = [];
+  const add = (u) => { if (u && !out.includes(u)) out.push(u); };
+  if ((c && c.kind === "pocket") || /^tcgp-[A-Za-z0-9-]+$/i.test(id)) {
+    if (id) add(POCKET_IMG_PREFIX + id);
+    return out;
+  }
+  const tcg = tcgHiresPath(src || id);
+  if (tcg) {
+    add(tcg);
+    add(tcg.replace(/_hires\.png$/, ".png"));
+  }
+  if (src.indexOf("/img/") === 0 || src.indexOf("/thumb/") === 0) {
+    const m = src.match(/^\/(?:img|thumb)\/([^/]+)\/([^/?#]+)/);
+    if (m) {
+      add("/data/editor/tcg/" + m[1] + "/" + m[2] + "_hires.png");
+      add("/data/editor/tcg/" + m[1] + "/" + m[2] + ".png");
+    }
+  }
+  if (src.indexOf("/data/editor/") === 0) add(src);
+  if (src.indexOf("/cards/") === 0 && src.indexOf("/cards/seed/") !== 0) add(src);
+  return out;
+}
+
 
 export const EXPORT_SIZES = [
   ["X", 1600, 900],
@@ -637,6 +680,14 @@ const AI_JS = `<script id="ai-boot">
       navigator.clipboard.writeText(text).then(done).catch(fallback);
     } else fallback();
   }
+  function shareOrCopy(text, button){
+    if (navigator.share) {
+      navigator.share({ text: text }).catch(function(err){
+        if (err && err.name === "AbortError") return;
+        copy(text, button);
+      });
+    } else copy(text, button);
+  }
   function showLines(lines){
     var out = document.getElementById("ai-out");
     if (!out) return;
@@ -658,9 +709,15 @@ const AI_JS = `<script id="ai-boot">
       x.rel = "noopener";
       x.textContent = "Post to X";
       x.style.cssText = "display:inline-flex;align-items:center;min-height:44px;padding:0 14px;margin-left:8px;text-decoration:none;background:#1a1815;color:#efe9de;border:1px solid #403a33;border-radius:10px;font:600 14px/1 'IBM Plex Sans',system-ui,sans-serif";
+      var sh = document.createElement("button");
+      sh.type = "button";
+      sh.className = "sec";
+      sh.textContent = "Share";
+      sh.onclick = function(){ shareOrCopy(text, sh); };
       out.appendChild(p);
       out.appendChild(b);
       out.appendChild(x);
+      out.appendChild(sh);
     });
     var every = document.createElement("button");
     every.type = "button";
@@ -1042,6 +1099,98 @@ export function rewriteLoadedLines(html) {
   return out;
 }
 
+
+function rewriteScanAndCatalogFetches(html) {
+  let out = String(html || "");
+  out = out.replace(/assetUrl\("pocket-rows\.json[^"]*"\)/g, JSON.stringify(POCKET_PATH));
+  out = out.replace(/assetUrl\("paper-rows\.json[^"]*"\)/g, JSON.stringify(PAPER_PATH));
+  const scanOld = [
+    "    function scanUrls(c) {",
+    "      var s = srcOf(c) || \"\";",
+    "      var out = [];",
+    "      function add(u) { if (u && out.indexOf(u) === -1) out.push(u); }",
+    "      if (!s) return out;",
+    "      if (/^https?:\\/\\//i.test(s)) { add(s); return out; }",
+    "      if (s.indexOf(\"/img/\") === 0 || s.indexOf(\"/thumb/\") === 0) {",
+    "        add(tcgImg(s, true));",
+    "        add(tcgImg(s, false));",
+    "      }",
+    "      add(hiresOf(c));",
+    "      if (s.charAt(0) === \"/\") add(s);",
+    "      add(assetUrl(s));",
+    "      return out;",
+    "    }",
+  ].join("\n");
+  const scanNew = [
+    "    function scanUrls(c) {",
+    "      var s = srcOf(c) || \"\";",
+    "      var out = [];",
+    "      function add(u) { if (u && out.indexOf(u) === -1) out.push(u); }",
+    "      var id = (c && typeof c === \"object\") ? String(c.id || \"\") : String(c || \"\");",
+    "      if ((c && c.kind === \"pocket\") || /^tcgp-[A-Za-z0-9-]+$/i.test(id)) {",
+    "        if (id) add(" + JSON.stringify(POCKET_IMG_PREFIX) + " + id);",
+    "        return out;",
+    "      }",
+    "      var raw = s || id;",
+    "      var seed = String(raw).match(/^\\/cards\\/seed\\/([A-Za-z0-9-]+)\\.png$/i);",
+    "      var key = seed ? seed[1] : String(raw);",
+    "      if (!/^(jp|c30|pk)-/i.test(key)) {",
+    "        var m = key.match(/^([a-z0-9]+)-([A-Za-z0-9._-]+)$/i);",
+    "        if (m) {",
+    "          add(\"/data/editor/tcg/\" + m[1].toLowerCase() + \"/\" + m[2] + \"_hires.png\");",
+    "          add(\"/data/editor/tcg/\" + m[1].toLowerCase() + \"/\" + m[2] + \".png\");",
+    "        }",
+    "      }",
+    "      if (s.indexOf(\"/img/\") === 0 || s.indexOf(\"/thumb/\") === 0) {",
+    "        add(tcgImg(s, true));",
+    "        add(tcgImg(s, false));",
+    "      }",
+    "      if (s.indexOf(\"/data/editor/\") === 0) add(s);",
+    "      if (s.indexOf(\"/cards/\") === 0 && s.indexOf(\"/cards/seed/\") !== 0) {",
+    "        add(s);",
+    "        add(assetUrl(s));",
+    "      }",
+    "      return out;",
+    "    }",
+  ].join("\n");
+  if (out.includes(scanOld)) out = out.split(scanOld).join(scanNew);
+  const scanLocked = [
+    "    function scanUrls(c) {",
+    "      var s = srcOf(c) || \"\";",
+    "      if (!pictureInFile(c)) return [];",
+    "      if (s.indexOf(\"/cards/\") === 0) return [assetUrl(s)];",
+    "      return [];",
+    "    }",
+  ].join("\n");
+  if (out.includes(scanLocked)) out = out.split(scanLocked).join(scanNew);
+  const thumbOld = [
+    "    function thumbOf(c) {",
+    "      var s = srcOf(c);",
+    "      if (s.indexOf(\"/img/\") === 0 || s.indexOf(\"/thumb/\") === 0) return tcgImg(s, true);",
+    "      if (s.indexOf(\"/cards/\") === 0) return assetUrl(s);",
+    "      return s;",
+    "    }",
+  ].join("\n");
+  const thumbLocked = [
+    "    function thumbOf(c) {",
+    "      var s = srcOf(c);",
+    "      if (!pictureInFile(c)) return \"\";",
+    "      if (s.indexOf(\"/cards/\") === 0) return assetUrl(s);",
+    "      return \"\";",
+    "    }",
+  ].join("\n");
+  const thumbNew = [
+    "    function thumbOf(c) {",
+    "      var urls = scanUrls(c);",
+    "      return urls[0] || \"\";",
+    "    }",
+  ].join("\n");
+  if (out.includes(thumbOld)) out = out.split(thumbOld).join(thumbNew);
+  if (out.includes(thumbLocked)) out = out.split(thumbLocked).join(thumbNew);
+  return out;
+}
+
+
 export function patchEditorHtml(html, asOf, mark = "") {
   const date = String(asOf || "").slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error("price date");
@@ -1084,6 +1233,7 @@ export function patchEditorHtml(html, asOf, mark = "") {
   out = rewritePlayAssets(out);
   out = rewriteFirstScreen(out);
   out = rewriteLoadedLines(out);
+  out = rewriteScanAndCatalogFetches(out);
   out = siteSkin(out);
   if (out.includes("Pin two cards. We make a picture.") && !out.includes('id="dl"')) {
     const hook = '<div id="dl" hidden></div>';
@@ -1141,7 +1291,6 @@ export async function patchedPaper(fetchImpl = fetch, now = Date.now()) {
   return body;
 }
 
-export const POCKET_IMG_PREFIX = "/data/editor/pocket/";
 const POCKET_HOSTS = /^https:\/\/(assets\.tcgdex\.net\/en\/tcgp\/|limitlesstcg\.nyc3\.cdn\.digitaloceanspaces\.com\/pocket\/|www\.serebii\.net\/tcgpocket\/)/;
 
 // Pocket pictures are the checked URL Catchem-data stores for each id (column 14).

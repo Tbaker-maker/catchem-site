@@ -1418,7 +1418,7 @@ const worker = {
       let src = "";
       try { src = await pocketImageUrl(id, fetchImpl); } catch {}
       if (!src) return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
-      const img = await fetch(src, { headers: { "User-Agent": "CatchEm-post-office/1.0" } });
+      const img = await fetchImpl(src, { headers: { "User-Agent": "CatchEm-post-office/1.0" } });
       if (!img.ok) return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
       return new Response(img.body, {
         status: 200,

@@ -19,6 +19,7 @@ const share = html.slice(html.indexOf('<script id="share-boot">'), html.indexOf(
 t("the share script ships once and parses", html.split('id="share-boot"').length === 2 && (() => { try { new Function(share.replace(/^<script[^>]*>/, "")); return true; } catch { return false; } })());
 t("the picture goes through the overlay hook", html.includes('var png = (window.__ceOverlay ? window.__ceOverlay(canvas, sel) : canvas).toDataURL("image/png");') && !html.includes('var png = canvas.toDataURL("image/png");'));
 t("each post line has Copy text and a Post to X intent link", html.includes('b.textContent = "Copy text";') && html.includes('"https://x.com/intent/post?text=" + encodeURIComponent(text)') && html.includes('x.textContent = "Post to X";') && html.includes('x.rel = "noopener";'));
+t("each post line has a Share button next to Post to X", html.includes('sh.textContent = "Share";') && html.includes("navigator.share") && html.includes("function shareOrCopy") && html.includes("copy(text, button);"));
 t("nothing posts from the page", !/api\.x\.com|api\.twitter\.com|\/2\/tweets/.test(html));
 t("Download saves the picture as a png", share.includes('dl.textContent = "Download";') && share.includes('a.download = fname();') && share.includes('.png"'));
 t("the overlay is an opt-in checkbox", share.includes('id="ov-on"') && share.includes("Price, date, and 90-day chart on the picture") && share.includes(OVERLAY_PATH));
