@@ -8,6 +8,7 @@ import { SIGNAL_CSS, TILE_JS, chipForSample, signalRowHtml } from "./signal-chip
 import { clearEmailChoice, rememberEmail, validEmail } from "./reads-email.mjs";
 import { WEEKDAYS, WEEKDAY_NAMES, breadthSectionHtml, cleanLength, cleanLengthByDay, cleanPoints, PLAN_POINTS } from "./reads-article.mjs";
 import { entitled } from "./open-access.mjs";
+import { eraBoardHtml } from "./reads-era.mjs";
 // Shared advice-phrase rules (Catchem-data rules/advice-phrases.json). Flag, never rewrite.
 const READ_GUARD = banGuard("read");
 
@@ -544,6 +545,12 @@ export function renderReadsPage(state = {}) {
     const label = row.name || row.id || "Saved product";
     return choice("keep", value, label, true);
   }).join("");
+  const eraHtml = eraBoardHtml({
+    eraDoc: state.eraDoc,
+    readsDoc: state.readsDoc,
+    era: state.era || "",
+    glossary: state.glossary,
+  });
   const beacon = signedIn
     ? `<script>fetch("/api/reads/click",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({kind:"open",id:"reads"})}).catch(function(){});</script>`
     : "";
@@ -583,12 +590,13 @@ export function renderReadsPage(state = {}) {
 .rd-count{min-width:28px;text-align:center;border-radius:999px;background:#e5e5ea;color:#1c1c1e;font:600 13px/28px var(--sans,system-ui);padding:0 8px}
 @media (min-width:1280px){
   .rd-wrap{max-width:1100px;display:grid;grid-template-columns:minmax(0,1fr) 380px;align-items:start}
-  .rd-wrap>h1,.rd-wrap>.rd-note{grid-column:1 / -1}
+  .rd-wrap>h1,.rd-wrap>.rd-note,#rd-era-board{grid-column:1 / -1}
   #rd-form{order:0;grid-column:1}
   #rd-preview{order:0;grid-column:2;position:sticky;top:12px}
 }
 </style>
 <h1>Your reads</h1>
+${eraHtml}
 <section class="rd-card" id="rd-preview">
 <h2 id="rd-sample-h">${sampleHead}</h2>
 <p class="rd-note" id="rd-letter-name">${esc(letterName || "Untitled letter")}</p>

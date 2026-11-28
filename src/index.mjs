@@ -1252,7 +1252,10 @@ export async function renderPath(pathname, fetchImpl = fetch, opts = {}) {
     return html(pageChrome("Indexes", indexListBody(list, market), "Indexes", stamp, "", pageOpts.feed === true));
   }
   if (kind === "reads") {
-    return html(pageChrome("Reads", renderReadsPage(opts.reads || {}), "Your reads", stamp, "", pageOpts.feed === true));
+    const eraDoc = await loadJson("era-buckets.json", fetchImpl).catch(() => null);
+    const readsDoc = await loadJson("reads.json", fetchImpl).catch(() => null);
+    const glossary = await loadJson("glossary.json", fetchImpl).catch(() => null);
+    return html(pageChrome("Reads", renderReadsPage({ ...(opts.reads || {}), era: opts.era || "", eraDoc, readsDoc, glossary }), "Your reads", stamp, "", pageOpts.feed === true));
   }
   if (kind === "weekly" || kind === "scanner") {
     const doc = await loadCatalogue("derived/weekly.json", fetchImpl).catch(() => null);
@@ -1697,7 +1700,7 @@ const worker = {
           const prewarmParam = url.searchParams.get("prewarm") || "";
           const prewarm = prewarmParam === "1" || prewarmParam === "html";
           const prewarmHtml = prewarmParam === "html";
-          const page = await renderPath(url.pathname, fetchImpl, { waitUntil: ctx?.waitUntil ? (p) => ctx.waitUntil(p) : undefined, kv: env?.FEED_KV, anon, prewarm, prewarmHtml, video, feed, premium, reads, collectionCheck: env?.COLLECTION_CHECK === "on", sort: url.searchParams.get("sort") || "", range: url.searchParams.get("range") || "", a: url.searchParams.get("a") || "", b: url.searchParams.get("b") || "", c: url.searchParams.get("c") || "", d: url.searchParams.get("d") || "", set: url.searchParams.get("set") || "", page: url.searchParams.get("page") || "", q: url.searchParams.get("q") || "", kind: url.searchParams.get("kind") || "", premiumMode: premiumMode(env), postOffice: postOfficeOn(env), officeSearch: url.search || "", openAccess: openAccess(env) });
+          const page = await renderPath(url.pathname, fetchImpl, { waitUntil: ctx?.waitUntil ? (p) => ctx.waitUntil(p) : undefined, kv: env?.FEED_KV, anon, prewarm, prewarmHtml, video, feed, premium, reads, collectionCheck: env?.COLLECTION_CHECK === "on", sort: url.searchParams.get("sort") || "", range: url.searchParams.get("range") || "", a: url.searchParams.get("a") || "", b: url.searchParams.get("b") || "", c: url.searchParams.get("c") || "", d: url.searchParams.get("d") || "", set: url.searchParams.get("set") || "", page: url.searchParams.get("page") || "", q: url.searchParams.get("q") || "", kind: url.searchParams.get("kind") || "", era: url.searchParams.get("era") || "", premiumMode: premiumMode(env), postOffice: postOfficeOn(env), officeSearch: url.search || "", openAccess: openAccess(env) });
           if (page) return await withShareMeta(page, url.pathname, kind);
         } catch {
           // Fall through to the baked asset if the catalog did not load.
