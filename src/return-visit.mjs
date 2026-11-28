@@ -765,6 +765,9 @@ export const RETURN_BOOT = `(function(){
         }
       }
       paintButtons();
+      if(doc && /^\\d{4}-\\d{2}-\\d{2}$/.test(doc.asOf||"")){
+        try{ localStorage.setItem("catchem-visit-day", doc.asOf); }catch(e){}
+      }
     });
   }
   document.addEventListener("click", function(ev){

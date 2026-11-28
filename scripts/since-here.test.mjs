@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
+import vm from "node:vm";
 import { flagLine } from "../src/advice-rules.mjs";
-import { returnVisitBody, sinceHere, sinceHereHomeHtml } from "../src/return-visit.mjs";
+import { RETURN_BOOT, returnVisitBody, sinceHere, sinceHereHomeHtml } from "../src/return-visit.mjs";
 
 let fail = 0;
 const t = (name, ok) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) fail++; };
@@ -101,7 +102,28 @@ t("server shell has the heading and one honest line",
 
 const home = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 t("home renders the shell", home.includes('id="since-here"') && home.includes("Since you were last here") && home.includes("Today's changes load from the published files.") && !home.includes('id="since-here-body"></div>'));
-t("home reuses the visit key and the return-visit payload", home.includes('var KEY="catchem-visit-day"') && home.includes('"/api/return-visit"') && home.includes("doc.here"));
+t("home uses its own visit key and the return-visit payload", home.includes('var KEY="catchem-home-visit-day"') && home.includes("setItem(KEY") && home.includes('"/api/return-visit"') && home.includes("doc.here"));
+t("home does not write the watch visit key", !home.includes("catchem-visit-day"));
+const store = { "catchem-visit-day": "2026-10-18" };
+const els = {};
+function el() { return { hidden: false, innerHTML: "", textContent: "", querySelector() { return null; }, removeAttribute() {} }; }
+const context = {
+  localStorage: {
+    getItem(key) { return store[key] || ""; },
+    setItem(key, value) { store[key] = String(value); },
+  },
+  document: { getElementById(id) { if (!els[id]) els[id] = el(); return els[id]; } },
+  fetch: async () => ({ ok: true, json: async () => ({ asOf: "2026-10-25", here: [], lines: [{ text: "Box up 1.0% since Oct 18", href: "/p/tcgcsv-1" }], mode: "return", note: "" }) }),
+  console,
+};
+vm.createContext(context);
+for (const block of home.match(/<script>([\s\S]*?)<\/script>/g) || []) {
+  if (!block.includes("catchem-home-visit-day")) continue;
+  vm.runInContext(block.replace(/^<script>/, "").replace(/<\/script>$/, ""), context);
+}
+await new Promise((resolve) => setTimeout(resolve, 30));
+t("home then watch keeps the watch day", store["catchem-visit-day"] === "2026-10-18" && store["catchem-home-visit-day"] === "2026-10-25");
+t("watch writes its own visit day after it reads it", RETURN_BOOT.indexOf('getItem("catchem-visit-day")') < RETURN_BOOT.indexOf('setItem("catchem-visit-day"') && RETURN_BOOT.includes('setItem("catchem-visit-day"'));
 t("home does not load reads or releases for this module", !home.includes("/data/reads.json") && !home.includes("releases.json"));
 const staticSince = (home.split('id="since-here-body"')[1] || "").split("</div>")[0];
 t("home HTML does not invent read or release rows", !/read|release/i.test(staticSince) && !staticSince.includes("since-here-row"));
