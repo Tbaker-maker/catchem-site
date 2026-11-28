@@ -66,6 +66,8 @@ export function prepareExploreRow(raw) {
   const source = clean(raw.source);
   const date = String(raw.date || raw.asOf || "").slice(0, 10);
   if (!source || !DAY.test(date)) return null;
+  const dateKind = raw.dateKind === "released" || raw.dateKind === "prices" ? raw.dateKind : "";
+  if (!dateKind) return null;
   const name = kind === "sealed" ? sealedName(raw.name) : clean(raw.name);
   if (!name) return null;
   const detail = clean(raw.detail || raw.set || raw.era || "");
@@ -75,6 +77,8 @@ export function prepareExploreRow(raw) {
     detail,
     source,
     date,
+    dateKind,
+    priceAsOf: DAY.test(String(raw.priceAsOf || "").slice(0, 10)) ? String(raw.priceAsOf).slice(0, 10) : "",
     href: safeHref(raw.href),
   };
   if (kind === "sealed") {
@@ -114,12 +118,16 @@ export function catalogRows({ sets = null, products = [], listings = null } = {}
   for (const set of sets?.sets || []) {
     if (!set) continue;
     const slug = String(set.slug || "");
+    const release = String(set.release || "").slice(0, 10);
+    const priceAsOf = String(sets?.asOf || "").slice(0, 10);
     out.push({
       kind: "set",
       name: set.name,
       detail: set.era || "",
       source: setSource,
-      date: String(set.release || "").slice(0, 10),
+      date: release,
+      dateKind: "released",
+      priceAsOf: DAY.test(priceAsOf) ? priceAsOf : "",
       href: /^[a-z0-9-]+$/.test(slug) ? "/sets/" + slug : "",
     });
   }
@@ -135,6 +143,8 @@ export function catalogRows({ sets = null, products = [], listings = null } = {}
       detail: product.detail || product.set || "",
       source: product.source,
       date: product.date || product.asOf || "",
+      dateKind: product.dateKind || "",
+      priceAsOf: product.priceAsOf || "",
       href: product.href || "",
     };
     if (kind === "sealed") {
@@ -198,7 +208,15 @@ function rowHtml(row) {
   const counted = row.kind === "sealed" && row.listingsCounted != null
     ? `<p class="ex-count">${esc(countText(row.listingsCounted))} listings counted</p>`
     : "";
-  return `<article class="ex-row" data-kind="${esc(row.kind)}" data-source="${esc(row.source)}" data-date="${esc(row.date)}"><p class="ex-k">${KIND_LABEL[row.kind]}</p><h2>${title}</h2>${detail}${counted}<p class="ex-src">Source: ${esc(row.source)}</p><p class="ex-date">Date: ${esc(row.date)}</p></article>`;
+  const released = row.dateKind === "released";
+  const priced = row.dateKind === "prices";
+  if (!released && !priced) return "";
+  const dateLine = released ? `Released ${row.date}` : `Prices as of ${row.date}`;
+  const sourceLine = released
+    ? (row.priceAsOf && row.source ? `Source: ${row.source}. Prices as of ${row.priceAsOf}.` : "")
+    : `Source: ${row.source}`;
+  const sourceHtml = sourceLine ? `<p class="ex-src">${esc(sourceLine)}</p>` : "";
+  return `<article class="ex-row" data-kind="${esc(row.kind)}" data-source="${esc(row.source)}" data-date="${esc(row.date)}" data-date-kind="${esc(row.dateKind)}"><p class="ex-k">${KIND_LABEL[row.kind]}</p><h2>${title}</h2>${detail}${counted}${sourceHtml}<p class="ex-date">${esc(dateLine)}</p></article>`;
 }
 
 const CSS = `
@@ -249,7 +267,7 @@ export function renderExplore(rows, query = {}) {
   const list = view.rows.map(rowHtml).join("");
   return `<style>${CSS}</style><main id="main" tabindex="-1" class="wrap ex">
 <h1>Explore</h1>
-<p class="ex-lead">Sets, sealed products, and singles. Each row lists its source and its date.</p>
+<p class="ex-lead">Sets, sealed products, and singles. A set shows its release date. A product shows the price file date.</p>
 <form class="ex-form" method="get" action="/explore" role="search">
 <label for="ex-q">Search<input id="ex-q" name="q" type="search" value="${esc(view.q)}" placeholder="Name" autocomplete="off"></label>
 <label for="ex-kind">Kind<select id="ex-kind" name="kind">${kindOptions}</select></label>
@@ -318,6 +336,7 @@ async function loadShardProducts(fetchImpl, q, kind) {
         set: String(row[2] || ""),
         source,
         date,
+        dateKind: "prices",
         href: (rowKind === "sealed" ? "/p/" : "/c/") + encodeURIComponent(id),
       });
     }

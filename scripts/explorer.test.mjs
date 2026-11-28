@@ -12,15 +12,16 @@ const t = (name, cond) => {
 };
 
 const rows = [
-  { kind: "set", name: "Base Set", source: "TCGplayer market", date: "1999-01-09", detail: "Original" },
-  { kind: "single", name: "Pikachu", source: "TCGplayer market", date: "2026-10-13" },
-  { kind: "single", name: "Kadabra", source: "TCGplayer market", date: "2026-10-02" },
-  { kind: "single", name: "Abra", source: "TCGplayer market", date: "2026-10-03" },
-  { kind: "sealed", name: "NM 151 Elite Trainer Box Near Mint", source: "TCGplayer market", date: "2026-10-23", listingsCounted: 119 },
-  { kind: "sealed", name: "Booster Box", source: "TCGplayer market", date: "2026-10-01" },
-  { kind: "single", name: "No Date Card", source: "TCGplayer market" },
-  { kind: "single", name: "No Source Card", date: "2026-10-02" },
-  { kind: "sealed", name: "LP Hidden Tin", source: "TCGplayer market", date: "2026-09-01", listingsCounted: { n: 4 } },
+  { kind: "set", name: "Base Set", source: "TCGplayer market", date: "1999-01-09", dateKind: "released", priceAsOf: "2026-11-01", detail: "Original" },
+  { kind: "single", name: "Pikachu", source: "TCGplayer market", date: "2026-10-13", dateKind: "prices" },
+  { kind: "single", name: "Kadabra", source: "TCGplayer market", date: "2026-10-02", dateKind: "prices" },
+  { kind: "single", name: "Abra", source: "TCGplayer market", date: "2026-10-03", dateKind: "prices" },
+  { kind: "sealed", name: "NM 151 Elite Trainer Box Near Mint", source: "TCGplayer market", date: "2026-10-23", dateKind: "prices", listingsCounted: 119 },
+  { kind: "sealed", name: "Booster Box", source: "TCGplayer market", date: "2026-10-01", dateKind: "prices" },
+  { kind: "single", name: "No Date Card", source: "TCGplayer market", dateKind: "prices" },
+  { kind: "single", name: "No Source Card", date: "2026-10-02", dateKind: "prices" },
+  { kind: "single", name: "Unlabeled Date", source: "TCGplayer market", date: "2026-10-02" },
+  { kind: "sealed", name: "LP Hidden Tin", source: "TCGplayer market", date: "2026-09-01", dateKind: "prices", listingsCounted: { n: 4 } },
 ];
 
 function articles(html) {
@@ -29,8 +30,11 @@ function articles(html) {
 
 const all = renderExplore(rows, {});
 const found = articles(all);
-t("a row missing a date or source is omitted", !all.includes("No Date Card") && !all.includes("No Source Card") && found.length === 7);
-t("every rendered row includes its source and date", found.every((row) => row.includes("Source: TCGplayer market") && /Date: \d{4}-\d{2}-\d{2}/.test(row) && row.includes("data-source=") && row.includes("data-date=")));
+t("a row missing a date or source is omitted", !all.includes("No Date Card") && !all.includes("No Source Card") && !all.includes("Unlabeled Date") && found.length === 7);
+t("every rendered row includes its source and a labeled date", found.every((row) => row.includes("data-source=") && row.includes("data-date=") && (row.includes("Released ") || row.includes("Prices as of ")) && !/Date: \d{4}/.test(row)));
+const base = found.find((row) => row.includes("Base Set"));
+t("a set release is not labeled as the price date", !!base && base.includes("Released 1999-01-09") && base.includes("Source: TCGplayer market. Prices as of 2026-11-01.") && !base.includes("Date: 1999-01-09"));
+t("a product date is the price file date", found.filter((row) => row.includes('data-date-kind="prices"')).every((row) => /Prices as of \d{4}-\d{2}-\d{2}/.test(row) && row.includes("Source: TCGplayer market")));
 
 const searched = renderExplore(rows, { q: "pika" });
 t("search narrows rows", searched.includes("Pikachu") && !searched.includes("Kadabra") && !searched.includes("Abra") && !searched.includes("Base Set") && !searched.includes("Booster Box"));
@@ -53,6 +57,7 @@ const many = Array.from({ length: PAGE_SIZE + 1 }, (_, i) => ({
   name: `Card ${String(i + 1).padStart(2, "0")}`,
   source: "TCGplayer market",
   date: "2026-10-01",
+  dateKind: "prices",
 }));
 const first = renderExplore(many, { sort: "name" });
 const second = renderExplore(many, { sort: "name", page: 2 });
@@ -62,20 +67,21 @@ t("copy stays plain", !/[\u2014\u2013]/.test(all) && !/\bsold\b/i.test(all) && !
 const built = catalogRows({
   sets: {
     source: "TCGplayer market",
+    asOf: "2026-11-01",
     sets: [
       { slug: "base-set", name: "Base Set", era: "Original", release: "1999-01-09" },
       { slug: "undated", name: "No Release", era: "Original" },
     ],
   },
   products: [
-    { id: "tcgcsv-1", kind: "sealed", name: "Unbroken Bonds Booster Box", set: "Unbroken Bonds", source: "TCGplayer market", date: "2026-11-27" },
-    { id: "tcgcsv-2", kind: "single", name: "Pikachu", source: "", date: "2026-11-27" },
+    { id: "tcgcsv-1", kind: "sealed", name: "Unbroken Bonds Booster Box", set: "Unbroken Bonds", source: "TCGplayer market", date: "2026-11-27", dateKind: "prices" },
+    { id: "tcgcsv-2", kind: "single", name: "Pikachu", source: "", date: "2026-11-27", dateKind: "prices" },
   ],
   listings: {
     products: [{ id: "sm10-booster-box", name: "Unbroken Bonds Booster Box", listingsCounted: { n: 6, date: "2026-11-27" } }],
   },
 });
-t("catalog rows keep a dated set and a sealed count, and drop a row with no source", built.some((row) => row.kind === "set" && row.name === "Base Set" && row.date === "1999-01-09") && !built.some((row) => row.name === "No Release") && !built.some((row) => row.name === "Pikachu") && built.some((row) => row.listingsCounted === 6));
+t("catalog rows label a release and a price date, and drop a row with no source", built.some((row) => row.kind === "set" && row.name === "Base Set" && row.date === "1999-01-09" && row.dateKind === "released" && row.priceAsOf === "2026-11-01") && !built.some((row) => row.name === "No Release") && !built.some((row) => row.name === "Pikachu") && built.some((row) => row.listingsCounted === 6 && row.dateKind === "prices"));
 
 t("explore is a page", pageKind("/explore") === "explore" && pageKind("/explore/") === "explore");
 
@@ -84,6 +90,8 @@ const files = {
   "counts.json": { asOf: "2026-11-01", source: "TCGplayer market", updatedAt: "2026-11-01T00:00:00Z" },
   "sets.json": { asOf: "2026-11-01", source: "TCGplayer market", sets: [{ slug: "base-set", name: "Base Set", era: "Original", release: "1999-01-09" }] },
   "feed/status.json": { images: { tcgplayer: true } },
+  "feed/search/manifest.json": { shards: { "sealed-un": true } },
+  "feed/search/shards/sealed-un.json": [["tcgcsv-242436", "Unbroken Bonds Booster Box", "Unbroken Bonds", "", "", "sealed", 10]],
 };
 const fetchImpl = async (url) => {
   const rel = (String(url).split("/public/")[1] || "").split("?")[0];
@@ -91,7 +99,7 @@ const fetchImpl = async (url) => {
   return { ok: false, status: 404, json: async () => null, text: async () => "" };
 };
 const live = await (await renderPath("/explore", fetchImpl, {})).text();
-t("the route draws the set with its source and date", live.includes("Base Set") && live.includes("TCGplayer market") && live.includes('data-date="1999-01-09"') && live.includes('action="/explore"') && !live.includes("No Release"));
+t("the route labels the set release and the price file date", live.includes("Base Set") && live.includes("Released Jan 9, 1999") && live.includes('data-date="1999-01-09"') && live.includes("Prices as of Nov 1") && live.includes("Source: TCGplayer market") && !/Date:/.test(live) && live.includes('action="/explore"') && !live.includes("No Release"));
 resetJsonCache();
 
 const env = {
@@ -105,6 +113,12 @@ t("default worker HTML for /explore contains the explorer heading", workerRes.st
 const flagged = await entry.fetch(new Request("https://catchemtcg.com/explore"), { ...env, TF_EXPLORE: "on" }, ctx);
 const flaggedHtml = await flagged.text();
 t("TF_EXPLORE on still serves the wander page", flagged.status === 200 && flaggedHtml.includes("<h1>Wander.</h1>") && !flaggedHtml.includes("<h1>Explore</h1>"));
+resetJsonCache();
+const sealedSearch = await entry.fetch(new Request("https://catchemtcg.com/explore?q=unbroken&kind=sealed"), env, ctx);
+const productPage = await sealedSearch.text();
+t("a sealed search uses the price file date and a product link", sealedSearch.status === 200 && productPage.includes('href="/p/tcgcsv-242436"') && productPage.includes("Prices as of Nov 1") && productPage.includes('data-date="2026-11-01"') && productPage.includes("Source: TCGplayer market") && !productPage.includes("Released Jan 9, 1999") && pageKind("/p/tcgcsv-242436") === "product");
+const productHit = await renderPath("/p/tcgcsv-242436", fetchImpl, {});
+t("a product link is the product route", pageKind("/p/tcgcsv-242436") === "product" && productHit.status === 404);
 resetJsonCache();
 
 if (fail) {
