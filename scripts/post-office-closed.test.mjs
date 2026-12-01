@@ -19,7 +19,7 @@ t("the flag is off unless the value is on", postOfficeOn({}) === false && postOf
 
 const home = await readFile(join(root, "index.html"), "utf8");
 const homeHrefs = [...home.matchAll(/href="([^"]*post-office[^"]*)"/g)].map((m) => m[1]);
-t("a closed home shows Closed Beta and links only to the coming soon page", home.includes("Closed Beta") && home.includes("Email and social tools, rebuilt. Closed beta.") && homeHrefs.length >= 2 && homeHrefs.every((href) => href === "/post-office") && !home.includes("/post-office/app") && !home.includes("Post Office editor") && !home.includes("Post Office is open"));
+t("a closed home shows Closed Beta on the tile and the nav does not link Post Office", home.includes("Closed Beta") && home.includes("Email and social tools, rebuilt. Closed beta.") && homeHrefs.length === 1 && homeHrefs[0] === "/post-office" && !home.includes('href="/post-office">Make a post') && !home.includes("/post-office/app") && !home.includes("Post Office editor") && !home.includes("Post Office is open"));
 
 const fetchImpl = async (url) => {
   const u = String(url);
@@ -39,12 +39,12 @@ for (const path of routes) {
   }
   const res = await renderPath(path, fetchImpl);
   const body = await res.text();
-  const closed = body.includes(LINE) && body.includes("Coming soon") && body.includes('content="noindex"') && !TOOL.test(body) && !body.includes("/post-office/app") && body.includes('href="/post-office"') && body.includes("Closed Beta");
+  const closed = body.includes(LINE) && body.includes("Coming soon") && body.includes('content="noindex"') && !TOOL.test(body) && !body.includes("/post-office/app") && !body.includes('href="/post-office"');
   t("render " + path + " does not show the tools", closed);
 }
 
 const sets = await (await renderPath("/sets", fetchImpl)).text();
-t("set pages link the coming soon page, not the editor", sets.includes('href="/post-office"') && sets.includes("Closed Beta") && !sets.includes("/post-office/app") && !sets.includes("Post Office editor"));
+t("set pages hide Post Office until the flag is on", !sets.includes('href="/post-office"') && !sets.includes("Closed Beta") && !sets.includes("/post-office/app") && !sets.includes("Post Office editor"));
 const setsOn = await (await renderPath("/sets", fetchImpl, { POST_OFFICE: "on" })).text();
 t("the plain nav link returns only when the flag is on", setsOn.includes('href="/post-office">Make a post') && !setsOn.includes("Closed Beta"));
 
@@ -80,7 +80,7 @@ const homeAssets = {
 };
 const homeOff = await (await worker.fetch(new Request("https://catchemtcg.com/"), { ...env, ASSETS: homeAssets })).text();
 const homeOffHrefs = [...homeOff.matchAll(/href="([^"]*post-office[^"]*)"/g)].map((m) => m[1]);
-t("served home stays Closed Beta and never reaches the editor", homeOff.includes("Closed Beta") && homeOff.includes("Email and social tools, rebuilt. Closed beta.") && homeOffHrefs.length >= 2 && homeOffHrefs.every((href) => href === "/post-office") && !homeOff.includes("/post-office/app") && !homeOff.includes("Post Office editor"));
+t("served home stays Closed Beta on the tile and never reaches the editor", homeOff.includes("Closed Beta") && homeOff.includes("Email and social tools, rebuilt. Closed beta.") && homeOffHrefs.length === 1 && homeOffHrefs[0] === "/post-office" && !homeOff.includes("/post-office/app") && !homeOff.includes("Post Office editor"));
 const homeOn = await (await worker.fetch(new Request("https://catchemtcg.com/"), { ...env, ASSETS: homeAssets, POST_OFFICE: "on" })).text();
 t("an open home has no Closed Beta text", !homeOn.includes("Closed Beta") && !homeOn.includes("Email and social tools, rebuilt. Closed beta.") && homeOn.includes('href="/post-office">Make a post') && homeOn.includes("Every card and every artist. Pick one and the post is ready for X or Facebook.") && !homeOn.includes('class="po-beta"'));
 

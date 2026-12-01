@@ -45,10 +45,10 @@ t("gate fails closed on a stripe link and on Get Premium", checkoutLeak('<a href
 
 const home = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const paintedOpen = paintPublicHtml(home, "/", {});
-t("open access strips the club and the Premium nav", !paintedOpen.includes("Join the Catch'em Club") && !paintedOpen.includes("Join the Premium waitlist") && !paintedOpen.includes("See Premium") && !paintedOpen.includes("$14.99") && !paintedOpen.includes("Discord Premium") && !paintedOpen.includes("<span>Premium</span>") && checkoutLeak(paintedOpen) === "" && paintedOpen.includes(">Discord<"));
+t("open access strips the club and the Premium nav", !paintedOpen.includes("Join the Catch'em Club") && !paintedOpen.includes("Join the Premium waitlist") && !paintedOpen.includes("See Premium") && !paintedOpen.includes("$14.99") && !paintedOpen.includes("Discord Premium") && !paintedOpen.includes("<span>Premium</span>") && checkoutLeak(paintedOpen) === "" && paintedOpen.includes(">Join the Discord"));
 const gated = { OPEN_ACCESS: "false" };
 const painted = paintPublicHtml(home, "/", gated);
-t("switch off: baked home has no club to rewrite", !painted.includes("Join the Premium waitlist") && !painted.includes("Join the Catch'em Club") && !painted.includes("$14.99") && !painted.includes("First 222") && checkoutLeak(painted) === "" && !painted.includes("Discord Premium") && painted.includes(">Discord<") && painted.includes(">Join the Discord"));
+t("switch off: baked home has no club to rewrite", !painted.includes("Join the Premium waitlist") && !painted.includes("Join the Catch'em Club") && !painted.includes("$14.99") && !painted.includes("First 222") && checkoutLeak(painted) === "" && !painted.includes("Discord Premium") && painted.includes(">Join the Discord"));
 t("switch off + live home has no baked club", !paintPublicHtml(home, "/", { PREMIUM_MODE: "live", OPEN_ACCESS: "false" }).includes("See Premium") && !paintPublicHtml(home, "/", { PREMIUM_MODE: "live", OPEN_ACCESS: "false" }).includes("First 222") && !paintPublicHtml(home, "/", { PREMIUM_MODE: "live", OPEN_ACCESS: "false" }).includes("Join the Catch'em Club"));
 
 const block = premiumEmailBlock("waitlist");

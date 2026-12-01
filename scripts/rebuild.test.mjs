@@ -358,9 +358,9 @@ t("a 6-month marker needs the day 183 back", rangeMarker([["2026-09-26", 12], ["
   t("a kept listings line is the only supply sentence", drawn.includes("Fewer copies listed") && !drawn.includes("The listings line is off."));
 }
 t("a card picture is the catalogue hit for that id", cardPage.includes("/data/editor/tcg/base1/1_hires.png") && !cardPage.includes("tcgplayer-cdn.tcgplayer.com") && !cardPage.includes("images.pokemontcg.io"));
-t("a card page does not link the hidden pages", !/href="\/(feed|board|receipts|accuracy|movers)/.test(cardPage));
+t("a card page does not link the hidden pages", !/href="\/(board|receipts|accuracy|movers)/.test(cardPage) && cardPage.includes('href="/feed"'));
 const setHtml = await (await renderPath("/sets/base", fetchImpl)).text();
-t("a set page does not link the hidden pages", !/href="\/(feed|board|receipts|accuracy|movers)/.test(setHtml));
+t("a set page does not link the hidden pages", !/href="\/(board|receipts|accuracy|movers)/.test(setHtml) && setHtml.includes('href="/feed"'));
 t("a set page uses the catalogue id or the branded tile", setHtml.includes("function pictureSrc") && setHtml.includes("row.icon") && setHtml.includes("function cropStyle") && setHtml.includes("brandedTile") && setHtml.includes("catalogue-images.json") && setHtml.includes("/api/card-img?pid=") && setHtml.includes("Sealed line") && !setHtml.includes("tcgplayer-cdn.tcgplayer.com/product/") && !setHtml.includes("images.pokemontcg.io") && !setHtml.includes("String(data.logo)") && !setHtml.includes("The picture is missing."));
 t("a visible row has a picture or a branded tile", visualGaps(cardPage).length === 0 && visualGaps(setHtml).length === 0 && visualGaps(renderSearch()).length === 0 && visualGaps((await (await renderPath("/artists/ken-sugimori", fetchImpl)).text())).length === 0 && visualGaps((await (await renderPath("/board", fetchImpl, { feed: true })).text())).length === 0);
 const board = await (await renderPath("/board", fetchImpl, { feed: true })).text();
@@ -400,7 +400,7 @@ t("movers redirects to the board when the flag is on", movedOn.status === 301 &&
 const pulseOn = await worker.fetch(new Request("https://catchemtcg.com/pulse"), on);
 t("pulse redirects to the feed when the flag is on", pulseOn.status === 301 && pulseOn.headers.get("location").endsWith("/feed"));
 t("the header is one row and the dock hides on a wide screen", feedHtml.includes("menu-btn") && feedHtml.includes("min-width:1024px") && feedHtml.includes(".dock{display:none") && feedHtml.includes("TCGplayer market") && !feedHtml.includes("2 days of history") && !feedHtml.includes("Axis from the low"));
-t("the feed nav shows only when the flag is on", !/href="\/feed"/.test(cardPage) && cardPage.includes("Sets") && (await (await renderPath("/c/tcgcsv-10", fetchImpl, { feed: true })).text()).includes('href="/feed">Feed'));
+t("the shared nav names Feed and the feed route stays gated when the flag is off", cardPage.includes('href="/feed">Feed') && (await renderPath("/feed", fetchImpl, {})).status === 302 && (await (await renderPath("/c/tcgcsv-10", fetchImpl, { feed: true })).text()).includes('href="/feed">Feed'));
 t("a vote that does not save uses plain words", feedHtml.includes("Votes are not open yet.") && !feedHtml.includes("server store"));
 t("a mover name keeps the main width", board.includes("row mover") && board.includes("-webkit-line-clamp:2") && board.includes("mover-stat"));
 const indexHtml = await readFile(new URL("../index.html", import.meta.url), "utf8");
@@ -415,7 +415,7 @@ t("switch off + live mode does not restore a baked club", !homeLive.includes("Jo
 
 t("homepage does not claim a free Premium entry route", !homeOff.includes("free entry route") && !/AMOE|no purchase necessary/i.test(homeOff) && !homeOff.includes("giveaway auto-entry") && homeOff.includes("Watch the Stadium live"));
 t("the homepage What you get row leads with the Feed", homeOff.includes("<h3>Feed</h3>") && homeOff.includes("Daily market reads.") && homeOff.includes("Weekly and monthly wraps, built with the community.") && homeOff.includes('href="/feed">Open the Feed') && !homeOff.includes("<h3>Sets</h3>") && homeOff.includes('href="/sets">Sets</a>') && homeOff.includes("<h3>Post Office</h3>") && homeOff.includes("Closed Beta") && homeOff.includes('href="/post-office"') && !homeOff.includes("/post-office/app") && !homeOff.includes("Post Office is open") && homeOff.includes("<h3>The Community</h3>"));
-t("the homepage hero and nav gain a feed link only when the flag is on", (homeOff.match(/href="\/feed"/g) || []).length === 1 && !homeOff.includes('class="btn btn-primary" href="/feed"') && (homeOn.match(/href="\/feed"/g) || []).length === 4 && homeOn.includes('class="btn btn-primary" href="/feed">Open the Feed'));
+t("the homepage keeps Feed in the nav and adds the gold feed button only when the flag is on", (homeOff.match(/href="\/feed"/g) || []).length === 3 && !homeOff.includes('class="btn btn-primary" href="/feed"') && (homeOn.match(/href="\/feed"/g) || []).length === 4 && homeOn.includes('class="btn btn-primary" href="/feed">Open the Feed'));
 t("the hero is search plus one gold choice", homeOn.includes('class="hero-search"') && homeOn.includes('class="btn btn-primary" href="/feed">Open the Feed') && !homeOn.includes('class="btn btn-ghost" href="/post-office">Post Office') && homeOff.includes('class="btn btn-primary" href="/sets">Browse sets'));
 t("the home screen keeps the wordmark and drops the stacked outline", homeOff.includes('class="brand">Catch\'em<span>.</span>') && !homeOff.includes('class="fan"') && !homeOff.includes(".fan{"));
 const abra = "Abra latest price fell from $1.94 on Sep 3 to $1.48 on Oct 3, down 23.7%.";
@@ -469,7 +469,7 @@ t("a canceled checkout says nothing was charged", stopped.includes("No charge.")
 t("premium does not claim free entry or AMOE", !/free entry|AMOE|no purchase necessary|mail-?in/i.test(premiumLive));
 t("premium marks not-yet-live perks coming soon", premiumLive.includes('Vault Votes <span class="prem-soon">Coming soon</span>') && premiumLive.includes('Member drops <span class="prem-soon">Coming soon</span>') && !premiumLive.includes("member-only drops") && !premiumLive.includes("Premium votes"));
 t("premium does not promise a Stadium giveaway auto-entry", !premiumLive.includes("monthly Stadium giveaway auto-entry") && !premiumLive.includes("giveaway auto-entry") && premiumLive.includes("Watch up to 25 cards or products."));
-t("join premium uses the discord flow", premiumLive.includes('class="prem-join" href="https://discord.gg/fUSjxDX4Hy"') && !premiumLive.includes("checkout.stripe.com") && !/href="\/(feed|board|receipts|accuracy)/.test(premiumLive));
+t("join premium uses the discord flow", premiumLive.includes('class="prem-join" href="https://discord.gg/fUSjxDX4Hy"') && !premiumLive.includes("checkout.stripe.com") && !/href="\/(board|receipts|accuracy)/.test(premiumLive));
 t("the chart readout sits above the buttons", feedHtml.includes("chart-readout") && feedHtml.includes("pointerdown") && !feedHtml.includes("chart-hover"));
 
 const fact = {

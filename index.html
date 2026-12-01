@@ -49,6 +49,14 @@ a{color:var(--gold)}
 .site-bar nav{display:flex;flex-wrap:wrap;gap:8px 16px}
 .site-bar nav a{color:var(--soft);text-decoration:none;font:500 14.5px/1 var(--sans);min-height:44px;display:inline-flex;align-items:center}
 .site-bar nav a:hover{color:var(--gold)}
+.nav-more{position:relative}
+.nav-more summary{list-style:none;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;color:var(--soft);font:500 14.5px/1 var(--sans)}
+.nav-more summary::-webkit-details-marker{display:none}
+.nav-group{margin:8px 0 0;color:var(--gold);font:600 12px/1.3 var(--sans)}
+.nav-more-list{display:flex;flex-direction:column}
+@media (min-width:1280px){
+  .nav-more-list{position:absolute;right:0;top:100%;z-index:30;min-width:220px;padding:8px;background:#1a1815;border:1px solid var(--line);border-radius:16px}
+}
 @media (max-width:1279px){
   .menu-btn{display:inline-flex;align-items:center}
   .site-bar nav{display:none;position:absolute;top:56px;left:0;right:0;background:#1a1815;border-bottom:1px solid var(--line);padding:8px 12px;flex-direction:column;z-index:6}
@@ -145,7 +153,7 @@ input[type=email]:focus{outline:2px solid var(--gold);outline-offset:1px;border-
 
 footer{padding:44px 0 64px;color:var(--faint);font-size:14px;line-height:1.7}
 footer p{margin:0 0 10px;max-width:62ch}
-footer a{color:var(--gold)}
+footer a{color:var(--gold);min-height:44px;display:inline-flex;align-items:center}
 .club{margin:0 0 28px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:22px 20px}
 .club h2{margin:0 0 8px}
 .club-line{margin:0 0 16px;color:var(--soft);max-width:48ch}
@@ -218,14 +226,7 @@ footer a{color:var(--gold)}
   <a class="logo" href="/">Catch'em<span>.</span></a>
   <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
   <nav id="site-nav">
-    <a href="/sets">Sets</a>
-    <a href="/rip">Rip value</a>
-    <a href="/heatmap">Heatmap</a>
-    <a href="/artists">Artists</a>
-    <a href="/search">Search</a>
-    <a href="/watch">Watch</a>
-    <a class="po-beta-link" href="/post-office" data-po="closed">Post Office <span class="po-beta">Closed Beta</span></a>
-    <a href="https://discord.gg/fUSjxDX4Hy" rel="noopener">Discord</a>
+    <a href="/feed">Feed</a><a href="/explore">Explore</a><a href="/rip">Rip value</a><a href="/heatmap">Heatmap</a><a href="/collection">Collection</a><a href="/search">Search</a><details class="nav-more"><summary>More</summary><div class="nav-more-list"><p class="nav-group">Prices</p><a href="/sets">Sets</a><a href="/watch">Watch</a><a href="/indexes">Indexes</a><a href="/weekly">Weekly</a><a href="/promos">Promos</a><a href="/compare">Compare</a><a href="/artists">Artists</a><p class="nav-group">Tools</p><a href="/tools">Tools</a><a href="/scanner">Scanner</a><a href="/alerts">Alerts</a><a href="/releases">Releases</a><a href="/reads">Reads</a><p class="nav-group">Learn</p><a href="/methodology">Methodology</a><a href="/status">Status</a><a href="/corrections">Corrections</a></div></details>
   </nav>
 </header>
 <main id="top">
@@ -341,19 +342,13 @@ footer a{color:var(--gold)}
 </div>
 </main>
 
-<footer>
+<footer class="site-foot">
   <div class="wrap">
-    <p>Not affiliated with Nintendo, The Pokémon Company, or Creatures.</p>
-    <p>Catch'em. From Base Set to the latest drops. Card images and names are © Pokémon / Nintendo / Creatures / GAME FREAK. Catch'em is a fan project and is not endorsed by them or by TCGplayer. Prices labeled TCGplayer market come from TCGplayer, published the day before the date shown.</p>
-    <p><a href="/methodology">How the numbers are made</a> · <a href="/rotation">Rotation and print runs</a> · <a href="/search">Search</a> · <a href="mailto:support@catchemtcg.com">support@catchemtcg.com</a></p>
-    <p class="legal-links"><a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/disclaimer">Disclaimer</a></p>
+    <p>Catch'em. From Base Set to the latest drops.</p><p>Prices and counts are informational. Each number shows its source and date.</p><p>Not affiliated with Nintendo, The Pokémon Company, or Creatures.</p><p>Catch'em is a fan project. Card names are © Pokémon / Nintendo / Creatures / GAME FREAK. Prices labeled TCGplayer market come from TCGplayer, published the day before the date shown. This product uses TCGplayer data but is not endorsed or certified by TCGplayer.</p><p><a href="/methodology">Methodology</a> · <a href="/status">Status</a> · <a href="/corrections">Corrections</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/disclaimer">Disclaimer</a></p>
   </div>
 </footer>
 <nav class="dock" aria-label="Primary">
-  <a href="/" aria-current="page"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-5h-6v5H5a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
-  <a href="/sets"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg><span>Sets</span></a>
-  <a href="/search"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg><span>Search</span></a>
-  <a href="/collection"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 9h6"/><path d="M9 13h6"/><path d="M9 17h4"/></svg><span>Collection</span></a>
+  <a href="/feed"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="5" rx="2"/><rect x="4" y="13" width="16" height="6" rx="2"/></svg><span>Feed</span></a><a href="/explore"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg><span>Explore</span></a><a href="/rip"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2 6h6l-5 4 2 6-5-3-5 3 2-6-5-4h6z"/></svg><span>Rip value</span></a><a href="/heatmap"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="10" height="6" rx="1"/><rect x="3" y="11" width="10" height="10" rx="1"/><rect x="15" y="11" width="6" height="10" rx="1"/></svg><span>Heatmap</span></a><a href="/collection"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 9h6"/><path d="M9 13h6"/><path d="M9 17h4"/></svg><span>Collection</span></a>
 </nav>
 <script>
 (function(){

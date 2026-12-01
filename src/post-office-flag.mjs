@@ -27,9 +27,13 @@ export function postOfficeOn(env) {
   return String(env?.POST_OFFICE || "").trim().toLowerCase() === "on";
 }
 
-// The baked home page is the closed beta. Flag on restores the old link and tile.
+// The baked home page keeps Post Office out of the nav. Flag on adds the live link.
 export function paintHomePostOffice(html, on) {
   const src = String(html || "");
   if (!on) return src;
-  return src.split(CLOSED_NAV).join(OPEN_NAV).split(CLOSED_TILE).join(OPEN_TILE);
+  let next = src.split(CLOSED_NAV).join(OPEN_NAV).split(CLOSED_TILE).join(OPEN_TILE);
+  if (!next.includes('href="/post-office">Make a post</a>') && next.includes('<p class="nav-group">Tools</p>')) {
+    next = next.replace('<p class="nav-group">Tools</p>', '<p class="nav-group">Tools</p>' + OPEN_NAV);
+  }
+  return next;
 }
