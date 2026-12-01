@@ -1,3 +1,4 @@
+import { ROOT_CSS } from "./design.mjs";
 // /terms, /privacy, /disclaimer: rendered from LEGAL_TEXT in the site chrome.
 import { LEGAL_TEXT } from "./legal-text.mjs";
 import { REFUND_LINE } from "./policy.mjs";
@@ -28,7 +29,7 @@ export function legalBody(key) {
   return out.join("\n");
 }
 
-const CSS = `<style>.lg{max-width:720px;margin:0 auto;padding:28px 16px 48px}.lg-card{background:#1a1815;border:1px solid #2f2b26;border-radius:22px;padding:28px 22px}.lg h1{margin:0 0 6px}.lg-date{margin:0 0 18px}.lg h2{margin:26px 0 8px;font-size:20px}.lg p,.lg li{line-height:1.65}.lg ul{padding-left:20px;margin:8px 0}.lg li{margin:6px 0}.lg-nav{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 0}.lg-nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid #3a352e;text-decoration:none}</style>`;
+const CSS = `<style>${ROOT_CSS}.lg{max-width:720px;margin:0 auto;padding:28px 16px 48px}.lg-card{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:28px 22px}.lg h1{margin:0 0 6px}.lg-date{margin:0 0 18px}.lg h2{margin:26px 0 8px;font-size:20px}.lg p,.lg li{line-height:1.65}.lg ul{padding-left:20px;margin:8px 0}.lg li{margin:6px 0}.lg-nav{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 0}.lg-nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);text-decoration:none}</style>`;
 
 export function renderLegal(key, stamp = "", opts = {}) {
   if (!TITLES[key]) return "";

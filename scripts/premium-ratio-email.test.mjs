@@ -57,7 +57,7 @@ const none = buildArticle({
 });
 const htmlNone = renderArticle(none, {});
 t("zero reads is one plain line", none.emptyPremium === true && htmlNone.includes("No reads match this premium filter today.") && !htmlNone.includes("Also moving"));
-t("light pills and dark hooks are both in the letter", htmlAll.includes("background:#e5f6ea") && htmlAll.includes("background:#fff4cc") && htmlAll.includes("ce-prem-below") && htmlAll.includes("[data-ogsc]") && htmlAll.includes("#8ee0a8") && htmlAll.includes("#f6dc86"));
+t("light pills and dark hooks are both in the letter", htmlAll.includes("background:#E2F5EA") && htmlAll.includes("background:#F1EEE7") && htmlAll.includes("ce-prem-below") && htmlAll.includes("[data-ogsc]") && htmlAll.includes("#0B7A43") && htmlAll.includes("#C2261D"));
 t("copy has no dashes and no advice", !/[\u2013\u2014]/.test(htmlAll + htmlBelow + htmlNone) && isClean("Below its usual premium") && isClean("Above its usual premium") && isClean("No reads match this premium filter today."));
 t("pill helper is empty when the flag is neutral", premiumPill("") === "" && premiumPill("below").includes("Below its usual premium"));
 

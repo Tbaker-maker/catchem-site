@@ -76,7 +76,7 @@ const html = renderArticle(art, { unsubscribe: "https://catchemtcg.com/reads/ema
 t("the standard article has the approved sections", ["Top move", "The whole group today", "Also moving up", "Moving down", "Listings counted", "Pattern to know", "News"].every((h) => html.includes(h)));
 t("card images, pill deltas and a small table chart, no SVG", html.includes("tcgplayer-cdn.tcgplayer.com/product/") && html.includes("border-radius:999px;padding:3px 10px") && html.includes('valign="bottom"') && !html.includes("<svg"));
 t("lead move has small rounded shop buttons and the footer has the grey commission note", html.includes(">Buy on TCGplayer<") && html.includes(">Buy on eBay<") && html.includes("Catch&#39;em may earn a small commission, at no extra cost to you."));
-t("dark CTA and a small grey footer", html.includes(">See every card in your read<") && /font:400 11px\/1\.5[^"]*;color:#8e8e93/.test(html));
+t("dark CTA and a small grey footer", html.includes(">See every card in your read<") && /font:400 11px\/1\.5[^"]*;color:#545A6E/.test(html));
 const glance = renderArticle({ ...art, length: "glance" }, { more: "https://catchemtcg.com/reads/brief?t=x" });
 t("glance has three moves with Read more anchors and one supply line", (glance.match(/>Read more</g) || []).length === 3 && glance.includes("#top-move") && glance.includes("Supply: ") && !glance.includes("Moving down"));
 const deep = renderArticle({ ...art, length: "deep" });

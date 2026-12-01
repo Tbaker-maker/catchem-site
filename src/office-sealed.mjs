@@ -363,11 +363,11 @@ export const SEALED_JS = `<script id="sealed-boot">
     g.imageSmoothingEnabled = true;
     if (g.imageSmoothingQuality) g.imageSmoothingQuality = "high";
     var bg = g.createRadialGradient(W / 2, H * 0.42, 40, W / 2, H * 0.42, Math.max(W, H) * 0.75);
-    bg.addColorStop(0, "#26221d"); bg.addColorStop(1, "#0c0c0e");
+    bg.addColorStop(0, "var(--ink)"); bg.addColorStop(1, "var(--ink)");
     g.fillStyle = bg; g.fillRect(0, 0, W, H);
     var pad = 48, gap = 36, capH = n === 1 ? 170 : 150, top = 96;
     var slotW = (W - pad * 2 - gap * (n - 1)) / n, slotH = H - top - capH - 40;
-    g.fillStyle = "#c4baab";
+    g.fillStyle = "var(--dim)";
     g.font = "600 22px 'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif";
     g.textAlign = "left"; g.textBaseline = "top";
     g.fillText("SEALED · POKÉMON TCG", pad, 40);
@@ -384,19 +384,19 @@ export const SEALED_JS = `<script id="sealed-boot">
       g.restore();
       g.drawImage(im, dx, dy, dw, dh);
       var cy = top + slotH + 34;
-      g.fillStyle = "#efe9de";
+      g.fillStyle = "var(--ink)";
       g.textAlign = "center";
-      g.font = "600 " + (n === 1 ? 40 : n === 2 ? 34 : 28) + "px Fraunces, Georgia, 'Times New Roman', serif";
+      g.font = "600 " + (n === 1 ? 40 : n === 2 ? 34 : 28) + "px var(--display)";
       var lines = wrap(g, r[1], slotW - 12, 2);
       lines.forEach(function(l, i){ g.fillText(l, x + slotW / 2, cy + i * (n === 1 ? 48 : 40)); });
-      g.fillStyle = "#c4baab";
+      g.fillStyle = "var(--dim)";
       g.font = (n === 1 ? 24 : 21) + "px 'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif";
       g.fillText(r[2] + " · " + r[3], x + slotW / 2, cy + lines.length * (n === 1 ? 48 : 40) + 6);
     });
     var mark = markText();
     if (mark) {
       g.textAlign = "right"; g.textBaseline = "bottom";
-      g.fillStyle = studio() ? "#efe9de" : "#7EB6FF";
+      g.fillStyle = studio() ? "var(--ink)" : "var(--accent)";
       g.font = "600 22px 'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif";
       g.fillText(mark, W - pad, H - 20);
     }
@@ -537,17 +537,17 @@ export const SEALED_JS = `<script id="sealed-boot">
       "#sealed-types{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px}#sealed-types button{flex:0 0 auto;padding:0 14px;white-space:nowrap}" +
       "#sealed-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin:8px 0 16px}" +
       "@media(max-width:480px){#sealed-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}" +
-      ".s-card{display:flex;flex-direction:column;align-items:stretch;text-align:left;padding:8px;background:#1a1815;border:1px solid #2f2b26;border-radius:12px;color:#efe9de;cursor:pointer;min-height:44px}" +
-      ".s-card.pin{border-color:#d9b779;box-shadow:0 0 0 2px #d9b779 inset}" +
-      ".s-pic{display:flex;align-items:center;justify-content:center;aspect-ratio:1/1;background:#12100e;border-radius:8px;overflow:hidden}" +
+      ".s-card{display:flex;flex-direction:column;align-items:stretch;text-align:left;padding:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;color:var(--ink);cursor:pointer;min-height:44px}" +
+      ".s-card.pin{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}" +
+      ".s-pic{display:flex;align-items:center;justify-content:center;aspect-ratio:1/1;background:var(--paper);border-radius:8px;overflow:hidden}" +
       ".s-img{max-width:92%;max-height:92%;object-fit:contain}" +
       ".s-card .meta{display:flex;flex-direction:column;gap:2px;margin-top:6px;font-size:13px;line-height:1.3}" +
-      ".s-card strong{font-size:14px}.s-set{color:#c4baab}.s-price{color:#d9b779;font-weight:600}" +
+      ".s-card strong{font-size:14px}.s-set{color:var(--dim)}.s-price{color:var(--accent);font-weight:600}" +
       ".s-more{grid-column:1/-1}" +
-      "#sealed-tray .slot{position:relative;width:84px;height:84px;background:#1a1815;border:1px solid #2f2b26;border-radius:10px;display:flex;align-items:center;justify-content:center}" +
+      "#sealed-tray .slot{position:relative;width:84px;height:84px;background:var(--surface);border:1px solid var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center}" +
       "#sealed-tray .s-slot{max-width:76px;max-height:76px;object-fit:contain}" +
       "#sealed-tray .drop{position:absolute;top:-8px;right:-8px;width:28px;height:28px;min-height:28px;border-radius:50%;padding:0}" +
-      "#sealed-tray .pos{position:absolute;bottom:2px;left:6px;font-size:12px;color:#c4baab}";
+      "#sealed-tray .pos{position:absolute;bottom:2px;left:6px;font-size:12px;color:var(--dim)}";
     document.head.appendChild(css);
   }
   boot();

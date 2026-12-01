@@ -1,3 +1,4 @@
+import { ROOT_CSS } from "./design.mjs";
 // Master-set variant tracker. Every printing and finish on a set, vs holdings.
 // Copy rules: no em/en dashes, listings counted, no NM on sealed, no advice.
 
@@ -62,11 +63,11 @@ export function variantSummaryLine(tracker) {
   return `${tracker.name}: ${g.have} of ${g.total} printings (${pct}). Cost to finish ${g.cost > 0 ? `$${g.cost.toFixed(2)}` : "not on file"}.`;
 }
 
-const VT_CSS = `.vt .rowcard{padding:14px;border-radius:18px;background:#1a1815;border:1px solid #2f2b26;margin:10px 0}.vt .finish{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.vt .chip{padding:8px 12px;border-radius:999px;border:1px solid #2f2b26;font:600 13px/1.2 var(--sans)}.vt table{width:100%;border-collapse:collapse}.vt td,.vt th{padding:8px 6px;text-align:left;border-bottom:1px solid #2f2b26;font:500 14px/1.3 var(--sans)}.vt .muted{opacity:.7}.vt .progress{height:10px;border-radius:999px;background:#2a2621;overflow:hidden;margin:8px 0}.vt .progress>span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#c4a35a,#e4d2a0)}.vt .celebrate{padding:12px 14px;border-radius:16px;border:1px solid rgba(212,175,55,.45);background:rgba(212,175,55,.10);color:var(--gold);font:600 16px/1.35 var(--sans);margin:8px 0}.vt .pick{display:grid;gap:8px;margin:12px 0}.vt .pick-row{display:flex;gap:8px;flex-wrap:wrap}.vt .pick-row input{flex:1 1 220px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:#1a1815;color:inherit;padding:0 12px;font:inherit}.vt .hits{display:flex;flex-direction:column;gap:6px}.vt .hits button{text-align:left;width:100%}`;
+const VT_CSS = `.vt .rowcard{padding:14px;border-radius:18px;background:var(--surface);border:1px solid var(--line);margin:10px 0}.vt .finish{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.vt .chip{padding:8px 12px;border-radius:999px;border:1px solid var(--line);font:600 13px/1.2 var(--sans)}.vt table{width:100%;border-collapse:collapse}.vt td,.vt th{padding:8px 6px;text-align:left;border-bottom:1px solid var(--line);font:500 14px/1.3 var(--sans)}.vt .muted{opacity:.7}.vt .progress{height:10px;border-radius:999px;background:var(--paper);overflow:hidden;margin:8px 0}.vt .progress>span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--brand),var(--brand))}.vt .celebrate{padding:12px 14px;border-radius:16px;border:1px solid rgba(212,175,55,.45);background:rgba(212,175,55,.10);color:var(--accent);font:600 16px/1.35 var(--sans);margin:8px 0}.vt .pick{display:grid;gap:8px;margin:12px 0}.vt .pick-row{display:flex;gap:8px;flex-wrap:wrap}.vt .pick-row input{flex:1 1 220px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:inherit;padding:0 12px;font:inherit}.vt .hits{display:flex;flex-direction:column;gap:6px}.vt .hits button{text-align:left;width:100%}`;
 
 export function renderVariants(stamp, opts = {}) {
   const focus = focusSlug(opts.set);
-  const body = `<style>${VT_CSS}
+  const body = `<style>${ROOT_CSS}${VT_CSS}
 .vt .chip{min-height:44px;display:inline-flex;align-items:center}
 @media (prefers-reduced-motion:reduce){.vt .progress>span,.vt .celebrate{transition:none!important;animation:none!important}}
 </style><main id="main" tabindex="-1" class="wrap vt"><h1>Variant tracker</h1>

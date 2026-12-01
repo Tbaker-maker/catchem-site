@@ -1,3 +1,4 @@
+import { TOKENS } from "../src/design.mjs";
 import { banGuard } from "../src/advice-rules.mjs";
 import {
   INTERESTING_NOW,
@@ -23,9 +24,9 @@ export function runSharePostTests() {
   for (const card of RECEIPTS) {
     const svg = receiptSvg(card);
     t(`${card.id} has wordmark, gold frame, watermark, source, date, link`,
-      svg.includes("Catch'em")
-      && svg.includes('fill="#12100e"')
-      && svg.includes('stroke="#d9b779"')
+      svg.includes("catch'em")
+      && svg.includes(`fill="${TOKENS.paper}"`)
+      && svg.includes(`stroke="${TOKENS.accent}"`)
       && svg.includes('fill-opacity="0.07"')
       && svg.includes(card.source)
       && svg.includes(card.date)

@@ -1,3 +1,4 @@
+import { ROOT_CSS } from "./design.mjs";
 // "Our read" block on /c/* and /p/* pages, from the item's row in feed/items/<set>.json.
 // Every figure carries its date. Empty fields hide; no block when nothing is backed.
 import { factChips, factCards } from "./read-sheet.mjs";
@@ -33,24 +34,24 @@ export function itemReadBlock(f, { skipRip = false, skipRotation = false, skipWi
   const cardsHtml = fc.ordered || `${fc.range || ""}${fc.cards.join("")}${fc.similar || ""}`;
   const body = `${lineHtml}${detail}${all.length ? `<ul class="rd-chips">${all.join("")}</ul>` : ""}${fc.pattern}${cardsHtml ? `<div class="rd-cards">${cardsHtml}</div>` : ""}`;
   if (!body) return "";
-  return `<section class="item-read" aria-label="Our read"><style>${CSS}</style><h2>Our read</h2>${body}<p class="muted ir-src">${esc(`From our dated files. TCGplayer market, eBay asks and listings counted. As of ${short(doc.asOf)}.`)}</p></section>`;
+  return `<section class="item-read" aria-label="Our read"><style>${ROOT_CSS}${CSS}</style><h2>Our read</h2>${body}<p class="muted ir-src">${esc(`From our dated files. TCGplayer market, eBay asks and listings counted. As of ${short(doc.asOf)}.`)}</p></section>`;
 }
 
-const CSS = `.item-read{display:grid;gap:12px;margin:16px 0;padding:16px;border-radius:20px;background:#15130f;border:1px solid #2f2b26}
+const CSS = `.item-read{display:grid;gap:12px;margin:16px 0;padding:16px;border-radius:20px;background:var(--paper);border:1px solid var(--line)}
 .item-read h2{margin:0;font-size:18px}.ir-line{margin:0;font-size:16px;line-height:1.45}.ir-detail{margin:0;font-size:14px;line-height:1.45}.ir-detail strong{font-weight:650}.ir-src{margin:0;font-size:13px}
 .item-read .rd-chips{display:flex;gap:8px;flex-wrap:wrap;list-style:none;margin:0;padding:0}
-.item-read .rd-chip{min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.06);font:600 14px/1.2 var(--sans)}
-.item-read .rd-pattern,.item-read .rd-card{padding:14px 16px;border-radius:18px;background:#1a1815;border:1px solid #2f2b26}
+.item-read .rd-chip{min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;background:var(--veil);font:600 14px/1.2 var(--sans)}
+.item-read .rd-pattern,.item-read .rd-card{padding:14px 16px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
 .item-read .rd-card h3,.item-read .rd-pattern h3{margin:0 0 6px;font-size:15px}.item-read .rd-card p,.item-read .rd-pattern p{margin:0 0 6px}
 .item-read .rd-lead{font-weight:650;font-size:16px;line-height:1.35}
-.item-read .rd-small{font-size:13px;color:#c4baab}
+.item-read .rd-small{font-size:13px;color:var(--dim)}
 .item-read .rd-bars{display:grid;gap:6px;margin:8px 0 4px;min-height:44px}
 .item-read .rd-bar{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px;align-items:center;min-height:18px}
-.item-read .rd-bar span{font-size:12px;color:#c4baab}
-.item-read .rd-bar i{display:block;height:8px;border-radius:999px;background:#8a8175}
-.item-read .rd-bar.is-pat i{background:#7fc79a}
+.item-read .rd-bar span{font-size:12px;color:var(--dim)}
+.item-read .rd-bar i{display:block;height:8px;border-radius:999px;background:var(--line)}
+.item-read .rd-bar.is-pat i{background:var(--up-bg)}
 .item-read .rd-pattern,.item-read .rd-card{overflow:hidden}
 .item-read a.rd-mom{display:block;color:inherit;text-decoration:none;min-height:44px}
-.item-read a.rd-mom:focus-visible{outline:2px solid #d9b779;outline-offset:3px}
+.item-read a.rd-mom:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
 .item-read .rd-spark{display:block;width:100%;height:72px;min-height:72px;max-width:100%;margin:2px 0 8px}
 .item-read .rd-cards{display:grid;gap:10px}@media(min-width:800px){.item-read .rd-cards{grid-template-columns:1fr 1fr}}`;

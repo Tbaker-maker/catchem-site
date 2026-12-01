@@ -1,3 +1,4 @@
+import { ROOT_CSS } from "./design.mjs";
 // Edge cache for public HTML pages (fix for Cloudflare 1102 "Worker exceeded resource limits").
 //
 // Card, sealed, set and feed pages were rendered on every hit with no-store, so a cold
@@ -75,11 +76,11 @@ export function edgeCacheKey(request, dataVersion = "", buildId = "") {
 // paced prewarm and the build stamp in the cache key keep those off the critical path.
 export function errorPage() {
   const body = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Catch'em · One moment</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0d12;color:#e9ecf2;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-.card{max-width:380px;margin:24px;padding:32px 28px;border-radius:24px;background:#151922;border:1px solid #232937;text-align:center}
-h1{font-size:22px;margin:0 0 8px}p{color:#9aa3b5;margin:0 0 24px}
+<style>${ROOT_CSS}body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--paper);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.card{max-width:380px;margin:24px;padding:32px 28px;border-radius:24px;background:var(--paper);border:1px solid var(--line);text-align:center}
+h1{font-size:22px;margin:0 0 8px}p{color:var(--dim);margin:0 0 24px}
 a,button{display:inline-block;border:0;border-radius:999px;padding:12px 26px;font:600 15px/1 inherit;cursor:pointer;text-decoration:none}
-button{background:#f2c14e;color:#14110a}a{color:#9aa3b5;margin-top:12px}</style></head>
+button{background:var(--brand);color:var(--ink)}a{color:var(--dim);margin-top:12px}</style></head>
 <body><main class="card"><h1>This page is taking a breather</h1><p>Catch'em is busy for a second. Try again and it should load.</p>
 <button onclick="location.reload()">Retry</button><br><a href="/">Go home</a></main></body></html>`;
   return new Response(body, { status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-catchem-soft": "1" } });

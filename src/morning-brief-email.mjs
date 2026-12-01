@@ -75,17 +75,17 @@ export function buildMorningBriefEmail({ day, brief, origin = "https://catchemtc
   const htmlLines = lines.map((l) => `<li>${escapeHtml(l)}</li>`).join("");
   const addr = String(mailingAddress || "").trim();
   const foot = stopUrl
-    ? `<p style="opacity:.7;font-size:13px"><a href="${escapeHtml(stopUrl)}" style="color:#d4a017">Unsubscribe</a></p>`
+    ? `<p style="opacity:.7;font-size:13px"><a href="${escapeHtml(stopUrl)}" style="color:var(--accent)">Unsubscribe</a></p>`
     : `<p style="opacity:.7;font-size:13px">You opted in to this email. Turn it off on My collection.</p>`;
   const address = addr
     ? `<p style="opacity:.7;font-size:13px">${escapeHtml(addr)}</p>`
     : "<!-- mailingAddress empty; a postal address is required before any real subscriber send -->";
-  const html = `<!doctype html><html><body style="font-family:IBM Plex Sans,Helvetica,Arial,sans-serif;background:#12100e;color:#f5f0e8;padding:24px">
+  const html = `<!doctype html><html><body style="font-family:var(--sans);background:var(--paper);color:var(--ink);padding:24px">
 <div style="max-width:390px;margin:0 auto">
-<h1 style="font-family:Fraunces,Georgia,serif;font-weight:600">Morning Brief</h1>
+<h1 style="font-family:var(--display);font-weight:600">Morning Brief</h1>
 <p style="opacity:.8">${escapeHtml(label)}</p>
 <ul>${htmlLines || "<li>Add items to fill this brief.</li>"}</ul>
-<p><a href="${escapeHtml(open)}" style="color:#d4a017">Open My collection</a></p>
+<p><a href="${escapeHtml(open)}" style="color:var(--accent)">Open My collection</a></p>
 ${foot}
 ${address}
 </div>

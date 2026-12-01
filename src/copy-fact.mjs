@@ -103,6 +103,6 @@ export function copyFactHtml(row) {
   return `<p class="copy-fact"><button type="button" class="copy-fact-btn">Copy fact</button> <span class="copy-fact-line">${esc(text)}</span></p>`;
 }
 
-export const COPY_FACT_CSS = `.copy-fact{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;max-width:100%}.copy-fact-btn{appearance:none;border:0;background:#d9b779;color:#1a1407;font:600 14px/1 var(--sans,system-ui);min-height:44px;padding:0 16px;border-radius:999px;cursor:pointer}.copy-fact-line{flex:1 1 220px;min-width:0;margin:0;font:500 14px/1.4 var(--sans,system-ui);overflow-wrap:anywhere}`;
+export const COPY_FACT_CSS = `.copy-fact{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;max-width:100%}.copy-fact-btn{appearance:none;border:0;background:var(--brand);color:var(--brand-ink);font:600 14px/1 var(--sans,system-ui);min-height:44px;padding:0 16px;border-radius:999px;cursor:pointer}.copy-fact-line{flex:1 1 220px;min-width:0;margin:0;font:500 14px/1.4 var(--sans,system-ui);overflow-wrap:anywhere}`;
 
 export const COPY_FACT_JS = `(function(){document.querySelectorAll(".copy-fact").forEach(function(p){if(p.dataset.ready)return;p.dataset.ready="1";var b=p.querySelector(".copy-fact-btn"),t=p.querySelector(".copy-fact-line");if(!b||!t)return;b.addEventListener("click",function(){var s=t.textContent||"";if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(s);});});})();`;

@@ -1,3 +1,4 @@
+import { ROOT_CSS, logoHtml } from "./design.mjs";
 // Explore. Sets, sealed products, and singles from files the site already loads.
 // A row is shown only when that row has a source and a date. The clock is not a date.
 // Sealed names drop condition words. Listings counted is printed only when the field is present.
@@ -267,20 +268,20 @@ function rowHtml(row) {
 
 const CSS = `
 .ex h1{font-family:Georgia,"Times New Roman",serif;font-weight:500;font-size:32px;line-height:1.05;margin:0 0 8px;letter-spacing:-0.02em}
-.ex-lead{margin:0 0 12px;color:#c4baab}
+.ex-lead{margin:0 0 12px;color:var(--dim)}
 .ex-form{display:grid;gap:10px;margin:0 0 14px}
-.ex-form label{display:grid;gap:6px;font:600 13px/1.2 "IBM Plex Sans",system-ui,sans-serif;color:#c4baab}
-.ex-form input,.ex-form select,.ex-form button{box-sizing:border-box;min-height:44px;min-width:44px;border-radius:14px;border:1px solid #2f2b26;background:#1a1815;color:#efe9de;font:16px/1.2 "IBM Plex Sans",system-ui,sans-serif;padding:0 12px;width:100%}
-.ex-form button{background:#d9b779;color:#1a1407;font-weight:600}
-.ex-count-line{color:#c4baab;margin:0 0 10px}
-.ex-row{background:#1a1815;border:1px solid #2f2b26;border-radius:16px;padding:12px 14px;margin:0 0 10px}
-.ex-k{margin:0 0 4px;color:#d9b779;font:600 12px/1 "IBM Plex Sans",system-ui,sans-serif;letter-spacing:.04em}
+.ex-form label{display:grid;gap:6px;font:600 13px/1.2 var(--sans);color:var(--dim)}
+.ex-form input,.ex-form select,.ex-form button{box-sizing:border-box;min-height:44px;min-width:44px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:16px/1.2 var(--sans);padding:0 12px;width:100%}
+.ex-form button{background:var(--brand);color:var(--brand-ink);font-weight:600}
+.ex-count-line{color:var(--dim);margin:0 0 10px}
+.ex-row{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:0 0 10px}
+.ex-k{margin:0 0 4px;color:var(--accent);font:600 12px/1 var(--sans);letter-spacing:.04em}
 .ex-row h2{font-family:Georgia,"Times New Roman",serif;font-weight:500;font-size:22px;line-height:1.25;margin:0 0 4px}
-.ex-row h2 a{color:#d9b779;text-decoration:none}
+.ex-row h2 a{color:var(--accent);text-decoration:none}
 .ex-detail,.ex-count{margin:0 0 4px}
-.ex-src,.ex-date{margin:0;color:#c4baab;font-size:14px}
+.ex-src,.ex-date{margin:0;color:var(--dim);font-size:14px}
 .ex-pages{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 0}
-.ex-pages a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 16px;border-radius:999px;border:1px solid #2f2b26;background:#1a1815;color:#efe9de;text-decoration:none}
+.ex-pages a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none}
 .ex-empty{margin:8px 0}
 @media (min-width:900px){
   .ex h1{font-size:44px}
@@ -311,7 +312,7 @@ export function renderExplore(rows, query = {}) {
     ? `<nav class="ex-pages" aria-label="Pages">${view.page > 1 ? `<a href="${esc(pageHref(view, view.page - 1))}">Previous</a>` : ""}<span>Page ${view.page} of ${view.pages}</span>${view.page < view.pages ? `<a href="${esc(pageHref(view, view.page + 1))}">Next</a>` : ""}</nav>`
     : "";
   const list = view.rows.map(rowHtml).join("");
-  return `<style>${CSS}</style><main id="main" tabindex="-1" class="wrap ex">
+  return `<style>${ROOT_CSS}${CSS}</style><main id="main" tabindex="-1" class="wrap ex">
 <h1>Explore</h1>
 <p class="ex-lead">Sets, sealed products, and singles. A set shows its release date. A product shows the price file date.</p>
 <form class="ex-form" method="get" action="/explore" role="search">
@@ -329,12 +330,12 @@ ${pages}
 export function renderExploreDocument(rows, query = {}) {
   const body = renderExplore(rows, query);
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Explore · Catch'em</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#12100e;color:#efe9de;font:16px/1.45 "IBM Plex Sans",system-ui,sans-serif}
-a{color:#d9b779}.wrap{max-width:1040px;margin:0 auto;padding:22px 16px 48px}
-.logo{font:600 28px/1 Georgia,serif;color:#efe9de;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}.logo span{color:#d9b779}
+<style>${ROOT_CSS}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 var(--sans)}
+a{color:var(--accent)}.wrap{max-width:1040px;margin:0 auto;padding:22px 16px 48px}
+.logo{font:600 28px/1 Georgia,serif;color:var(--ink);text-decoration:none;min-height:44px;display:inline-flex;align-items:center}.logo span{color:var(--accent)}
 </style></head><body>
-<header style="max-width:1040px;margin:0 auto;padding:16px 16px 0"><a class="logo" href="/">Catch'em<span>.</span></a></header>
+<header style="max-width:1040px;margin:0 auto;padding:16px 16px 0">${logoHtml("/")}</header>
 ${body}
 </body></html>`;
 }

@@ -41,7 +41,7 @@ const cardPaths = [...html.matchAll(/<ul class="tools">[\s\S]*?<\/ul>/g)].flatMa
 t("tool cards are only the intended links", cardPaths.length === INTENDED.length && INTENDED.every((row, i) => cardPaths[i] === row[0] && cards[i] && cards[i][0] === row[0] && cards[i][1] === row[1] && cards[i][2] === row[2]));
 t("titles under seven words", cards.length === INTENDED.length && cards.every((row) => words(row[1]).length < 7));
 t("lines under twelve words", cards.length === INTENDED.length && cards.every((row) => words(row[2]).length < 12));
-t("one column, dark paper, gold, 44px taps", html.includes("background:#12100e") && html.includes("#d9b779") && html.includes("min-height:44px") && html.includes("flex-direction:column") && !/grid-template-columns:\s*repeat\([2-9]/.test(html));
+t("one column, light paper, brand gold, 44px taps", html.includes("#F7F5F0") && html.includes("#FFD23F") && html.includes("min-height:44px") && html.includes("flex-direction:column") && !/grid-template-columns:\s*repeat\([2-9]/.test(html));
 t("no coming soon and no placeholder", !/coming soon/i.test(html) && !/placeholder/i.test(html));
 t("copy has no em or en dash", !/[\u2014\u2013]/.test(html));
 const visible = html.replace(/<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ");

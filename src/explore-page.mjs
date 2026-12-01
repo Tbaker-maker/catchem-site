@@ -1,11 +1,12 @@
+import { ROOT_CSS, logoHtml } from "./design.mjs";
 // Explore. Flag TF_EXPLORE defaults off.
 // Every item below is a live Catch'em path. Any of them is at most 2 taps from this page.
 
 export const FLAG = "TF_EXPLORE";
 
-const INK = "#12100e";
-const IVORY = "#efe9de";
-const GOLD = "#d9b779";
+const INK = "var(--ink)";
+const IVORY = "var(--ink)";
+const GOLD = "var(--accent)";
 
 export function exploreOn(env) {
   return String(env && env.TF_EXPLORE || "").trim().toLowerCase() === "on";
@@ -88,15 +89,15 @@ export const EXPLORE_CSS = `
 .tf-explore h1{font:500 44px/1 Georgia,serif;margin:8px 0}
 .tf-crumbs a,.tf-tab,.tf-chip,.tf-surprise,.tf-row a,.tf-explore input,.tf-explore select{min-height:44px;min-width:44px}
 .tf-tabs,.tf-chips,.tf-row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
-.tf-tab,.tf-chip,.tf-surprise{border-radius:999px;border:1px solid #2f2b26;background:#1a1815;color:${IVORY};padding:0 14px;font:600 15px/1 "IBM Plex Sans",system-ui,sans-serif;text-decoration:none;display:inline-flex;align-items:center}
+.tf-tab,.tf-chip,.tf-surprise{border-radius:999px;border:1px solid var(--line);background:var(--surface);color:${IVORY};padding:0 14px;font:600 15px/1 var(--sans);text-decoration:none;display:inline-flex;align-items:center}
 .tf-tab[aria-pressed="true"],.tf-chip[aria-pressed="true"]{border-color:${GOLD};color:${GOLD}}
-.tf-explore input,.tf-explore select{width:100%;border-radius:14px;border:1px solid #2f2b26;background:#1a1815;color:${IVORY};padding:0 12px;font:16px/1 system-ui}
+.tf-explore input,.tf-explore select{width:100%;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:${IVORY};padding:0 12px;font:16px/1 system-ui}
 .tf-explore ul{list-style:none;margin:12px 0;padding:0;display:grid;gap:8px}
 .tf-explore li a{display:flex;min-height:44px;align-items:center;color:inherit;text-decoration:none;font:600 18px/1.3 Georgia,serif}
-.tf-explore li span{display:block;color:#c4baab;font:14px/1.3 "IBM Plex Sans",system-ui,sans-serif}
+.tf-explore li span{display:block;color:var(--dim);font:14px/1.3 var(--sans)}
 .tf-keep{margin-top:18px}
-html[data-theme="light"] .tf-tab,html[data-theme="light"] .tf-chip,html[data-theme="light"] .tf-surprise,html[data-theme="light"] .tf-explore input,html[data-theme="light"] .tf-explore select{background:#fff;color:${INK};border-color:#e2dacb}
-html[data-theme="light"] .tf-explore li span{color:#5c564e}
+html[data-theme="light"] .tf-tab,html[data-theme="light"] .tf-chip,html[data-theme="light"] .tf-surprise,html[data-theme="light"] .tf-explore input,html[data-theme="light"] .tf-explore select{background:var(--surface);color:${INK};border-color:var(--dim)}
+html[data-theme="light"] .tf-explore li span{color:var(--dim)}
 `;
 
 export const EXPLORE_JS = `(function(){
@@ -186,15 +187,15 @@ export const EXPLORE_JS = `(function(){
 export function pageWrap(main, theme, title) {
   const mode = theme === "light" ? "light" : "dark";
   return `<!doctype html><html lang="en" data-theme="${mode}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} · Catch'em</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:${INK};color:${IVORY};font:16px/1.45 "IBM Plex Sans",system-ui,sans-serif;padding:16px 16px 40px}
+<style>${ROOT_CSS}
+*{box-sizing:border-box}body{margin:0;background:${INK};color:${IVORY};font:16px/1.45 var(--sans);padding:16px 16px 40px}
 html[data-theme="light"] body{background:${IVORY};color:${INK}}
-html[data-theme="light"] a,html[data-theme="light"] .kicker,html[data-theme="light"] .logo span,html[data-theme="light"] .tf-tab[aria-pressed="true"],html[data-theme="light"] .tf-chip[aria-pressed="true"],html[data-theme="light"] .tf-dock a[aria-current="page"]{color:#7a5a1e}
+html[data-theme="light"] a,html[data-theme="light"] .kicker,html[data-theme="light"] .logo span,html[data-theme="light"] .tf-tab[aria-pressed="true"],html[data-theme="light"] .tf-chip[aria-pressed="true"],html[data-theme="light"] .tf-dock a[aria-current="page"]{color:var(--dim)}
 .logo{font:600 28px/1 Georgia,serif;color:inherit;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}.logo span{color:${GOLD}}
 a{color:${GOLD}}.kicker{letter-spacing:.08em;text-transform:uppercase;color:${GOLD};font:600 12px/1 system-ui}
 ${EXPLORE_CSS}
 </style></head><body>
-<a class="logo" href="/">Catch'em<span>.</span></a>
+${logoHtml("/")}
 ${main}
 <script>${EXPLORE_JS}</script>
 </body></html>`;
@@ -220,7 +221,7 @@ export function wantsKeep(pathname) {
 export function injectKeep(html, pathname) {
   const src = String(html || "");
   if (!wantsKeep(pathname) || src.includes("data-tf-keep") || !src.includes("</body>")) return src;
-  return src.replace("</body>", keepRow(pathname) + `<style>${EXPLORE_CSS}</style></body>`);
+  return src.replace("</body>", keepRow(pathname) + `<style>${ROOT_CSS}${EXPLORE_CSS}</style></body>`);
 }
 
 export async function paintExplore(res, request) {

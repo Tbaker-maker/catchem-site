@@ -1,24 +1,25 @@
 // Branded 1200x630 share card. SVG so the worker stays light: no raster
 // library, one cached response, the card photo is a same-origin path only.
 import { BRAND } from "./brand.mjs";
+import { TOKENS } from "./design.mjs";
 const ORIGIN = "https://catchemtcg.com";
 const ERA_COLOR = {
-  "mega evolution": "#7eb6ff",
-  "scarlet & violet": "#e23d3d",
-  "scarlet and violet": "#e23d3d",
-  "sword & shield": "#8eb4e8",
-  "sword and shield": "#8eb4e8",
-  "sun & moon": "#f0a020",
-  "sun and moon": "#f0a020",
-  "xy": "#f2d04b",
-  "black & white": "#d0d0d0",
-  "black and white": "#d0d0d0",
-  "heartgold & soulsilver": "#e0b050",
-  "diamond & pearl": "#d8b4f8",
-  "ex": "#c8a2ff",
-  original: "#e8c872",
-  neo: "#9fd6c2",
-  "promos and extras": BRAND.gold,
+  "mega evolution": TOKENS.accent,
+  "scarlet & violet": TOKENS.down,
+  "scarlet and violet": TOKENS.down,
+  "sword & shield": TOKENS.accent,
+  "sword and shield": TOKENS.accent,
+  "sun & moon": TOKENS.accent,
+  "sun and moon": TOKENS.accent,
+  "xy": TOKENS.accent,
+  "black & white": TOKENS.dim,
+  "black and white": TOKENS.dim,
+  "heartgold & soulsilver": TOKENS.accent,
+  "diamond & pearl": TOKENS.dim,
+  "ex": TOKENS.accent,
+  original: TOKENS.accent,
+  neo: TOKENS.up,
+  "promos and extras": TOKENS.accent,
 };
 
 const xml = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({
@@ -189,7 +190,7 @@ function setCompleteSvg(q) {
   const eraColor = ERA_COLOR[era.toLowerCase()] || BRAND.gold;
   const logo = img
     ? `<image href="${xml(ORIGIN + img)}" x="420" y="150" width="360" height="160" preserveAspectRatio="xMidYMid meet"/>`
-    : `<text x="600" y="240" text-anchor="middle" fill="${BRAND.gold}" font-family="${BRAND.font}" font-size="42" font-weight="700">${BRAND.wordmark}</text>`;
+    : `<text x="600" y="240" text-anchor="middle" fill="${TOKENS.ink}" font-family="${BRAND.font}" font-size="42" font-weight="700">${BRAND.wordmark}</text>`;
   const countLine = num
     ? `<text x="600" y="470" text-anchor="middle" fill="${BRAND.ink}" font-family="${BRAND.font}" font-size="36" font-weight="600">${xml(num)} complete</text>`
     : `<text x="600" y="470" text-anchor="middle" fill="${BRAND.ink}" font-family="${BRAND.font}" font-size="36" font-weight="600">Set complete</text>`;
@@ -199,12 +200,12 @@ function setCompleteSvg(q) {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img">
 <title>${xml(setName)} complete</title>
-<rect width="1200" height="630" rx="36" fill="#12100e"/>
+<rect width="1200" height="630" rx="36" fill="${TOKENS.paper}"/>
 <rect x="18" y="18" width="1164" height="594" rx="28" fill="none" stroke="${eraColor}" stroke-width="6"/>
-<text x="600" y="96" text-anchor="middle" fill="${BRAND.gold}" font-family="${BRAND.font}" font-size="28">${BRAND.wordmark}</text>
+<text x="600" y="96" text-anchor="middle" fill="${TOKENS.ink}" font-family="${BRAND.font}" font-size="28">${BRAND.wordmark}</text>
 ${logo}
 <text x="600" y="360" text-anchor="middle" fill="${BRAND.ink}" font-family="${BRAND.font}" font-size="44" font-weight="700">${xml(setName)}</text>
-<text x="600" y="410" text-anchor="middle" fill="${BRAND.gold}" font-family="${BRAND.font}" font-size="26">Set complete</text>
+<text x="600" y="410" text-anchor="middle" fill="${TOKENS.ink}" font-family="${BRAND.font}" font-size="26">Set complete</text>
 ${countLine}
 ${dateLine}
 <text x="600" y="590" text-anchor="middle" fill="${BRAND.ink}" fill-opacity="0.07" font-family="${BRAND.font}" font-size="96">${BRAND.wordmark}</text>
@@ -230,13 +231,13 @@ export function shareSvg(search, row = null) {
   const changeColor = !change ? BRAND.dim : up ? BRAND.up : BRAND.dim;
   const photo = img
     ? `<image href="${xml(ORIGIN + img)}" x="56" y="78" width="280" height="392" preserveAspectRatio="xMidYMid meet" clip-path="url(#cardclip)"/>`
-    : `<text x="196" y="290" text-anchor="middle" fill="${BRAND.gold}" font-family="${BRAND.font}" font-size="28">${BRAND.wordmark}</text>`;
+    : `<text x="196" y="290" text-anchor="middle" fill="${TOKENS.ink}" font-family="${BRAND.font}" font-size="28">${BRAND.wordmark}</text>`;
   const badge = setName
     ? `<g><rect x="390" y="118" width="${Math.min(520, 28 + setName.length * 16)}" height="44" rx="22" fill="none" stroke="${eraColor}" stroke-width="3"/><text x="412" y="148" fill="${eraColor}" font-family="${BRAND.font}" font-size="22" font-weight="600">${xml(setName)}</text></g>`
     : "";
   const numLine = num ? `<text x="390" y="250" fill="${BRAND.dim}" font-family="${BRAND.font}" font-size="28">${xml(num)}</text>` : "";
   const priceLine = price
-    ? `<text x="390" y="360" fill="${BRAND.ink}" font-family="${BRAND.font}" font-size="72">${xml(price)}</text><text x="390" y="408" fill="${BRAND.gold}" font-family="${BRAND.font}" font-size="22">${sealed ? "" : (f.cond === "NM" ? "NM · " : "")}${xml(f.source)}, ${xml(f.date)}</text>`
+    ? `<text x="390" y="360" fill="${BRAND.ink}" font-family="${BRAND.font}" font-size="72">${xml(price)}</text><text x="390" y="408" fill="${TOKENS.ink}" font-family="${BRAND.font}" font-size="22">${sealed ? "" : (f.cond === "NM" ? "NM · " : "")}${xml(f.source)}, ${xml(f.date)}</text>`
     : `<text x="390" y="360" fill="${BRAND.dim}" font-family="${BRAND.font}" font-size="28">No market price on file</text>`;
   const changeLine = change
     ? `<text x="390" y="470" fill="${changeColor}" font-family="${BRAND.font}" font-size="36" font-weight="700">${xml(change)}</text>`
@@ -244,13 +245,14 @@ export function shareSvg(search, row = null) {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img">
 <title>${xml(name)}</title>
-<rect width="1200" height="630" rx="36" fill="#12100e"/>
-<rect x="18" y="18" width="1164" height="594" rx="28" fill="none" stroke="${BRAND.gold}" stroke-width="6"/>
+<rect width="1200" height="630" rx="36" fill="${TOKENS.paper}"/>
+<rect x="18" y="18" width="1164" height="594" rx="28" fill="none" stroke="${TOKENS.ink}" stroke-width="6"/>
+<rect x="56" y="36" width="22" height="28" rx="3" fill="${BRAND.gold}" stroke="${TOKENS.ink}" stroke-width="2" transform="rotate(-8 67 50)"/>
 <clipPath id="cardclip"><rect x="56" y="78" width="280" height="392" rx="18"/></clipPath>
-<rect x="56" y="78" width="280" height="392" rx="18" fill="#1a1815"/>
+<rect x="56" y="78" width="280" height="392" rx="18" fill="${TOKENS.surface}"/>
 ${photo}
 <text x="600" y="590" text-anchor="middle" fill="${BRAND.ink}" fill-opacity="0.07" font-family="${BRAND.font}" font-size="96">${BRAND.wordmark}</text>
-<text x="390" y="78" fill="${BRAND.gold}" font-family="${BRAND.font}" font-size="28">${BRAND.wordmark}</text>
+<text x="390" y="78" fill="${TOKENS.ink}" font-family="${BRAND.font}" font-size="28">${BRAND.wordmark}</text>
 ${badge}
 <text x="390" y="210" fill="${BRAND.ink}" font-family="${BRAND.font}" font-size="42">${xml(name)}</text>
 ${numLine}

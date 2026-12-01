@@ -16,7 +16,7 @@ const slice = {
 const html = gaugeHtml(slice, { href: "/meter", asOf: "2026-10-19", kicker: "Market" });
 t("gauge reserves height and is inline svg", html.includes('id="market-meter"') && html.includes("min-height:188px") && html.includes("<svg") && html.includes('height="112"'));
 t("needle animates once", html.includes("ce-meter-swing") && html.includes("prefers-reduced-motion") && html.includes("--end:32.4deg"));
-t("fear is blue and greed is gold", html.includes("#8eb7ff") && html.includes("#d9b779"));
+t("fear is blue and greed is gold", html.includes("var(--accent)") && html.includes("var(--brand)"));
 t("heat pill is beside the score", html.includes("Heat Cool 28") && html.includes("68"));
 t("why line uses the real numbers", html.includes("6 of 78") && html.includes("+0.1%") && html.includes("145 of 276") && html.includes("4 components") && html.includes("2026-10-19"));
 t("plain line sits under the number", html.includes('id="market-meter-plain"') && html.indexOf("Price breadth") < html.indexOf('id="market-meter-plain"') && html.indexOf("68 <span") < html.indexOf('id="market-meter-plain"') && meterPlainExplain("2026-10-19") === "A score of how tracked sets are moving, including how many are up. Oct 19." && html.includes(meterPlainExplain("2026-10-19")) && adviceFree(meterPlainExplain("2026-10-19")) && meterPlainExplain("") === "A score of how tracked sets are moving, including how many are up.");
@@ -50,7 +50,7 @@ t("empty file does not invent a score", renderMeterPage(null).includes("not on f
 
 const mail = meterEmailBlock({ asOf: "2026-10-19", ...slice });
 t("email line matches the compact form", meterPlainLine(slice) === "Market: above the middle of its own range 68, Heat: Cool" && mail.includes("Market: above the middle of its own range 68, Heat: Cool"));
-t("email is a white table with dark hooks and no svg", mail.includes('bgcolor="#ffffff"') && mail.includes("ce-card") && mail.includes("ce-ink") && mail.includes("ce-dim") && !mail.includes("<svg") && mail.includes("6 of 78"));
+t("email is a white table with dark hooks and no svg", mail.includes('bgcolor="#FFFFFF"') && mail.includes("ce-card") && mail.includes("ce-ink") && mail.includes("ce-dim") && !mail.includes("<svg") && mail.includes("6 of 78"));
 t("email block is self contained", blockAgain(slice) === "" || mail.includes("Open the meter"));
 
 const article = readFileSync(new URL("../src/reads-article.mjs", import.meta.url), "utf8");

@@ -1,3 +1,4 @@
+import { ROOT_CSS } from "./design.mjs";
 // Era filter for /reads. Labels, boundaries and rates come from era-buckets.json.
 // A missing file or a missing eraBucket field hides the control.
 // The list stays in the served order. This module does not sort or drop duplicates.
@@ -233,16 +234,16 @@ export function eraBoardHtml({ eraDoc = null, readsDoc = null, era = "", glossar
     : "";
   const items = shown.map((row) => readHtml(row, glossary, used)).filter(Boolean).join("");
   return `<section class="rd-era-board" id="rd-era-board">
-<style>
+<style>${ROOT_CSS}
 .rd-era{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
-.rd-era a{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:44px;padding:0 12px;border-radius:999px;background:#f2f2f7;color:#1c1c1e;text-decoration:none;font:600 14px/1.2 "IBM Plex Sans",system-ui,sans-serif}
-.rd-era a[aria-checked="true"]{background:#1c1c1e;color:#fff}
-.rd-era-card,.rd-read{background:#fff;border-radius:18px;padding:12px 14px;margin:0 0 10px}
+.rd-era a{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:44px;padding:0 12px;border-radius:999px;background:var(--paper);color:var(--ink);text-decoration:none;font:600 14px/1.2 var(--sans)}
+.rd-era a[aria-checked="true"]{background:var(--paper);color:var(--ink)}
+.rd-era-card,.rd-read{background:var(--surface);border-radius:18px;padding:12px 14px;margin:0 0 10px}
 .rd-era-card h2,.rd-read h3{margin:0 0 6px;font-size:16px}
 .rd-era-card p,.rd-read p{margin:0 0 6px}
 .rd-era-empty{margin:0 0 10px}
-.rd-tip{position:relative;border-bottom:1px dotted #7a5a1f}
-.rd-tip-pop{display:none;position:absolute;left:0;top:100%;z-index:2;min-width:180px;padding:8px;background:#1c1c1e;color:#fff;border-radius:10px;font-size:13px}
+.rd-tip{position:relative;border-bottom:1px dotted var(--dim)}
+.rd-tip-pop{display:none;position:absolute;left:0;top:100%;z-index:2;min-width:180px;padding:8px;background:var(--paper);color:var(--ink);border-radius:10px;font-size:13px}
 .rd-tip:focus .rd-tip-pop,.rd-tip:hover .rd-tip-pop{display:block}
 @media (min-width:1280px){
   .rd-era-board{max-width:1040px}

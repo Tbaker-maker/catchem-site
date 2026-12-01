@@ -1,3 +1,4 @@
+import { ROOT_CSS } from "./design.mjs";
 // Compact Morning Brief strip on the static home page.
 // Uses the collection already saved on the device. Does not fetch market files.
 // Copy rules: no em/en dashes, listings counted, no NM on sealed, no advice.
@@ -5,18 +6,18 @@
 export const HOME_BRIEF_HIDE_KEY = "catchem-brief-home-hide";
 export const HOME_BRIEF_MARK = 'id="home-brief-strip"';
 
-const STRIP_CSS = `<style id="home-brief-strip-css">
-.home-brief{display:none;margin:0 0 22px;padding:14px 16px;border-radius:18px;border:1px solid var(--line,#2f2b26);background:#1a1815}
+const STRIP_CSS = `<style id="home-brief-strip-css">${ROOT_CSS}
+.home-brief{display:none;margin:0 0 22px;padding:14px 16px;border-radius:18px;border:1px solid var(--line,var(--dim));background:var(--surface)}
 .home-brief.is-on{display:block}
 .home-brief .hb-row{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
 .home-brief .hb-copy{min-width:0;flex:1 1 180px}
-.home-brief .hb-kicker{margin:0 0 4px;color:var(--gold,#d9b779);font:600 12px/1.2 var(--sans)}
-.home-brief .hb-title{margin:0 0 6px;font:600 18px/1.3 var(--sans);color:var(--ink,#efe9de)}
-.home-brief .hb-line{margin:0;color:var(--soft,#c4baab);font:500 14px/1.4 var(--sans)}
+.home-brief .hb-kicker{margin:0 0 4px;color:var(--gold,var(--accent));font:600 12px/1.2 var(--sans)}
+.home-brief .hb-title{margin:0 0 6px;font:600 18px/1.3 var(--sans);color:var(--ink,var(--ink))}
+.home-brief .hb-line{margin:0;color:var(--soft,var(--dim));font:500 14px/1.4 var(--sans)}
 .home-brief .hb-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .home-brief a.hb-go,.home-brief button.hb-hide{min-height:44px;min-width:44px;padding:0 14px;border-radius:999px;font:600 14px/1 var(--sans);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
-.home-brief a.hb-go{background:var(--gold,#d9b779);color:#1a1407;border:0}
-.home-brief button.hb-hide{background:transparent;border:1px solid var(--line,#2f2b26);color:var(--soft,#c4baab)}
+.home-brief a.hb-go{background:var(--gold,var(--brand));color:var(--brand-ink);border:0}
+.home-brief button.hb-hide{background:transparent;border:1px solid var(--line,var(--dim));color:var(--soft,var(--dim))}
 @media (max-width:420px){.home-brief{padding:12px 12px}}
 </style>`;
 

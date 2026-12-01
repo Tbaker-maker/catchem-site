@@ -134,7 +134,7 @@ export function makePostLink(fields = {}, opts = {}) {
 }
 
 export function makePostCss() {
-  return `.make-post{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid #3a342c;background:#1c1916;color:#efe9de;text-decoration:none;font:600 15px/1 var(--sans,system-ui,sans-serif)}.make-post:hover{border-color:#d9b779;color:#d9b779}.wk-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.wk-row-main{display:flex;gap:10px;align-items:center;flex:1;min-width:0;min-height:44px;color:inherit;text-decoration:none}.po-path-note{margin:8px 16px;padding:10px 14px;border-radius:14px;background:#1a1815;border:1px solid #2f2b26;color:#efe9de;font:500 15px/1.4 var(--sans,system-ui,sans-serif)}.po-path-note[data-kind=error]{border-color:#8a4a3a;color:#f0c7bc}`;
+  return `.make-post{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);text-decoration:none;font:600 15px/1 var(--sans,system-ui,sans-serif)}.make-post:hover{border-color:var(--accent);color:var(--accent)}.wk-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.wk-row-main{display:flex;gap:10px;align-items:center;flex:1;min-width:0;min-height:44px;color:inherit;text-decoration:none}.po-path-note{margin:8px 16px;padding:10px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);color:var(--ink);font:500 15px/1.4 var(--sans,system-ui,sans-serif)}.po-path-note[data-kind=error]{border-color:var(--down);color:var(--down)}`;
 }
 
 // Runs inside the patched editor. Waits for window.__ce, resolves tcgcsv ids

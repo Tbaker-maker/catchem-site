@@ -1,3 +1,4 @@
+import { ROOT_CSS } from "./design.mjs";
 // Weekly changes and the Scanner screener. Every figure is a field on weekly.json.
 import { esc, pageChrome } from "./ui.mjs";
 import { makePostLink } from "./office-path.mjs";
@@ -346,28 +347,28 @@ function splitMovers(doc) {
   };
 }
 
-const CSS = `<style>
+const CSS = `<style>${ROOT_CSS}
 .wk{display:grid;gap:16px}
 .wk h1{margin:0}
 .wk-nav{display:flex;gap:8px;overflow-x:auto}
-.wk-nav a{flex:none;min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.06);color:inherit;text-decoration:none;font:600 14px/1 var(--sans)}
-.wk-nav a[aria-current="page"]{background:#f4efe6;color:#12100e;box-shadow:inset 0 0 0 1px #d4cbbd}
+.wk-nav a{flex:none;min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;background:var(--veil);color:inherit;text-decoration:none;font:600 14px/1 var(--sans)}
+.wk-nav a[aria-current="page"]{background:var(--paper);color:var(--ink);box-shadow:inset 0 0 0 1px var(--dim)}
 .wk-list{display:grid;gap:8px}
-.wk-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;min-height:44px;padding:8px;border-radius:16px;background:#1a1815;border:1px solid #2f2b26;color:inherit;text-decoration:none}
+.wk-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;min-height:44px;padding:8px;border-radius:16px;background:var(--surface);border:1px solid var(--line);color:inherit;text-decoration:none}
 .wk-row-main{display:flex;gap:10px;align-items:center;flex:1;min-width:12rem;min-height:44px;color:inherit;text-decoration:none}
-.wk-row img,.wk-row .tile{width:44px;height:62px;object-fit:contain;border-radius:8px;background:#12100e;flex:none}
+.wk-row img,.wk-row .tile{width:44px;height:62px;object-fit:contain;border-radius:8px;background:var(--paper);flex:none}
 .wk-row b{display:block;font:600 16px/1.3 var(--sans)}
 .wk-row small{display:block;color:var(--dim);font:500 14px/1.35 var(--sans)}
-.wk-pat{margin:0;padding:14px 16px;border-radius:18px;background:#1a1815;border:1px solid #2f2b26;font:500 16px/1.4 var(--sans)}
+.wk-pat{margin:0;padding:14px 16px;border-radius:18px;background:var(--surface);border:1px solid var(--line);font:500 16px/1.4 var(--sans)}
 .wk-empty{margin:0;color:var(--dim);font:500 15px/1.4 var(--sans)}
 .wk-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
 .wk-filters label{display:grid;gap:4px;font:600 12px/1.2 var(--sans);color:var(--dim)}
-.wk-filters select,.wk-filters input{min-height:44px;padding:0 10px;border-radius:12px;border:1px solid #2f2b26;background:#1a1815;color:inherit;font:500 14px/1 var(--sans)}
-.wk-filters button{min-height:44px;padding:0 14px;border-radius:999px;border:0;background:#f4efe6;color:#12100e;font:600 14px/1 var(--sans)}
+.wk-filters select,.wk-filters input{min-height:44px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:inherit;font:500 14px/1 var(--sans)}
+.wk-filters button{min-height:44px;padding:0 14px;border-radius:999px;border:0;background:var(--paper);color:var(--ink);font:600 14px/1 var(--sans)}
 .wk-count{margin:0;color:var(--dim);font:500 14px/1.4 var(--sans)}
 .wk-windows{display:flex;flex-wrap:wrap;gap:8px}
-.wk-windows a{flex:none;min-height:44px;display:inline-flex;align-items:center;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.06);color:inherit;text-decoration:none;font:600 14px/1 var(--sans)}
-.wk-windows a[aria-current="true"]{background:#f4efe6;color:#12100e}
+.wk-windows a{flex:none;min-height:44px;display:inline-flex;align-items:center;padding:0 12px;border-radius:999px;background:var(--veil);color:inherit;text-decoration:none;font:600 14px/1 var(--sans)}
+.wk-windows a[aria-current="true"]{background:var(--paper);color:var(--ink)}
 </style>`;
 
 function shell(title, active, body, stamp, opts) {

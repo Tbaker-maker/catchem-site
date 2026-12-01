@@ -68,8 +68,8 @@ export function boardPill(flag) {
   const word = flagWord(flag);
   if (!word) return "";
   const tone = flag === "below"
-    ? { fg: "#8ee0a8", bg: "#123d22" }
-    : { fg: "#f6dc86", bg: "#3a2f0c" };
+    ? { fg: "var(--up)", bg: "var(--up)" }
+    : { fg: "var(--accent)", bg: "var(--ink)" };
   return `<span style="display:inline-block;margin-top:6px;border-radius:999px;padding:3px 10px;font:600 13px/1.4 Arial,Helvetica,sans-serif;background:${tone.bg};color:${tone.fg}">${word}</span>`;
 }
 

@@ -1,3 +1,5 @@
+import { ROOT_CSS, LEGACY_HEAT_CSS } from "./design.mjs";
+import { TOKENS } from "./design.mjs";
 // Sealed Market Pulse heatmap and the share cards that use the same mark.
 // Prices are month end TCGplayer market figures on file. Nothing here is filled in.
 
@@ -482,7 +484,7 @@ export function heatmapHtml(rows = PULSE_SAMPLE, opts = {}) {
 
 export const BRAND_CSS = `
 .bv-page{margin:0;background:${BRAND.paper};color:${BRAND.ink};font:16px/1.4 ${BRAND.font};padding:20px 16px 48px}
-.bv-mark{color:${BRAND.gold};font:600 28px/1 ${BRAND.font};letter-spacing:-0.03em;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+.bv-mark{color:${TOKENS.accent};font:600 28px/1 ${BRAND.font};letter-spacing:-0.03em;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
 .bv-band{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;position:sticky;top:0;z-index:30;background:${BRAND.paper};padding:0 0 8px}
 .bv-band .bv-asof{margin:0}
 .bv-card .bv-band{position:static;background:transparent;padding:0 0 10px;z-index:1}
@@ -490,33 +492,33 @@ export const BRAND_CSS = `
 @media (min-width:1280px){.bv-band{display:flex;position:sticky;top:0;background:${BRAND.paper}}.bv-card .bv-band{position:static;background:transparent}}
 .bv-nav{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
 .bv-nav a{min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;border:1px solid ${BRAND.line};color:${BRAND.ink};text-decoration:none;font:600 15px/1 ${BRAND.font}}
-.bv-nav a[aria-current="page"]{background:${BRAND.gold};color:#1a1407;border-color:${BRAND.gold}}
-.bv-kicker{margin:14px 0 0;color:${BRAND.gold};font:600 12px/1 ${BRAND.font};letter-spacing:.08em;text-transform:uppercase}
+.bv-nav a[aria-current="page"]{background:${BRAND.gold};color:var(--brand-ink);border-color:${BRAND.gold}}
+.bv-kicker{margin:14px 0 0;color:${TOKENS.accent};font:600 12px/1 ${BRAND.font};letter-spacing:.08em;text-transform:uppercase}
 .bv-page h1{margin:8px 0 6px;font:600 34px/1.05 ${BRAND.font};letter-spacing:-0.03em}
 .bv-src{margin:0 0 2px;color:${BRAND.dim};font:15px/1.4 ${BRAND.font}}
 .bv-asof{margin:0 0 16px;color:${BRAND.ink};font:600 20px/1.3 ${BRAND.font};letter-spacing:-0.02em}
-.bv-asof span{color:${BRAND.gold}}
-.bv-card{background:#1a1815;border:1px solid ${BRAND.line};border-radius:${BRAND.radius}px;padding:14px}
+.bv-asof span{color:${TOKENS.accent}}
+.bv-card{background:var(--surface);border:1px solid ${BRAND.line};border-radius:22px;padding:14px}
 .bv-scroll{overflow:auto;max-height:calc(100vh - 220px);border-radius:16px;-webkit-overflow-scrolling:touch}
 .bv-heat{display:flex;flex-direction:column;gap:6px;min-width:calc(168px + var(--m) * 102px)}
 .bv-head,.bv-row{display:grid;grid-template-columns:168px repeat(var(--m), minmax(96px, 1fr));gap:6px}
 .bv-row[hidden]{display:none}
-.bv-head{position:sticky;top:0;z-index:3;background:#1a1815;padding-bottom:2px}
+.bv-head{position:sticky;top:0;z-index:3;background:var(--surface);padding-bottom:2px}
 .bv-hh{min-height:44px;display:flex;align-items:flex-end;color:${BRAND.dim};font:600 13px/1.2 ${BRAND.font}}
-.bv-hh:first-child{position:sticky;left:0;background:#1a1815;z-index:4}
-.bv-name{display:flex;gap:8px;align-items:flex-end;min-height:76px;position:sticky;left:0;background:#1a1815;z-index:2;overflow:hidden;padding-right:6px;box-shadow:6px 0 8px -6px rgba(0,0,0,.55)}
+.bv-hh:first-child{position:sticky;left:0;background:var(--surface);z-index:4}
+.bv-name{display:flex;gap:8px;align-items:flex-end;min-height:76px;position:sticky;left:0;background:var(--surface);z-index:2;overflow:hidden;padding-right:6px;box-shadow:6px 0 8px -6px rgba(0,0,0,.55)}
 .bv-tools{margin:0 0 12px}
 .bv-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.bv-filters input[type=search],.bv-filters select,.bv-filters .bv-clear{min-height:44px;border-radius:14px;border:1px solid ${BRAND.line};background:#12100e;color:${BRAND.ink};font:15px/1.2 ${BRAND.font};padding:0 12px}
+.bv-filters input[type=search],.bv-filters select,.bv-filters .bv-clear{min-height:44px;border-radius:14px;border:1px solid ${BRAND.line};background:var(--paper);color:${BRAND.ink};font:15px/1.2 ${BRAND.font};padding:0 12px}
 .bv-filters input[type=search]{flex:1 1 220px;min-width:180px}
 .bv-filters select{flex:0 1 auto}
-.bv-filters .bv-clear{border-radius:999px;padding:0 18px;background:${BRAND.gold};color:#1a1407;font-weight:600;border-color:${BRAND.gold}}
+.bv-filters .bv-clear{border-radius:999px;padding:0 18px;background:${BRAND.gold};color:var(--brand-ink);font-weight:600;border-color:${BRAND.gold}}
 .bv-toggle{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:${BRAND.ink};font:15px/1.3 ${BRAND.font}}
-.bv-toggle input{width:18px;height:18px;accent-color:${BRAND.gold}}
+.bv-toggle input{width:18px;height:18px;accent-color:${TOKENS.accent}}
 .bv-count,.bv-empty{margin:8px 0 0;color:${BRAND.dim};font:14px/1.4 ${BRAND.font}}
 .bv-stage{height:${BASELINE}px;display:flex;align-items:flex-end;justify-content:center;flex:0 0 auto;width:72px;padding:4px 4px 0;border-radius:12px;background:rgba(239,233,222,.16)}
 .bv-stage img,.bv-ph{width:auto;max-width:64px;display:block;object-fit:contain;object-position:center bottom;border-radius:8px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.65)) drop-shadow(0 0 1px rgba(0,0,0,.4))}
-.bv-ph{width:62%;min-width:28px;border-radius:10px;background:#2c2926}
+.bv-ph{width:62%;min-width:28px;border-radius:10px;background:var(--paper)}
 .bv-copy{display:flex;flex-direction:column;min-width:0;padding-bottom:4px;overflow:hidden}
 .bv-copy strong{font-weight:600;font-size:14px;line-height:1.2;font-family:${BRAND.font};letter-spacing:-0.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bv-copy > span:not(.bv-mom){color:${BRAND.dim};font:12px/1.3 ${BRAND.font}}
@@ -526,9 +528,9 @@ export const BRAND_CSS = `
 .bv-blank{min-width:44px;min-height:44px;border-radius:14px;background:transparent}
 .bv-up{background:rgba(46,110,72,var(--wash));color:${BRAND.ink}}
 .bv-down{background:rgba(140,55,55,var(--wash));color:${BRAND.ink}}
-.bv-cell:focus-visible{outline:2px solid ${BRAND.gold};outline-offset:2px}
+.bv-cell:focus-visible{outline:2px solid ${TOKENS.accent};outline-offset:2px}
 .bv-legend{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:12px 2px 0;color:${BRAND.dim};font:13px/1.3 ${BRAND.font}}
-.bv-legend-k{color:${BRAND.gold};font-weight:600;letter-spacing:.04em;text-transform:uppercase;font-size:11px;margin-right:4px}
+.bv-legend-k{color:${TOKENS.accent};font-weight:600;letter-spacing:.04em;text-transform:uppercase;font-size:11px;margin-right:4px}
 .bv-legend-lab{margin-right:4px}
 .bv-swatch{width:18px;height:18px;border-radius:6px;display:inline-block;flex:0 0 auto}
 .bv-swatch-down{background:rgba(140,55,55,.75)}
@@ -544,7 +546,7 @@ export const BRAND_CSS = `
 .bv-heat{min-width:calc(148px + var(--m) * 78px)}
 .bv-head,.bv-row{grid-template-columns:148px repeat(var(--m),minmax(72px,1fr))}
 .bv-hh{min-height:32px;font-size:11px;line-height:1.15}
-.bv-hh:first-child,.bv-name{position:sticky;left:0;z-index:2;background:#1a1815}
+.bv-hh:first-child,.bv-name{position:sticky;left:0;z-index:2;background:var(--surface)}
 .bv-name{min-height:72px;margin-top:0;box-shadow:6px 0 8px -6px rgba(0,0,0,.55);overflow:hidden}
 .bv-filters{flex-direction:column;align-items:stretch}
 .bv-filters input[type=search],.bv-filters select,.bv-filters .bv-clear,.bv-toggle{width:100%}
@@ -556,7 +558,7 @@ export const BRAND_CSS = `
 .bv-cell{font-size:13px;padding:8px 2px}
 .bv-legend{gap:6px 10px}
 }
-.bv-shares svg{width:100%;height:auto;border-radius:${BRAND.radius}px;min-height:320px}
+.bv-shares svg{width:100%;height:auto;border-radius:22px;min-height:320px}
 `.trim();
 
 
@@ -634,8 +636,8 @@ export function brandPageFromDoc(doc, opts = {}) {
     date: prettyDay(asOf),
     href: "https://catchemtcg.com/sealed-pulse",
   };
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sealed Market Pulse</title><style>${BRAND_CSS}
-.bv-skip{position:absolute;left:8px;top:-60px;z-index:1000;background:#111;color:#fff;padding:8px 12px;border-radius:6px}
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sealed Market Pulse</title><style>${ROOT_CSS}${BRAND_CSS}
+.bv-skip{position:absolute;left:8px;top:-60px;z-index:1000;background:var(--paper);color:var(--ink);padding:8px 12px;border-radius:6px}
 .bv-skip:focus{top:8px}
 </style></head><body class="bv-page">
 <a class="bv-skip" href="#main">Skip to content</a>
@@ -812,16 +814,7 @@ export function legacyHeatmapHtml(rows = PULSE_SAMPLE) {
   return `<div class="lg-heat" style="--m:${months.length}">${head}${body}</div>`;
 }
 
-export const LEGACY_CSS = `
-.lg-page{margin:0;background:#0c0d10;color:#f4f4f6;font:12px/1.3 "Segoe UI",sans-serif;padding:12px}
-.lg-heat{display:grid;grid-template-columns:120px repeat(var(--m), minmax(54px,1fr));gap:3px;min-width:520px}
-.lg-h{color:#9a9aa3;font-size:11px;min-height:18px}
-.lg-name{display:flex;gap:6px;align-items:center;font-size:11px}
-.lg-name img{height:36px;width:36px;object-fit:cover;border-radius:8px}
-.lg-c{min-height:28px;border-radius:8px;font-size:11px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.04)}
-.lg-up{background:#3ddc84;color:#06210f}
-.lg-down{background:#ff7b72;color:#2a0606}
-`.trim();
+export const LEGACY_CSS = LEGACY_HEAT_CSS;
 
 export function legacyPage(rows = PULSE_SAMPLE) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pulse before</title><style>${LEGACY_CSS}</style></head><body class="lg-page">${legacyHeatmapHtml(rows)}</body></html>`;
@@ -842,7 +835,7 @@ export function brandShareSvg(card) {
   const lineStart = bigY + gap + 20;
   const footY = Math.min(920, lineStart + monthRows * 52 + 100);
   const img = hasImg
-    ? `<defs><clipPath id="shareImg"><rect x="700" y="${blockTop}" width="280" height="280" rx="24"/></clipPath></defs><rect x="700" y="${blockTop}" width="280" height="280" rx="24" fill="#cfc6b6"/><image href="${esc(card.imageUrl)}" x="700" y="${blockTop}" width="280" height="280" preserveAspectRatio="xMidYMid meet" clip-path="url(#shareImg)"/>`
+    ? `<defs><clipPath id="shareImg"><rect x="700" y="${blockTop}" width="280" height="280" rx="24"/></clipPath></defs><rect x="700" y="${blockTop}" width="280" height="280" rx="24" fill="var(--line)"/><image href="${esc(card.imageUrl)}" x="700" y="${blockTop}" width="280" height="280" preserveAspectRatio="xMidYMid meet" clip-path="url(#shareImg)"/>`
     : "";
   const lineHtml = lines.map((line, i) => {
     const second = col && i >= Math.ceil(lines.length / 2);
@@ -854,15 +847,16 @@ export function brandShareSvg(card) {
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080" role="img">
 <title>${esc(card.title)}</title>
 <rect width="1080" height="1080" rx="48" fill="${BRAND.paper}"/>
-<rect x="28" y="28" width="1024" height="1024" rx="36" fill="none" stroke="${BRAND.gold}" stroke-width="8"/>
-<text x="72" y="100" fill="${BRAND.gold}" font-family="${BRAND.font}" font-size="40">${esc(BRAND.wordmark)}</text>
+<rect x="28" y="28" width="1024" height="1024" rx="36" fill="none" stroke="${TOKENS.ink}" stroke-width="8"/>
+<rect x="72" y="118" width="28" height="36" rx="4" fill="${BRAND.gold}" stroke="${TOKENS.ink}" stroke-width="3" transform="rotate(-8 86 136)"/>
+<text x="112" y="148" fill="${TOKENS.ink}" font-family="${BRAND.font}" font-size="40">${esc(BRAND.wordmark)}</text>
 <text x="72" y="172" fill="${BRAND.ink}" font-family="${BRAND.font}" font-size="40">${esc(card.title)}</text>
 ${img}
 <text x="72" y="${bigY}" fill="${BRAND.ink}" font-family="${BRAND.font}" font-size="156">${esc(card.big)}</text>
 ${lineHtml}
 <text x="72" y="${footY}" fill="${BRAND.dim}" font-family="${BRAND.font}" font-size="30">${esc(card.source)}</text>
 <text x="72" y="${footY + 44}" fill="${BRAND.dim}" font-family="${BRAND.font}" font-size="30">${esc(card.date)}</text>
-<text x="72" y="${footY + 94}" fill="${BRAND.gold}" font-family="${BRAND.font}" font-size="30">${esc(String(card.href || "").replace("https://", ""))}</text>
+<text x="72" y="${footY + 94}" fill="${TOKENS.accent}" font-family="${BRAND.font}" font-size="30">${esc(String(card.href || "").replace("https://", ""))}</text>
 </svg>`;
 }
 

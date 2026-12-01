@@ -61,7 +61,7 @@ export function patternFromGate(gate) {
 }
 
 // Email bar. Tables only. Gmail and Outlook drop SVG, so this is not a sparkline.
-export function patternBarsEmail(copy, { dim = "#636366", up = "#1f8a3b", usual = "#8e8e93", font = "Arial,Helvetica,sans-serif" } = {}) {
+export function patternBarsEmail(copy, { dim = "var(--dim)", up = "var(--up)", usual = "var(--dim)", font = "Arial,Helvetica,sans-serif" } = {}) {
   if (!copy) return "";
   const top = Math.max(copy.rate, copy.base) || 1;
   const row = (label, rate, color) => {

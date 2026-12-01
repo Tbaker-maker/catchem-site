@@ -1,3 +1,4 @@
+import { ROOT_CSS } from "./design.mjs";
 // Read-page deep sheet. Every figure comes from the read or a field passed in.
 // A missing figure is left out. No invented prices.
 
@@ -324,31 +325,31 @@ export function factCards(f) {
   return { range, pattern, cards, similar, ordered: orderedParts.join("") };
 }
 
-const SHEET_CSS = `<style>
+const SHEET_CSS = `<style>${ROOT_CSS}
 .read-sheet{display:grid;gap:12px;margin:8px 0 16px}
 .rd-line{margin:0 0 4px;font-size:16px;line-height:1.45}.rd-hero{display:flex;gap:12px;align-items:flex-start}
-.rd-hero img.rd-face{width:120px;height:auto;border-radius:16px;background:#141416;object-fit:contain}
-.rd-logo{height:28px;width:auto;border-radius:8px;background:#1a1815}
+.rd-hero img.rd-face{width:120px;height:auto;border-radius:16px;background:var(--paper);object-fit:contain}
+.rd-logo{height:28px;width:auto;border-radius:8px;background:var(--surface)}
 .rd-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}
 .rd-chips{display:flex;gap:8px;overflow-x:auto;list-style:none;margin:0;padding:0 0 4px}
-.rd-chip{flex:none;min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.06);font:600 14px/1.2 var(--sans)}
+.rd-chip{flex:none;min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;background:var(--veil);font:600 14px/1.2 var(--sans)}
 .rd-pattern h3,.rd-card h3{margin:0 0 6px;font-size:15px}.rd-pattern p,.rd-card p{margin:0 0 6px}
-.rd-pattern,.rd-card{padding:14px 16px;border-radius:18px;background:#1a1815;border:1px solid #2f2b26}
+.rd-pattern,.rd-card{padding:14px 16px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
 .rd-lead{font-weight:650;font-size:16px;line-height:1.35}
-.rd-small{font-size:13px;color:#c4baab}
+.rd-small{font-size:13px;color:var(--dim)}
 .rd-bars{display:grid;gap:6px;margin:8px 0 4px;min-height:44px}
 .rd-bar{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px;align-items:center;min-height:18px}
-.rd-bar span{font-size:12px;color:#c4baab}
-.rd-bar i{display:block;height:8px;border-radius:999px;background:#8a8175}
-.rd-bar.is-pat i{background:#7fc79a}
-.rd-era{display:inline-flex;align-items:center;min-height:32px;margin-top:8px;padding:0 10px;border-radius:999px;color:#d9b779;background:rgba(217,183,121,.12)}
+.rd-bar span{font-size:12px;color:var(--dim)}
+.rd-bar i{display:block;height:8px;border-radius:999px;background:var(--line)}
+.rd-bar.is-pat i{background:var(--up-bg)}
+.rd-era{display:inline-flex;align-items:center;min-height:32px;margin-top:8px;padding:0 10px;border-radius:999px;color:var(--accent);background:rgba(217,183,121,.12)}
 .rd-cards{display:grid;gap:10px}
 .rd-sims{display:flex;flex-direction:column;gap:8px}
 .rd-sim{display:flex;gap:8px;align-items:center;min-height:44px;color:inherit;text-decoration:none}
-.rd-sim img{width:44px;height:62px;object-fit:contain;border-radius:8px;background:#141416}
+.rd-sim img{width:44px;height:62px;object-fit:contain;border-radius:8px;background:var(--paper)}
 .rd-sim small{display:block;color:var(--dim);font-weight:500;font-size:14px}
 a.rd-mom{display:block;color:inherit;text-decoration:none;min-height:44px}
-a.rd-mom:focus-visible{outline:2px solid #d9b779;outline-offset:3px}
+a.rd-mom:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
 .rd-spark{display:block;width:100%;height:72px;min-height:72px;max-width:100%;margin:2px 0 8px}
 @media(min-width:800px){.rd-cards{grid-template-columns:1fr 1fr}.rd-sims{flex-direction:row;flex-wrap:wrap}}
 </style>`;

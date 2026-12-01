@@ -13,7 +13,7 @@ if (process.argv.includes("--static")) {
   const t = (n, ok) => { if (!ok) { fail++; console.log("FAIL", n); } };
   t("charts have a text summary", chart.includes('class="hc-sum"'));
   t("reduced motion is respected", chart.includes("prefers-reduced-motion"));
-  t("focus rings stay visible", ui.includes(":focus-visible{outline:3px solid #d9b779"));
+  t("focus rings stay visible", ui.includes(":focus-visible{outline:3px solid var(--accent)"));
   t("menu button exposes expanded", ui.includes('aria-expanded'));
   if (fail) process.exit(1);
   console.log("a11y-check static ok");

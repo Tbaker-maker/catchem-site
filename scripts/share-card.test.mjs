@@ -32,7 +32,7 @@ t("a card share url with no product id is empty", shareCardUrl({ kind: "card", n
 t("share ids are tcgcsv ids only", shareId("tcgcsv-1") === "tcgcsv-1" && shareId("/c/tcgcsv-2") === "tcgcsv-2" && shareId("tcgcsv-1&p=9") === "" && shareId("../x") === "");
 
 const svg = shareSvg(new URL(url).searchParams, ROW);
-t("svg is 1200 by 630 and rounded", svg.includes('width="1200"') && svg.includes('height="630"') && svg.includes('rx="36"') && svg.includes("Catch'em") && svg.includes("$12.50") && !svg.includes("NM"));
+t("svg is 1200 by 630 and rounded", svg.includes('width="1200"') && svg.includes('height="630"') && svg.includes('rx="36"') && svg.includes("catch'em") && svg.includes("$12.50") && !svg.includes("NM"));
 t("price carries its source and date", svg.includes("TCGplayer market, Nov 25, 2026"));
 t("change is 7 days, computed from the row", svg.includes("+25% 7D"));
 t("the card photo comes from the row", svg.includes("/data/editor/tcg/base1/4_hires.png"));
@@ -93,7 +93,7 @@ const setUrl = setCompleteShareUrl({
 });
 t("set complete share url", setUrl.includes("k=set") && setUrl.includes("n=SV08") && setUrl.includes("num=162%2F162") && setUrl.includes("img=%2Fimg%2Fsv8%2Flogo.png") && setUrl.includes("d=2026-10-28"));
 const setSvg = shareSvg(new URL(setUrl).searchParams);
-t("set complete svg is branded and rounded", setSvg.includes('width="1200"') && setSvg.includes('rx="36"') && setSvg.includes("Catch'em") && setSvg.includes("Set complete") && setSvg.includes("162/162 complete") && setSvg.includes("2026-10-28") && setSvg.includes("/img/sv8/logo.png"));
+t("set complete svg is branded and rounded", setSvg.includes('width="1200"') && setSvg.includes('rx="36"') && setSvg.includes("catch'em") && setSvg.includes("Set complete") && setSvg.includes("162/162 complete") && setSvg.includes("2026-10-28") && setSvg.includes("/img/sv8/logo.png"));
 t("set complete svg has no advice and no creator names", !/\b(should|consider|recommend|must buy)\b/i.test(setSvg) && !/Pok[eé]mon TCG Pocket|Collectr|creator/i.test(setSvg) && !/[\u2013\u2014]/.test(setSvg) && !BANNED.test(setSvg));
 const setLive = await worker.fetch(new Request(setUrl), env);
 const setBody = await setLive.text();
