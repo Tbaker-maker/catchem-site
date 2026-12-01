@@ -113,5 +113,6 @@ jobs:
       - run: node scripts/product-cold.test.mjs
       - run: node scripts/explore-page.test.mjs
       - run: node scripts/explorer.test.mjs
+      - run: node scripts/explore-full-index.test.mjs
       - run: node scripts/tools-hub.test.mjs
       - run: node scripts/reads-era.test.mjs
