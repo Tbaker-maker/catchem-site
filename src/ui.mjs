@@ -4347,13 +4347,6 @@ function stored(r){
   const n=Number(r&&r[6]);
   return Number.isFinite(n)&&n>0?n:null;
 }
-function byValue(a,b){
-  const x=stored(a), y=stored(b);
-  if(x==null&&y==null) return 0;
-  if(x==null) return 1;
-  if(y==null) return -1;
-  return y-x;
-}
 let holdIds={};
 let limit=40;
 let twinMin={};
@@ -4361,8 +4354,9 @@ function twinKey(r){ return String(r[1]||"").split(" - ")[0].trim().toLowerCase(
 function buildTwins(list){ twinMin={}; (list||[]).forEach(function(r){ const p=stored(r); if(p==null||!r[3]) return; const k=twinKey(r); if(twinMin[k]==null||p<twinMin[k]) twinMin[k]=p; }); }
 // A price far above the same card number in another set is shown as unverified.
 function isOdd(r){ const p=stored(r); const m=twinMin[twinKey(r)]; return p!=null && m!=null && p>=m*8 && p-m>=50; }
+// The ranker already orders closest first, with price inside the same fit.
 function take(list){
-  return (list||[]).slice(0,limit).sort(byValue);
+  return (list||[]).slice(0,limit);
 }
 function rowHtml(r){
   const href=(r[5]==="sealed"?"/p/":"/c/")+encodeURIComponent(r[0]);

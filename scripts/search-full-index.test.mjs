@@ -8,7 +8,7 @@ import { renderSearch } from "../src/ui.mjs";
 let fail = 0;
 const t = (n, ok) => { console.log((ok ? "ok   " : "FAIL ") + n); if (!ok) fail++; };
 
-const UMBREON = ["tcgcsv-246723", "Umbreon VMAX (Alternate Art Secret)", "SWSH07: Evolving Skies", "215/203", "", "single", 2000, "swsh07-evolving-skies", "Secret Rare", ["Alternate Art"]];
+const UMBREON = ["tcgcsv-246723", "Umbreon VMAX (Alternate Art Secret)", "SWSH07: Evolving Skies", "215/203", "", "single", 3000, "swsh07-evolving-skies", "Secret Rare", ["Alternate Art"]];
 const BOX = ["tcgcsv-242811", "Evolving Skies Booster Box", "SWSH07: Evolving Skies", "", "", "sealed", 2200, "swsh07-evolving-skies", "", []];
 const MEW = ["tcgcsv-517045", "Mew ex - 151/165", "SV: Scarlet & Violet 151", "151/165", "", "single", 40, "sv-151", "Double Rare", []];
 const LITE = [UMBREON, BOX, MEW];
@@ -87,6 +87,10 @@ const settle = async () => { for (let i = 0; i < 40; i++) await new Promise((r) 
     try { vm.runInNewContext(script, ctx); } catch (e) { t(`search page script runs (${e.message})`, false); continue; }
     await settle();
     t(`search page finds ${want} for "${q}"`, byId.list.innerHTML.includes(want));
+    if (q === "Evolving Skies") {
+      const html = byId.list.innerHTML;
+      t("search page keeps the closest match first, not the highest price", html.indexOf("Evolving Skies Booster Box") >= 0 && html.indexOf("Evolving Skies Booster Box") < html.indexOf("Umbreon VMAX"));
+    }
   }
 }
 

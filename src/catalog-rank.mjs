@@ -119,7 +119,8 @@ function setFit(query, setName) {
 
 function nameExtra(query, name) {
   const q = new Set(tokens(query));
-  const parts = fold(name).split(/[^a-z0-9]+/).filter((t) => t && !STOP.has(t));
+  // A bracketed variant like [Flareon/Jolteon] names the art, not a different product.
+  const parts = fold(name).replace(/\[[^\]]*\]/g, " ").split(/[^a-z0-9]+/).filter((t) => t && !STOP.has(t));
   let n = 0;
   for (const p of parts) if (!q.has(p)) n += 1;
   return n * 6;
@@ -165,6 +166,75 @@ function scoreRow(query, row, codes = null) {
   }
   if (row[6] > 0) score += Math.min(12, Math.log10(row[6]));
   return score;
+}
+
+// Relevance tier, highest first. A nickname that names one card, then an exact
+// name or card number, then a name that starts with the query, then every word
+// in the name or number, then every word in the name, number or set, then the rest.
+const NICKNAMES = [ALIASES[0][0], ALIASES[1][0]];
+const TYPE_WORDS = new Set(["elite", "trainer", "box", "booster", "bundle", "pack", "packs", "tin", "mini", "ultra", "premium", "collection", "blister"]);
+
+function wordsOf(s) {
+  return fold(s).replace(/&/g, " and ").split(/[^a-z0-9]+/).filter((t) => t && !STOP.has(t));
+}
+
+function allHit(toks, text) {
+  return toks.every((tok) => tokenHit(tok, text) > 0);
+}
+
+function relevanceTier(query, row, codes = null) {
+  const toks = tokens(withSetCodes(query, codes));
+  if (!toks.length || !row) return 0;
+  const nameW = wordsOf(row[1]);
+  const numW = wordsOf(row[3]);
+  const nameNum = nameW.concat(numW).join(" ");
+  const raw = fold(query);
+  if (NICKNAMES.some((re) => { re.lastIndex = 0; const hit = re.test(raw); re.lastIndex = 0; return hit; }) && allHit(toks, nameNum)) return 6;
+  // A set whose name holds every query word is the set-level answer.
+  if (row[5] === "set" && allHit(toks, setTokens(row[1]).join(" "))) return 5;
+  const nameExact = nameW.length > 0 && nameW.join(" ") === toks.join(" ");
+  const numExact = numW.length > 0 && numW.every((w) => toks.includes(w)) && numW.length >= 2 && allHit(toks, `${nameNum} ${fold(row[2])}`);
+  if (nameExact || numExact) return 5;
+  const typeOnly = toks.every((t) => TYPE_WORDS.has(t));
+  if (!typeOnly && nameW.join(" ").startsWith(toks.join(" "))) return 4;
+  if (allHit(toks, nameNum)) return 3;
+  if (allHit(toks, `${nameNum} ${fold(row[2])}`)) return 2;
+  return 1;
+}
+
+const KIND_ORDER = { set: 0, sealed: 1, slab: 2, single: 3 };
+
+// Closest first. Inside a tier, a query that names the row's set puts the set
+// and its sealed products before its cards, then the match score in steps of
+// 20 (so the big penalties still count), then the higher market price, then
+// the shorter name. A row with no price sorts after priced rows.
+function compareRelevance(a, b) {
+  if (b.tier !== a.tier) return b.tier - a.tier;
+  if (a.setQuery || b.setQuery) {
+    const ka = a.setQuery ? (KIND_ORDER[a.row[5]] ?? 3) : 4;
+    const kb = b.setQuery ? (KIND_ORDER[b.row[5]] ?? 3) : 4;
+    if (ka !== kb) return ka - kb;
+  }
+  // A set-only match says nothing about the name, so name fit is not compared there.
+  if (a.tier > 2 && b.score !== a.score) return b.score - a.score;
+  const pa = Number(a.row[6]) || 0;
+  const pb = Number(b.row[6]) || 0;
+  if (pb !== pa) return pb - pa;
+  return String(a.row[1]).length - String(b.row[1]).length;
+}
+
+function setQueryFor(query, row, codes = null) {
+  return setFit(withSetCodes(query, codes), row?.[2]) > 0;
+}
+
+function relevanceEntry(query, row, score, codes = null) {
+  return { row, score: Math.floor(score / 20), tier: relevanceTier(query, row, codes), setQuery: setQueryFor(query, row, codes) };
+}
+
+// Every row in relevance order, including rows the scorer gives 0 (pages that
+// already filtered their own rows, such as Explore, keep all of them).
+function rankRows(query, rows, codes = null) {
+  return (rows || []).map((row) => relevanceEntry(query, row, scoreRow(query, row, codes), codes)).sort(compareRelevance).map((x) => x.row);
 }
 
 const PREPARED = new WeakMap();
@@ -255,16 +325,16 @@ function rankCatalog(query, rows, limit = 8, codes = null) {
     for (const index of list) {
       const row = rows[index];
       const s = scoreRow(query, row, codes);
-      if (s > 0) scored.push([s, row]);
+      if (s > 0) scored.push(relevanceEntry(query, row, s, codes));
     }
   } else {
     for (const row of rows) {
       const s = scoreRow(query, row, codes);
-      if (s > 0) scored.push([s, row]);
+      if (s > 0) scored.push(relevanceEntry(query, row, s, codes));
     }
   }
-  scored.sort((a, b) => b[0] - a[0] || String(a[1][1]).length - String(b[1][1]).length);
-  return scored.slice(0, limit).map((x) => x[1]);
+  scored.sort(compareRelevance);
+  return scored.slice(0, limit).map((x) => x.row);
 }
 
 function partialScore(query, row) {
@@ -345,5 +415,5 @@ function typeLabel(row) {
   return "Single";
 }
 
-  return { rankCatalog, searchCatalog, pickTarget, expandQuery, scoreRow, typeLabel, ALIASES };
+  return { rankCatalog, searchCatalog, pickTarget, expandQuery, scoreRow, typeLabel, relevanceTier, rankRows, ALIASES };
 }
