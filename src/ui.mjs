@@ -4209,6 +4209,14 @@ ${rows.map((r) => `<article class="card" style="margin:10px 0"><p class="muted">
   return chrome("", body, "Receipts", stamp, "", feedNav(opts));
 }
 
+// A file time is stored in UTC. The page labels every clock time in PT.
+export function ptStamp(iso) {
+  const ms = Date.parse(String(iso || ""));
+  if (!Number.isFinite(ms)) return String(iso || "");
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(ms)).map((p) => [p.type, p.value]));
+  return `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute} PT`;
+}
+
 export function statusLights(status) {
   const steps = Array.isArray(status?.steps) ? status.steps : [];
   const pick = (name) => steps.find((row) => row && row.name === name && row.file);
@@ -4220,7 +4228,8 @@ export function statusLights(status) {
   };
   const when = (row) => {
     const detail = String(row?.detail || "").trim();
-    if (/^\d{4}-\d{2}-\d{2}/.test(detail)) return detail.replace("T", " ").slice(0, 16);
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(detail)) return ptStamp(detail);
+    if (/^\d{4}-\d{2}-\d{2}/.test(detail)) return detail.slice(0, 10);
     return detail;
   };
   const specs = [
@@ -4248,11 +4257,12 @@ export function renderStatus(doc, stamp, opts = {}) {
     const body = `<main id="main" tabindex="-1" class="wrap"><h1>Status</h1><p class="muted">The status file is not in the public feed.</p></main>`;
     return chrome("", body, "Status", stamp, "", feedNav(opts));
   }
-  const steps = (status.steps || []).map((row) => `<li><b>${esc(row.name)}</b>: ${esc(row.result || "not in the files")}${row.detail ? ` (${esc(row.detail)})` : ""}. <span class="muted">${esc(row.file || "")}</span></li>`).join("");
+  const stepWhen = (detail) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(String(detail || "")) ? ptStamp(detail) : String(detail || "");
+  const steps = (status.steps || []).map((row) => `<li><b>${esc(row.name)}</b>: ${esc(row.result || "not in the files")}${row.detail ? ` (${esc(stepWhen(row.detail))})` : ""}.</li>`).join("");
   const missing = (status.missingDays || []).map((day) => esc(day)).join(", ");
   const counts = status.counts || {};
   const countBits = ["items", "single", "sealed", "slab", "sets", "priced", "artists"].filter((key) => Number.isFinite(Number(counts[key]))).map((key) => `${key} ${Number(counts[key]).toLocaleString("en-US")}`).join(" · ");
-  const ebayAt = status.ebayUpdatedAt ? esc(status.ebayUpdatedAt) : "";
+  const ebayAt = status.ebayUpdatedAt ? esc(ptStamp(status.ebayUpdatedAt)) : "";
   const ebayMs = Date.parse(status.ebayUpdatedAt || "");
   const ebayAge = Number.isFinite(ebayMs) ? `${Math.round(((Date.now() - ebayMs) / 3600000) * 10) / 10} hours` : "";
   const files = (sources?.files || []).map((row) => `<li><b>${esc(row.file)}</b> · ${esc((row.readers || []).join(", ") || "no reader")}${row.asOf ? ` · ${esc(row.asOf)}` : ""}${row.live ? "" : " · not a nightly price file"}${row.note ? ` · ${esc(row.note)}` : ""}</li>`).join("");
@@ -4265,9 +4275,9 @@ export function renderStatus(doc, stamp, opts = {}) {
 <h1>Status</h1>
 ${statusLights(status)}
 <p>${esc(status.note || "")}</p>
-<p>Last time in the files: ${status.lastFileTimePt ? esc(status.lastFileTimePt) : "not in the files"}${status.lastFile ? ` (${esc(status.lastFile)})` : ""}.</p>
+<p>Last time in the files: ${status.lastFileTimePt ? esc(status.lastFileTimePt) : "not in the files"}.</p>
 <p>Newest price day: ${status.newestPriceDay ? esc(status.newestPriceDay) : "not in the files"}.</p>
-<p>eBay file time: ${ebayAt || "not in the files"}${ebayAge ? `. Age: ${esc(ebayAge)}.` : ""}.</p>
+<p>eBay file time: ${ebayAt || "not in the files"}${ebayAge ? `. Age: ${esc(ebayAge)}` : ""}.</p>
 <p>Product counts: ${countBits || "not in the files"}.</p>
 <h2>Missing price days</h2>
 <p>${missing || "No missing day between the first and last file."}</p>
