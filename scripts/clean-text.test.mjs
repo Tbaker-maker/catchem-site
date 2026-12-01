@@ -37,8 +37,9 @@ console.log("clean-text ok");
   const { readFileSync } = await import("node:fs");
   const home = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const ui = readFileSync(new URL("../src/ui.mjs", import.meta.url), "utf8");
+  const nav = readFileSync(new URL("../src/site-nav.mjs", import.meta.url), "utf8");
   const said = (txt) => [...new Set((txt.match(/Prices labeled TCGplayer market come [^.<]*\./g) || []))];
-  const all = [...new Set([...said(home), ...said(ui)])];
+  const all = [...new Set([...said(home), ...said(ui), ...said(nav)])];
   assert.deepEqual(all, ["Prices labeled TCGplayer market come from TCGplayer, published the day before the date shown."]);
 }
 

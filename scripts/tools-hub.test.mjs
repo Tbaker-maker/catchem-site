@@ -37,7 +37,8 @@ const paths = hrefs.map((href) => {
 }).filter(Boolean);
 
 const cards = [...html.matchAll(/<a class="tool" href="([^"]+)"><strong>([^<]+)<\/strong><span>([^<]+)<\/span><\/a>/g)].map((m) => [m[1], m[2], m[3]]);
-t("page contains only the intended links", paths.length === INTENDED.length && INTENDED.every((row, i) => paths[i] === row[0] && cards[i] && cards[i][0] === row[0] && cards[i][1] === row[1] && cards[i][2] === row[2]));
+const cardPaths = [...html.matchAll(/<ul class="tools">[\s\S]*?<\/ul>/g)].flatMap((block) => [...block[0].matchAll(/\shref="([^"]*)"/g)].map((m) => m[1]));
+t("tool cards are only the intended links", cardPaths.length === INTENDED.length && INTENDED.every((row, i) => cardPaths[i] === row[0] && cards[i] && cards[i][0] === row[0] && cards[i][1] === row[1] && cards[i][2] === row[2]));
 t("titles under seven words", cards.length === INTENDED.length && cards.every((row) => words(row[1]).length < 7));
 t("lines under twelve words", cards.length === INTENDED.length && cards.every((row) => words(row[2]).length < 12));
 t("one column, dark paper, gold, 44px taps", html.includes("background:#12100e") && html.includes("#d9b779") && html.includes("min-height:44px") && html.includes("flex-direction:column") && !/grid-template-columns:\s*repeat\([2-9]/.test(html));

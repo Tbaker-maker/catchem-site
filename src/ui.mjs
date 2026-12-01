@@ -13,6 +13,7 @@ import { readShareUrl } from "./share-card.mjs";
 import { BUILD_SHA } from "./build-stamp.mjs";
 import { DISCORD_INVITE, INVITE_LINE } from "./auth.mjs";
 import { POST_OFFICE_LINE } from "./post-office-flag.mjs";
+import { siteDockInner, siteFooterInner, siteNavInner } from "./site-nav.mjs";
 import { feedNews } from "../data/feed-news.mjs";
 import { isNaRelevant } from "./jp-news.mjs";
 import { altAttr, brandedTile, cataloguePath, nextImage, catalogueUrl, imageForId, imageTag, newsTile, newsVariant, officialSrc, phoneCardHeroImg, productTypeLabel, ptcgFile, tcgPid } from "./catalogue-image.mjs";
@@ -1570,6 +1571,7 @@ button.primary{background:var(--gold);color:#1a1407;border-color:transparent}
 .po-beta{display:inline-flex;align-items:center;justify-content:center;margin-left:8px;padding:4px 9px;border-radius:999px;background:#d9b779;color:#1a1407;font:600 11px/1 var(--sans);letter-spacing:.04em;white-space:nowrap}
 .po-beta-link{gap:8px;white-space:nowrap}
 .nav-more-list{display:flex;flex-direction:column}
+.nav-group{margin:10px 8px 2px;color:var(--gold);font:600 12px/1.3 var(--sans);letter-spacing:.04em}
 .nav-more>summary{list-style:none;cursor:pointer;color:var(--dim);font:500 14px/1 var(--sans);min-height:44px;display:inline-flex;align-items:center;padding:0 8px;border-radius:12px}
 .nav-more>summary::-webkit-details-marker{display:none}
 @media (min-width:1024px){
@@ -1714,11 +1716,7 @@ function chrome(active, body, title, stamp, extraFoot = "", feed = false, share 
   const shareTags = shareMetaTags(title, share);
   const tcgOn = !(typeof globalThis !== "undefined" && globalThis.CATCHEM_TCG_IMAGES === false);
   const banner = priceBanner ? `<p class="stale-banner" role="status">${esc(priceBanner)}</p>` : "";
-  const officeLink = postOfficeOpen
-    ? item("/post-office", "Make a post")
-    : `<a class="po-beta-link" href="/post-office" data-po="closed">Post Office <span class="po-beta">Closed Beta</span></a>`;
-  const officePrimary = postOfficeOpen ? officeLink : "";
-  const officeMore = postOfficeOpen ? "" : officeLink;
+  const officeOn = postOfficeOpen === true;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)} · Catch'em</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -1726,7 +1724,7 @@ ${shareTags}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Sans:wght@400;500;600&display=optional" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Sans:wght@400;500;600&display=optional"></noscript>
 <style>${CSS}${FEATURE_CSS}${SIGNAL_CSS}${RETURN_CSS}${makePostCss()}</style><script>${TILE_JS}</script><script>var CATCHEM_TCG_IMAGES=${tcgOn ? "true" : "false"};function __name(t,v){try{Object.defineProperty(t,"name",{value:v,configurable:true})}catch(e){}return t}</script><style>${HISTORY_CSS}</style><script>${QUICK_JS}</script></head><body><a class="skip-link" href="#main">Skip to content</a>\n<div id="qback" hidden></div><div id="qsheet" role="dialog" aria-modal="true" aria-label="Price chart" hidden><div class="q-grab" aria-hidden="true"></div><div class="q-head"><button type="button" id="q-close">Close</button></div><div id="q-body"></div></div>
 <header class="site-bar"><a class="logo" href="/">Catch'em<span>.</span></a><button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button><nav id="site-nav">
-${feedLink}${item("/collection", "Collection")}${item("/heatmap", "Heatmap")}${item("/rip", "Rip value")}${item("/reads", "Reads")}${item("/releases", "Releases")}${officePrimary}<details class="nav-more"><summary>More</summary><div class="nav-more-list">${item("/tools", "Tools")}${item("/sets", "Sets")}${item("/search", "Search")}${item("/watch", "Watch")}${item("/promos", "Promos")}${item("/indexes", "Indexes")}${item("/alerts", "Alerts")}${item("/me", "Account")}${item("/weekly", "Weekly")}${item("/scanner", "Scanner")}${item("/artists", "Artists")}${item("/compare", "Compare")}${officeMore}${accessOpen ? "" : item("/premium", "Premium")}</div></details>
+${siteNavInner({ active, postOffice: officeOn })}
 </nav></header>
 ${banner}
 ${fresh}
@@ -1734,9 +1732,9 @@ ${fresh}
 ${body}
 </div>
 <nav class="dock" aria-label="Primary">
-${dockNav(active, feed)}
+${siteDockInner({ active })}
 </nav>
-<footer class="site-foot"><p>Prices and counts are informational. Each number shows its source and date.</p><p>Not affiliated with Nintendo, The Pokémon Company, or Creatures.</p><p>Catch'em. From Base Set to the latest drops. Card names are © Pokémon / Nintendo / Creatures / GAME FREAK. Catch'em is a fan project and is not endorsed by them or by TCGplayer. Prices labeled TCGplayer market come from TCGplayer, published the day before the date shown.</p><p>This product uses TCGplayer data but is not endorsed or certified by TCGplayer.</p><p class="paid-foot"><small>${PAID_FOOTER}</small></p><p><a href="/methodology">How the numbers are made</a>${trackOpen ? ' · <a href="/track-record">Track record</a>' : ""} · <a href="/rotation">Rotation and print runs</a> · <a href="/status">Status</a> · <a href="mailto:support@catchemtcg.com">support@catchemtcg.com</a></p><p class="legal-links"><a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/disclaimer">Disclaimer</a></p>${foot}</footer>
+<footer class="site-foot">${siteFooterInner({ track: trackOpen })}<p class="paid-foot"><small>${PAID_FOOTER}</small></p>${foot}</footer>
 <script>var menuBtn=document.querySelector(".menu-btn");var siteNav=document.getElementById("site-nav");if(menuBtn&&siteNav)menuBtn.addEventListener("click",function(){var open=siteNav.classList.toggle("open");menuBtn.setAttribute("aria-expanded",open?"true":"false")});document.addEventListener("keydown",function(ev){if(ev.key!=="/"||ev.metaKey||ev.ctrlKey||ev.altKey||ev.defaultPrevented)return;var el=ev["tar"+"get"];var tag=el&&el.tagName;if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||(el&&el.isContentEditable))return;var box=document.getElementById("q");if(box){ev.preventDefault();box.focus();return;}if(location.pathname!=="/search")location.href="/search";});if(window.catchemMount) catchemMount(document); else if(typeof catchemMount==="function") catchemMount(document);
 window.cropCardEdge=function(img){
   if(!img||img.getAttribute("data-cropped")==="1"||img.getAttribute("data-crop-card")!=="1") return;

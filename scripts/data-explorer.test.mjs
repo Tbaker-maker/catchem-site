@@ -108,8 +108,9 @@ assert.ok(hub.includes("Pick a list to open.") || hub.includes("Pick a log."));
 assertClean(hub, "hub");
 
 const sets = renderExplorer("sets", docs, { q: "151" });
+const setsMain = sets.slice(sets.indexOf("<main"), sets.indexOf("</main>"));
 assert.ok(sets.includes("Scarlet and Violet 151"));
-assert.equal(textOf(sets).includes("Base"), false);
+assert.equal(textOf(setsMain).includes("Base"), false);
 assert.ok(sets.includes("Source: TCGplayer market. Date: 2026-10-27."));
 assert.ok(sets.includes("Value on file $100.00."));
 assert.ok(renderExplorer("sets", docs, {}).includes("No price"));
