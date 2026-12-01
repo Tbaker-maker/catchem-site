@@ -4,6 +4,36 @@
 
 import { loadJson } from "./data.mjs";
 import { queryShardIds } from "./search-shards.mjs";
+import { createRank } from "./catalog-rank.mjs";
+
+const { expandQuery } = createRank();
+
+function fold(s) {
+  return String(s ?? "").toLowerCase().replace(/&/g, " and ").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+// Words of the query, after the same nicknames the search box knows (ETB, UPC, bb).
+function queryWords(q) {
+  return fold(expandQuery(clean(q))).split(" ").filter(Boolean);
+}
+
+// A row matches when every query word is in its name, set or card number.
+function matchesWords(words, ...fields) {
+  if (!words.length) return true;
+  const hay = " " + fold(fields.join(" ")) + " ";
+  return words.every((w) => hay.includes(w));
+}
+
+// Folded name, set and number per catalogue row, built once per loaded file.
+const folded = new WeakMap();
+function foldedRows(list) {
+  let out = folded.get(list);
+  if (!out) {
+    out = list.map((row) => (Array.isArray(row) ? " " + fold(`${row[1] || ""} ${row[2] || ""} ${row[3] || ""}`) + " " : ""));
+    folded.set(list, out);
+  }
+  return out;
+}
 
 export const PAGE_SIZE = 25;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -80,6 +110,7 @@ export function prepareExploreRow(raw) {
     dateKind,
     priceAsOf: DAY.test(String(raw.priceAsOf || "").slice(0, 10)) ? String(raw.priceAsOf).slice(0, 10) : "",
     href: safeHref(raw.href),
+    num: clean(raw.num),
   };
   if (kind === "sealed") {
     const n = countOf(raw.listingsCounted);
@@ -146,6 +177,7 @@ export function catalogRows({ sets = null, products = [], listings = null } = {}
       dateKind: product.dateKind || "",
       priceAsOf: product.priceAsOf || "",
       href: product.href || "",
+      num: product.num || "",
     };
     if (kind === "sealed") {
       const own = countOf(product.listingsCounted);
@@ -158,7 +190,7 @@ export function catalogRows({ sets = null, products = [], listings = null } = {}
 }
 
 export function exploreView(rows, query = {}) {
-  const q = clean(query.q).toLowerCase();
+  const words = queryWords(query.q);
   const kind = KINDS.includes(query.kind) ? query.kind : "";
   const sort = query.sort === "date" ? "date" : "name";
   let page = Number(query.page);
@@ -166,7 +198,7 @@ export function exploreView(rows, query = {}) {
   page = Math.floor(page);
   let list = (Array.isArray(rows) ? rows : []).map(prepareExploreRow).filter(Boolean);
   if (kind) list = list.filter((row) => row.kind === kind);
-  if (q) list = list.filter((row) => row.name.toLowerCase().includes(q));
+  if (words.length) list = list.filter((row) => matchesWords(words, row.name, row.detail, row.num));
   list = list.slice().sort((a, b) => {
     if (sort === "date") {
       const byDate = b.date.localeCompare(a.date);
@@ -302,31 +334,41 @@ function shardIdsFor(q, kind) {
   });
 }
 
+// Shards hold rows by the first two letters of a name, so they only answer
+// queries that start a name. Set names, card numbers and mid-name words need
+// the full catalogue. The shards load first and stay as the answer only when
+// the full catalogue file does not load.
 async function loadShardProducts(fetchImpl, q, kind) {
-  const wanted = shardIdsFor(q, kind);
-  if (!wanted.length) return { products: [], listings: null };
-  const [manifest, counts, listings] = await Promise.all([
+  const wanted = shardIdsFor(expandQuery(clean(q)), kind);
+  const [manifest, counts, listings, lite] = await Promise.all([
     loadJson("feed/search/manifest.json", fetchImpl).catch(() => null),
     loadJson("counts.json", fetchImpl).catch(() => null),
     loadJson("listings-counted.json", fetchImpl).catch(() => null),
+    loadJson("search-lite.json", fetchImpl).catch(() => null),
   ]);
   const known = manifest?.shards || {};
   const ids = wanted.filter((id) => known[id]);
   const source = clean(counts?.source);
   const date = String(counts?.asOf || "").slice(0, 10);
-  if (!source || !DAY.test(date) || !ids.length) return { products: [], listings };
-  const lists = await Promise.all(ids.map((id) => loadJson(`feed/search/shards/${id}.json`, fetchImpl).catch(() => [])));
+  if (!source || !DAY.test(date)) return { products: [], listings };
+  let lists;
+  if (Array.isArray(lite) && lite.length) lists = [lite];
+  else if (ids.length) lists = await Promise.all(ids.map((id) => loadJson(`feed/search/shards/${id}.json`, fetchImpl).catch(() => [])));
+  else return { products: [], listings };
   const seen = new Set();
   const products = [];
-  const needle = clean(q).toLowerCase();
-  for (const list of lists) {
-    for (const row of Array.isArray(list) ? list : []) {
+  const words = queryWords(q);
+  for (const list of Array.isArray(lists) ? lists : []) {
+    if (!Array.isArray(list)) continue;
+    const hays = foldedRows(list);
+    for (let i = 0; i < list.length; i++) {
+      const row = list[i];
       if (!Array.isArray(row) || !row[0] || seen.has(row[0])) continue;
+      if (words.length && !words.every((w) => hays[i].includes(w))) continue;
       const rowKind = row[5] === "sealed" ? "sealed" : row[5] === "single" ? "single" : "";
       if (!rowKind) continue;
       if ((kind === "single" || kind === "sealed") && rowKind !== kind) continue;
       const name = String(row[1] || "");
-      if (needle && !name.toLowerCase().includes(needle)) continue;
       seen.add(row[0]);
       const id = String(row[0]);
       products.push({
@@ -334,6 +376,7 @@ async function loadShardProducts(fetchImpl, q, kind) {
         kind: rowKind,
         name,
         set: String(row[2] || ""),
+        num: String(row[3] || ""),
         source,
         date,
         dateKind: "prices",
