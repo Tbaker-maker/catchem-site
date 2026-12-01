@@ -25,6 +25,33 @@ t("a missing date or source copies nothing", copyFact({ ...example, date: "" }) 
 t("banned phrases fail closed", copyFact({ ...example, name: "buy now box" }) === "" && hasAdvice("buy now box"));
 t("no dash in a fact", !/[\u2014\u2013]/.test(line));
 
+const palkiaFact = copyFact({
+  name: "Palkia (Diamond and Pearl) 11/130",
+  href: "/c/tcgcsv-87906",
+  price: 40.61,
+  source: "TCGplayer market (TCGplayer daily archive and our nightly days), Dec 4, 2025 and Dec 1",
+  date: "2026-12-01",
+});
+t("a source that already ends on the as-of day does not double the date", palkiaFact === "Palkia (Diamond and Pearl) 11/130: $40.61 TCGplayer market (TCGplayer daily archive and our nightly days), Dec 4, 2025 and Dec 1, 2026. catchemtcg.com/c/tcgcsv-87906");
+t("the copied sentence does not double the as-of day", !palkiaFact.includes("Dec 1, Dec 1, 2026"));
+const aronFact = copyFact({
+  name: "Aron (Mysterious Treasures) 71/123",
+  href: "/c/tcgcsv-83636",
+  price: 9.61,
+  source: "TCGplayer market, Dec 1",
+  date: "2026-12-01",
+});
+t("a source that already has the short day only adds the year", aronFact === "Aron (Mysterious Treasures) 71/123: $9.61 TCGplayer market, Dec 1, 2026. catchemtcg.com/c/tcgcsv-83636");
+const datedFact = copyFact({
+  name: "Example Card",
+  href: "/c/tcgcsv-9003",
+  price: 10,
+  source: "TCGplayer market, Nov 25, 2026",
+  date: "2026-11-25",
+});
+t("a source that already has the full date is not repeated", datedFact === "Example Card: $10.00 TCGplayer market, Nov 25, 2026. catchemtcg.com/c/tcgcsv-9003");
+
+
 const end = "2026-11-25";
 const start = "2026-08-27";
 const hist = [[start, 140], [end, 123.45]];
