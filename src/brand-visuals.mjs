@@ -119,6 +119,16 @@ export function pctLabel(n) {
   return sign + v.toFixed(1) + "%";
 }
 
+// "No reading" is only for a month with no price. A first month on file has a
+// price and no percent, because there is no prior month. That cell shows the price.
+export function cellLabel(cell) {
+  if (cell && cell.pct != null && Number.isFinite(Number(cell.pct))) return pctLabel(cell.pct);
+  if (cell && cell.price != null && Number.isFinite(Number(cell.price)) && Number(cell.price) > 0) {
+    return money(cell.price);
+  }
+  return "No reading";
+}
+
 export function prettyDay(iso) {
   const d = String(iso || "").slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return "";
@@ -284,7 +294,7 @@ export function heatmapHtml(rows = PULSE_SAMPLE, opts = {}) {
       if (quietBlank(c, row.release)) {
         return `<span class="bv-blank" data-month="${esc(month)}"></span>`;
       }
-      const label = pctLabel(c.pct);
+      const label = cellLabel(c);
       const up = c.direction === "up";
       const down = c.direction === "down";
       const cls = up ? "bv-cell bv-up" : down ? "bv-cell bv-down" : "bv-cell";
@@ -297,7 +307,7 @@ export function heatmapHtml(rows = PULSE_SAMPLE, opts = {}) {
       if (c.priceSource) srcBits.push(String(c.priceSource));
       if (readDay) srcBits.push("read " + prettyDay(readDay));
       const priceBit = money(c.price);
-      const tipCore = (priceBit ? priceBit + " " : "") + label;
+      const tipCore = (priceBit && label !== priceBit) ? priceBit + " " + label : label;
       const src = srcBits.length ? " (" + srcBits.join(", ") + ")" : "";
       const tip = tipCore + src;
       return `<button type="button" class="${cls}" style="--wash:${wash}" aria-label="${esc(row.set + " " + monthLabel(month) + " " + tip)}" title="${esc(tip)}">${esc(label)}</button>`;
