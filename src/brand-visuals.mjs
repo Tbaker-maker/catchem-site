@@ -452,7 +452,7 @@ export function heatmapHtml(rows = PULSE_SAMPLE, opts = {}) {
         <select id="heat-band" aria-label="Price band"><option value="">All prices</option>${bandOpts}</select>
         <select id="heat-range" aria-label="Months on the grid"><option value="all">All months</option><option value="6">Last 6 months</option><option value="3">Last 3 months</option></select>
         <select id="heat-sort" aria-label="Sort rows"><option value="file">On file</option><option value="name">Name</option><option value="price">Highest price</option><option value="move">Biggest move</option></select>
-        <label class="bv-toggle"><input id="heat-hide-empty" type="checkbox" checked> Hide rows with no data</label>
+        <label class="bv-toggle"><input id="heat-hide-empty" type="checkbox" checked> Hide empty rows</label>
         <button type="button" id="heat-clear" class="bv-clear" hidden>Clear</button>
       </div>
       <p class="bv-count" id="heat-count">${rows.length} products on file</p>

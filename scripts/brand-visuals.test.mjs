@@ -241,7 +241,7 @@ export function runBrandVisualTests() {
   const tools = heatmapHtml(filterRows);
   t("the heatmap has search, type, era, move, price, months and sort", tools.includes('id="heat-q"') && tools.includes('id="heat-type"') && tools.includes('id="heat-era"') && tools.includes('id="heat-move"') && tools.includes('id="heat-band"') && tools.includes('id="heat-range"') && tools.includes('id="heat-sort"') && tools.includes('id="heat-hide-empty"') && tools.includes("checked"));
   t("rows wrap so filters can hide a whole product", tools.includes('class="bv-row"') && tools.includes('data-type="etb"') && tools.includes('data-era="Sun &amp; Moon"'));
-  t("the filter script ships with the page", page.includes('id="heat-q"') && page.includes("Hide rows with no data") && page.includes("Nothing matches these filters."));
+  t("the filter script ships with the page", page.includes('id="heat-q"') && page.includes("Hide empty rows") && page.includes("Nothing matches these filters."));
   t("listings counted can appear on a hover, not sold", !/\bsold\b/i.test(tools) && !DASH.test(tools));
 
   if (fail) console.log(`brand visuals: ${fail} failed`);
