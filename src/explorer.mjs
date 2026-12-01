@@ -6,7 +6,7 @@ import { loadJson } from "./data.mjs";
 import { queryShardIds } from "./search-shards.mjs";
 import { createRank } from "./catalog-rank.mjs";
 
-const { expandQuery } = createRank();
+const { expandQuery, rankRows } = createRank();
 
 function fold(s) {
   return String(s ?? "").toLowerCase().replace(/&/g, " and ").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
@@ -112,6 +112,8 @@ export function prepareExploreRow(raw) {
     href: safeHref(raw.href),
     num: clean(raw.num),
   };
+  const price = Number(raw.price);
+  if (Number.isFinite(price) && price > 0) row.price = price;
   if (kind === "sealed") {
     const n = countOf(raw.listingsCounted);
     if (n != null) row.listingsCounted = n;
@@ -178,6 +180,7 @@ export function catalogRows({ sets = null, products = [], listings = null } = {}
       priceAsOf: product.priceAsOf || "",
       href: product.href || "",
       num: product.num || "",
+      price: product.price,
     };
     if (kind === "sealed") {
       const own = countOf(product.listingsCounted);
@@ -192,14 +195,25 @@ export function catalogRows({ sets = null, products = [], listings = null } = {}
 export function exploreView(rows, query = {}) {
   const words = queryWords(query.q);
   const kind = KINDS.includes(query.kind) ? query.kind : "";
-  const sort = query.sort === "date" ? "date" : "name";
+  // Best match is the default. With no search it reads A to Z.
+  const sort = query.sort === "date" ? "date" : query.sort === "name" ? "name" : "match";
   let page = Number(query.page);
   if (!Number.isFinite(page) || page < 1) page = 1;
   page = Math.floor(page);
   let list = (Array.isArray(rows) ? rows : []).map(prepareExploreRow).filter(Boolean);
   if (kind) list = list.filter((row) => row.kind === kind);
   if (words.length) list = list.filter((row) => matchesWords(words, row.name, row.detail, row.num));
-  list = list.slice().sort((a, b) => {
+  if (sort === "match" && words.length) {
+    // Same order as the search box: exact name or number, then name starts
+    // with the query, then the set and its sealed products, then price.
+    const byRow = new Map();
+    const shaped = list.map((row) => {
+      const arr = [row.href || row.name, row.name, row.kind === "set" ? row.name : row.detail, row.num || "", "", row.kind, row.price || 0];
+      byRow.set(arr, row);
+      return arr;
+    });
+    list = rankRows(clean(query.q), shaped).map((arr) => byRow.get(arr));
+  } else list = list.slice().sort((a, b) => {
     if (sort === "date") {
       const byDate = b.date.localeCompare(a.date);
       if (byDate) return byDate;
@@ -226,7 +240,7 @@ function pageHref(view, page) {
   const params = new URLSearchParams();
   if (view.q) params.set("q", view.q);
   if (view.kind) params.set("kind", view.kind);
-  if (view.sort === "date") params.set("sort", "date");
+  if (view.sort !== "match") params.set("sort", view.sort);
   if (page > 1) params.set("page", String(page));
   const text = params.toString();
   return text ? "/explore?" + text : "/explore";
@@ -280,7 +294,7 @@ export function renderExplore(rows, query = {}) {
   const kindOptions = [["", "All"], ["set", "Set"], ["sealed", "Sealed"], ["single", "Single"]]
     .map(([id, label]) => `<option value="${id}"${id === view.kind ? " selected" : ""}>${label}</option>`)
     .join("");
-  const sortOptions = [["name", "Name"], ["date", "Date"]]
+  const sortOptions = [["match", "Best match"], ["name", "Name"], ["date", "Date"]]
     .map(([id, label]) => `<option value="${id}"${id === view.sort ? " selected" : ""}>${label}</option>`)
     .join("");
   const from = view.total ? view.start + 1 : 0;
@@ -377,6 +391,7 @@ async function loadShardProducts(fetchImpl, q, kind) {
         name,
         set: String(row[2] || ""),
         num: String(row[3] || ""),
+        price: Number(row[6]) || 0,
         source,
         date,
         dateKind: "prices",
