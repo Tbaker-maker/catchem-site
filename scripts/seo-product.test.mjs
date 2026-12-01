@@ -78,11 +78,12 @@ t("set pages keep their own title and get no Product offer", set.includes("<titl
 const coreMap = `<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://catchemtcg.com/feed</loc></url>\n</urlset>`;
 const filled = await withReleasesInSitemap(new Response(coreMap, { status: 200, headers: { "content-type": "application/xml" } }));
 const filledText = await filled.text();
-for (const path of ["/", "/releases", "/weekly", "/scanner", "/heatmap", "/indexes"]) {
+for (const path of ["/", "/releases", "/weekly", "/scanner", "/heatmap", "/indexes", "/explore", "/rip", "/sets", "/methodology", "/terms", "/privacy", "/disclaimer"]) {
   const loc = `<loc>https://catchemtcg.com${path === "/" ? "/" : path}</loc>`;
   t(`sitemap-00 gains ${path}`, filledText.includes(loc) && (filledText.match(new RegExp(loc.replace(/\//g, "\\/"), "g")) || []).length === 1);
 }
 t("sitemap does not invent a /promos URL while that page is down", !filledText.includes("/promos"));
+t("sitemap lists no closed or missing page", !/catchemtcg\.com\/(post-office|build|graded|about|how-it-works|learn|track-record)</.test(filledText));
 const withHome = `<?xml version="1.0"?><urlset><url><loc>https://catchemtcg.com/</loc></url>\n</urlset>`;
 const again = await withReleasesInSitemap(new Response(withHome, { status: 200 }));
 const againText = await again.text();

@@ -1906,7 +1906,9 @@ export async function withoutPostOfficeInSitemap(res, open) {
 
 // Public index pages that should appear in sitemap-00. Product and card pages
 // already ship in later shards. /promos is omitted while that route 404s.
-export const CORE_SITEMAP_PATHS = ["/", "/releases", "/weekly", "/scanner", "/heatmap", "/indexes"];
+// Tool and trust pages are listed too, so a launch crawl finds them without a
+// card link. Each one answers 200 on the live site.
+export const CORE_SITEMAP_PATHS = ["/", "/releases", "/weekly", "/scanner", "/heatmap", "/indexes", "/explore", "/rip", "/sets", "/methodology", "/terms", "/privacy", "/disclaimer"];
 
 export async function withReleasesInSitemap(res) {
   if (!res || !res.ok) return res;
