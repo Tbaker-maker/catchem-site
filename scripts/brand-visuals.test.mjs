@@ -14,6 +14,14 @@ import {
   legacyPage,
   pctLabel,
   cellLabel,
+  cellReason,
+  heatBand,
+  lastMonths,
+  latestCell,
+  rowMatchesHeat,
+  sortHeatRows,
+  foldHeatQuery,
+  rowSearchText,
   productImage,
   pulseShareCard,
   sealedShareCard,
@@ -150,6 +158,8 @@ export function runBrandVisualTests() {
   t("a first month with a price shows the price, not No reading", firstMonth.includes(">$2,579.99<") && cellLabel({ pct: null, price: 2579.99, missing: "no prior month" }) === "$2,579.99" && !firstMonth.includes("Evolutions Sep 2026 No reading"));
   t("a later month with a percent still shows the percent", firstMonth.includes(">+2.4%<") && firstMonth.includes("$2,642.00 +2.4%"));
   t("a month with no price still says No reading", firstMonth.includes(">No reading<") && firstMonth.includes("Evolutions Aug 2026 No reading") && cellLabel({ pct: null, price: null, missing: "no price" }) === "No reading");
+  t("a missing price names the reason on hover", firstMonth.includes("No reading. No price on file") && cellReason({ pct: null, price: null, missing: "no price" }, "2016-11-02") === "No price on file");
+  t("a first month names no prior month on hover", firstMonth.includes("No prior month on file") && cellReason({ pct: null, price: 2579.99, missing: "no prior month" }, "2016-11-02") === "No prior month on file");
   t("release names match the set file", releaseForSet("Chaos Rising", [{ name: "ME04: Chaos Rising", release: "2026-05-22" }]) === "2026-05-22" && releaseForSet("Ultra Prism", [{ name: "SM - Ultra Prism", release: "2018-02-02" }]) === "2018-02-02" && releaseForSet("Sun & Moon", [{ name: "SM Base Set", release: "2017-02-03" }]) === "2017-02-03" && releaseForSet("151", [{ name: "SV: Scarlet & Violet 151", release: "2023-09-22" }]) === "2023-09-22");
 
   const momRow = {
@@ -202,6 +212,37 @@ export function runBrandVisualTests() {
   t("cell tip carries a price when present", livePage.includes("$2,178.94") && livePage.includes('title="') && /title="[^"]*\$2,178\.94 -5\.1%/.test(livePage));
   t("near-zero prints as 0.0%", pctLabel(-0.04) === "0.0%" && pctLabel(0) === "0.0%" && pctLabel(-0.2) === "-0.2%");
   t("phone keeps horizontal scroll for many months", /@media \(max-width:520px\)\{[\s\S]*overflow-x:auto/.test(page));
+
+  const filterRows = [
+    { set: "Evolutions", name: "Evolutions Booster Box", type: "booster-box", era: "XY", cells: [
+      { month: "2026-10", pct: 2.4, price: 2642, direction: "up" },
+      { month: "2026-11", pct: 7.4, price: 2838.93, direction: "up" },
+      { month: "2026-12", pct: 0, price: 2838.93, direction: "flat" },
+    ]},
+    { set: "Forbidden Light", name: "Forbidden Light Booster Box", type: "booster-box", era: "Sun & Moon", cells: [
+      { month: "2026-10", pct: -0.97, price: 1631.98, direction: "down" },
+      { month: "2026-11", pct: 6.16, price: 1732.48, direction: "up" },
+    ]},
+    { set: "Hidden Fates", name: "Hidden Fates Elite Trainer Box", type: "etb", era: "Sun & Moon", cells: [
+      { month: "2026-10", pct: -3.09, price: 547.32, direction: "down" },
+    ]},
+    { set: "Empty Set", name: "Empty Set Booster Box", type: "booster-box", era: "XY", cells: [
+      { month: "2026-10", pct: null, price: null, missing: "no price" },
+    ]},
+  ];
+  const months = ["2026-10", "2026-11", "2026-12"];
+  t("last 3 months stay the last three on file", lastMonths(["2026-01","2026-02","2026-03","2026-04"], "3").join() === "2026-02,2026-03,2026-04");
+  t("a heat price band is taken from the latest price", heatBand(547.32) === "500-1999" && heatBand(2642) === "2000-up" && heatBand(0) === "");
+  t("search finds a word in the middle of a name", foldHeatQuery("light") && rowMatchesHeat(filterRows[1], months, { q: "light" }) === true && rowMatchesHeat(filterRows[0], months, { q: "light" }) === false);
+  t("type and era filters hide other rows", rowMatchesHeat(filterRows[2], months, { type: "etb" }) === true && rowMatchesHeat(filterRows[0], months, { type: "etb" }) === false && rowMatchesHeat(filterRows[1], months, { era: "Sun & Moon" }) === true && rowMatchesHeat(filterRows[0], months, { era: "Sun & Moon" }) === false);
+  t("a down filter uses the latest percent in range", rowMatchesHeat(filterRows[1], months, { move: "down", range: "3" }) === false && rowMatchesHeat(filterRows[1], lastMonths(months, "all"), { move: "up" }) === true);
+  t("hide empty drops rows with no price in range", rowMatchesHeat(filterRows[3], months, { hideEmpty: true }) === false && rowMatchesHeat(filterRows[0], months, { hideEmpty: true }) === true);
+  t("sort by biggest move puts the largest month change first", sortHeatRows(filterRows, months, "move", "all")[0].set === "Evolutions");
+  const tools = heatmapHtml(filterRows);
+  t("the heatmap has search, type, era, move, price, months and sort", tools.includes('id="heat-q"') && tools.includes('id="heat-type"') && tools.includes('id="heat-era"') && tools.includes('id="heat-move"') && tools.includes('id="heat-band"') && tools.includes('id="heat-range"') && tools.includes('id="heat-sort"') && tools.includes('id="heat-hide-empty"') && tools.includes("checked"));
+  t("rows wrap so filters can hide a whole product", tools.includes('class="bv-row"') && tools.includes('data-type="etb"') && tools.includes('data-era="Sun &amp; Moon"'));
+  t("the filter script ships with the page", page.includes('id="heat-q"') && page.includes("Hide rows with no data") && page.includes("Nothing matches these filters."));
+  t("listings counted can appear on a hover, not sold", !/\bsold\b/i.test(tools) && !DASH.test(tools));
 
   if (fail) console.log(`brand visuals: ${fail} failed`);
   else console.log("brand visuals: all passed");

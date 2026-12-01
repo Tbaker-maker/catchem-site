@@ -129,6 +129,117 @@ export function cellLabel(cell) {
   return "No reading";
 }
 
+export const HEAT_BANDS = [
+  ["under-100", "Under $100", (n) => n < 100],
+  ["100-499", "$100 to $499", (n) => n >= 100 && n < 500],
+  ["500-1999", "$500 to $1,999", (n) => n >= 500 && n < 2000],
+  ["2000-up", "$2,000 and up", (n) => n >= 2000],
+];
+
+export function heatBand(price) {
+  const n = Number(price);
+  if (!(n > 0)) return "";
+  const hit = HEAT_BANDS.find((row) => row[2](n));
+  return hit ? hit[0] : "";
+}
+
+export function lastMonths(months, range) {
+  const all = (months || []).filter(Boolean);
+  const n = range === "3" ? 3 : range === "6" ? 6 : all.length;
+  return n >= all.length ? all.slice() : all.slice(-n);
+}
+
+export function latestCell(cells, months, needPct) {
+  const want = new Set(months || []);
+  const list = (cells || []).filter((c) => {
+    if (!c || !want.has(c.month)) return false;
+    if (needPct) return c.pct != null && Number.isFinite(Number(c.pct));
+    return c.price != null && Number(c.price) > 0;
+  });
+  list.sort((a, b) => (a.month < b.month ? -1 : a.month > b.month ? 1 : 0));
+  return list.length ? list[list.length - 1] : null;
+}
+
+export function foldHeatQuery(s) {
+  return String(s || "")
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function cellReason(cell, release) {
+  if (quietBlank(cell, release)) return "Before release";
+  if (cell && cell.missing === "before release") return "Before release";
+  if (cell && cell.pct != null && Number.isFinite(Number(cell.pct))) return "";
+  if (cell && cell.price != null && Number.isFinite(Number(cell.price)) && Number(cell.price) > 0) {
+    return cell.missing === "no prior month" ? "No prior month on file" : "";
+  }
+  return "No price on file";
+}
+
+export function rowSearchText(row) {
+  return foldHeatQuery([row && row.set, row && row.name, TYPE_LABEL[(row && row.type) || ""], row && row.era].filter(Boolean).join(" "));
+}
+
+export function rowMatchesHeat(row, months, query) {
+  const q = query || {};
+  const vis = lastMonths(months, q.range);
+  const priced = latestCell(row && row.cells, vis, false);
+  if (q.hideEmpty && !priced) return false;
+  if (q.type && (row && row.type) !== q.type) return false;
+  if (q.era && (row && row.era) !== q.era) return false;
+  if (q.band && heatBand(priced && priced.price) !== q.band) return false;
+  if (q.move) {
+    const moved = latestCell(row && row.cells, vis, true);
+    const dir = moved && moved.direction ? moved.direction : "";
+    if (dir !== q.move) return false;
+  }
+  const needle = foldHeatQuery(q.q);
+  if (needle) {
+    const hay = rowSearchText(row);
+    if (!needle.split(" ").every((part) => hay.includes(part))) return false;
+  }
+  return true;
+}
+
+export function sortHeatRows(rows, months, sort, range) {
+  const vis = lastMonths(months, range);
+  const indexed = (rows || []).map((row, i) => ({ row, i }));
+  const key = String(sort || "file");
+  indexed.sort((a, b) => {
+    if (key === "name") {
+      const cmp = String(a.row.set || "").localeCompare(String(b.row.set || ""), "en");
+      return cmp || a.i - b.i;
+    }
+    if (key === "price") {
+      const ap = Number((latestCell(a.row.cells, vis, false) || {}).price) || 0;
+      const bp = Number((latestCell(b.row.cells, vis, false) || {}).price) || 0;
+      if (ap !== bp) return bp - ap;
+      return a.i - b.i;
+    }
+    if (key === "move") {
+      const maxAbs = (row) => {
+        let best = -1;
+        for (const c of row.cells || []) {
+          if (!vis.includes(c.month) || c.pct == null || !Number.isFinite(Number(c.pct))) continue;
+          const abs = Math.abs(Number(c.pct));
+          if (abs > best) best = abs;
+        }
+        return best;
+      };
+      const av = maxAbs(a.row);
+      const bv = maxAbs(b.row);
+      if (av !== bv) return bv - av;
+      return a.i - b.i;
+    }
+    return a.i - b.i;
+  });
+  return indexed.map((item) => item.row);
+}
+
 export function prettyDay(iso) {
   const d = String(iso || "").slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return "";
@@ -280,10 +391,10 @@ export function heatmapHtml(rows = PULSE_SAMPLE, opts = {}) {
   const months = monthsOf(rows);
   const cutDoc = opts.cutouts || null;
   const showMomentum = opts.momentum === true;
-  const head = [`<div class="bv-hh">Product</div>`]
-    .concat(months.map((m) => `<div class="bv-hh">${esc(monthLabel(m))}</div>`))
-    .join("");
-  const body = rows.map((row) => {
+  const head = `<div class="bv-head"><div class="bv-hh">Product</div>`
+    + months.map((m) => `<div class="bv-hh" data-month="${esc(m)}">${esc(monthLabel(m))}</div>`).join("")
+    + `</div>`;
+  const body = rows.map((row, index) => {
     const icons = visibleMomentum(row, showMomentum);
     const mom = icons.length
       ? `<span class="bv-mom">${icons.map((icon) => `<span class="bv-chip">${esc(icon.label)}</span>`).join("")}</span>`
@@ -292,13 +403,13 @@ export function heatmapHtml(rows = PULSE_SAMPLE, opts = {}) {
     const cells = months.map((month) => {
       const c = (row.cells || []).find((item) => item.month === month) || { month, pct: null };
       if (quietBlank(c, row.release)) {
-        return `<span class="bv-blank" data-month="${esc(month)}"></span>`;
+        return `<span class="bv-blank" data-month="${esc(month)}" title="${esc("Before release")}"></span>`;
       }
       const label = cellLabel(c);
+      const reason = cellReason(c, row.release);
       const up = c.direction === "up";
       const down = c.direction === "down";
       const cls = up ? "bv-cell bv-up" : down ? "bv-cell bv-down" : "bv-cell";
-      // Opaque enough wash so ink on tint meets contrast; floor 0.42, cap 0.88.
       const wash = (up || down) ? Math.min(0.88, 0.42 + Math.abs(Number(c.pct)) / 40 * 0.46).toFixed(2) : "0";
       const mirrored = c.priceSource === "archived-market" || c.mirrored === true;
       const readDay = c.readAt || c.priceDate || "";
@@ -306,19 +417,47 @@ export function heatmapHtml(rows = PULSE_SAMPLE, opts = {}) {
       if (mirrored) srcBits.push("mirrored third-party");
       if (c.priceSource) srcBits.push(String(c.priceSource));
       if (readDay) srcBits.push("read " + prettyDay(readDay));
+      if (c.listingsCount != null && Number.isFinite(Number(c.listingsCount))) {
+        const n = Number(c.listingsCount);
+        srcBits.push(n === 1 ? "1 listing counted" : `${n} listings counted`);
+      }
       const priceBit = money(c.price);
       const tipCore = (priceBit && label !== priceBit) ? priceBit + " " + label : label;
-      const src = srcBits.length ? " (" + srcBits.join(", ") + ")" : "";
-      const tip = tipCore + src;
-      return `<button type="button" class="${cls}" style="--wash:${wash}" aria-label="${esc(row.set + " " + monthLabel(month) + " " + tip)}" title="${esc(tip)}">${esc(label)}</button>`;
+      const why = reason && (label === "No reading" || label === priceBit) ? ". " + reason : (reason ? ". " + reason : "");
+      const srcNote = srcBits.length ? " (" + srcBits.join(", ") + ")" : "";
+      const tip = tipCore + why + srcNote;
+      const priced = c.price != null && Number(c.price) > 0 ? "1" : "0";
+      const pctVal = c.pct != null && Number.isFinite(Number(c.pct)) ? String(c.pct) : "";
+      const dir = c.direction || "";
+      return `<button type="button" class="${cls}" style="--wash:${wash}" data-month="${esc(month)}" data-priced="${priced}" data-pct="${esc(pctVal)}" data-dir="${esc(dir)}" data-price="${c.price != null && Number(c.price) > 0 ? String(c.price) : ""}" aria-label="${esc(row.set + " " + monthLabel(month) + " " + tip)}" title="${esc(tip)}">${esc(label)}</button>`;
     }).join("");
-    return name + cells;
+    return `<div class="bv-row" data-i="${index}" data-type="${esc(row.type || "")}" data-era="${esc(row.era || "")}" data-search="${esc(rowSearchText(row))}">${name}${cells}</div>`;
   }).join("");
   const last = opts.median || MARKET_MEDIAN[MARKET_MEDIAN.length - 1];
   const source = opts.source || SOURCE;
   const asOf = Object.prototype.hasOwnProperty.call(opts, "asOf") ? isoAsOf(opts.asOf) : AS_OF;
   const day = prettyDay(asOf);
   const sourceBit = day ? `${esc(source)}, ${esc(day)}` : esc(source);
+  const types = [...new Set(rows.map((r) => r.type).filter((key) => TYPE_LABEL[key]))];
+  const eras = [...new Set(rows.map((r) => r.era).filter(Boolean))].sort((a, b) => a.localeCompare(b, "en"));
+  const typeOpts = types.map((key) => `<option value="${esc(key)}">${esc(TYPE_LABEL[key])}</option>`).join("");
+  const eraOpts = eras.map((name) => `<option value="${esc(name)}">${esc(name)}</option>`).join("");
+  const bandOpts = HEAT_BANDS.map((band) => `<option value="${esc(band[0])}">${esc(band[1])}</option>`).join("");
+  const tools = `<div class="bv-tools">
+      <div class="filters bv-filters" aria-label="Filter the heatmap">
+        <input id="heat-q" type="search" enterkeyhint="search" placeholder="Search sets or products" aria-label="Search sets or products" autocomplete="off">
+        <select id="heat-type" aria-label="Product type"><option value="">All types</option>${typeOpts}</select>
+        <select id="heat-era" aria-label="Era"><option value="">All eras</option>${eraOpts}</select>
+        <select id="heat-move" aria-label="Latest move"><option value="">All moves</option><option value="up">Up</option><option value="down">Down</option><option value="flat">Flat</option></select>
+        <select id="heat-band" aria-label="Price band"><option value="">All prices</option>${bandOpts}</select>
+        <select id="heat-range" aria-label="Months on the grid"><option value="all">All months</option><option value="6">Last 6 months</option><option value="3">Last 3 months</option></select>
+        <select id="heat-sort" aria-label="Sort rows"><option value="file">On file</option><option value="name">Name</option><option value="price">Highest price</option><option value="move">Biggest move</option></select>
+        <label class="bv-toggle"><input id="heat-hide-empty" type="checkbox" checked> Hide rows with no data</label>
+        <button type="button" id="heat-clear" class="bv-clear" hidden>Clear</button>
+      </div>
+      <p class="bv-count" id="heat-count">${rows.length} products on file</p>
+      <p class="bv-empty" id="heat-empty" hidden>Nothing matches these filters.</p>
+    </div>`;
   const legend = `<div class="bv-legend" role="group" aria-label="Color scale for month change">
       <span class="bv-legend-k">Month change</span>
       <span class="bv-swatch bv-swatch-down" aria-hidden="true"></span>
@@ -332,6 +471,7 @@ export function heatmapHtml(rows = PULSE_SAMPLE, opts = {}) {
     </div>`;
   return `<section class="bv-card" id="heat">
     ${brandBand(asOf)}
+    ${tools}
     <div class="bv-scroll">
       <div class="bv-heat" style="--m:${months.length}">${head}${body}</div>
     </div>
@@ -357,11 +497,23 @@ export const BRAND_CSS = `
 .bv-asof{margin:0 0 16px;color:${BRAND.ink};font:600 20px/1.3 ${BRAND.font};letter-spacing:-0.02em}
 .bv-asof span{color:${BRAND.gold}}
 .bv-card{background:#1a1815;border:1px solid ${BRAND.line};border-radius:${BRAND.radius}px;padding:14px}
-.bv-scroll{overflow-x:auto;border-radius:16px}
-.bv-heat{display:grid;grid-template-columns:168px repeat(var(--m), minmax(96px, 1fr));gap:6px;min-width:600px}
+.bv-scroll{overflow:auto;max-height:calc(100vh - 220px);border-radius:16px;-webkit-overflow-scrolling:touch}
+.bv-heat{display:flex;flex-direction:column;gap:6px;min-width:calc(168px + var(--m) * 102px)}
+.bv-head,.bv-row{display:grid;grid-template-columns:168px repeat(var(--m), minmax(96px, 1fr));gap:6px}
+.bv-row[hidden]{display:none}
+.bv-head{position:sticky;top:0;z-index:3;background:#1a1815;padding-bottom:2px}
 .bv-hh{min-height:44px;display:flex;align-items:flex-end;color:${BRAND.dim};font:600 13px/1.2 ${BRAND.font}}
-.bv-hh:first-child{position:sticky;left:0;background:#1a1815;z-index:2}
+.bv-hh:first-child{position:sticky;left:0;background:#1a1815;z-index:4}
 .bv-name{display:flex;gap:8px;align-items:flex-end;min-height:76px;position:sticky;left:0;background:#1a1815;z-index:2;overflow:hidden;padding-right:6px;box-shadow:6px 0 8px -6px rgba(0,0,0,.55)}
+.bv-tools{margin:0 0 12px}
+.bv-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bv-filters input[type=search],.bv-filters select,.bv-filters .bv-clear{min-height:44px;border-radius:14px;border:1px solid ${BRAND.line};background:#12100e;color:${BRAND.ink};font:15px/1.2 ${BRAND.font};padding:0 12px}
+.bv-filters input[type=search]{flex:1 1 220px;min-width:180px}
+.bv-filters select{flex:0 1 auto}
+.bv-filters .bv-clear{border-radius:999px;padding:0 18px;background:${BRAND.gold};color:#1a1407;font-weight:600;border-color:${BRAND.gold}}
+.bv-toggle{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:${BRAND.ink};font:15px/1.3 ${BRAND.font}}
+.bv-toggle input{width:18px;height:18px;accent-color:${BRAND.gold}}
+.bv-count,.bv-empty{margin:8px 0 0;color:${BRAND.dim};font:14px/1.4 ${BRAND.font}}
 .bv-stage{height:${BASELINE}px;display:flex;align-items:flex-end;justify-content:center;flex:0 0 auto;width:72px;padding:4px 4px 0;border-radius:12px;background:rgba(239,233,222,.16)}
 .bv-stage img,.bv-ph{width:auto;max-width:64px;display:block;object-fit:contain;object-position:center bottom;border-radius:8px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.65)) drop-shadow(0 0 1px rgba(0,0,0,.4))}
 .bv-ph{width:62%;min-width:28px;border-radius:10px;background:#2c2926}
@@ -388,11 +540,14 @@ export const BRAND_CSS = `
 .bv-foot{margin:28px 0 0;padding-top:14px;border-top:1px solid ${BRAND.line};color:${BRAND.dim};font:13px/1.4 ${BRAND.font}}
 .bv-shares{display:grid;gap:14px;margin-top:22px}
 @media (max-width:520px){
-.bv-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
-.bv-heat{grid-template-columns:148px repeat(var(--m),minmax(72px,1fr));min-width:calc(148px + var(--m) * 78px)}
+.bv-scroll{overflow:auto;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.bv-heat{min-width:calc(148px + var(--m) * 78px)}
+.bv-head,.bv-row{grid-template-columns:148px repeat(var(--m),minmax(72px,1fr))}
 .bv-hh{min-height:32px;font-size:11px;line-height:1.15}
 .bv-hh:first-child,.bv-name{position:sticky;left:0;z-index:2;background:#1a1815}
 .bv-name{min-height:72px;margin-top:0;box-shadow:6px 0 8px -6px rgba(0,0,0,.55);overflow:hidden}
+.bv-filters{flex-direction:column;align-items:stretch}
+.bv-filters input[type=search],.bv-filters select,.bv-filters .bv-clear,.bv-toggle{width:100%}
 .bv-stage{width:56px;padding:2px}
 .bv-stage img{max-width:52px}
 .bv-ph{max-width:40px}
@@ -418,6 +573,7 @@ export function rowsFromPulseDoc(doc) {
       name: r.name,
       set: r.set,
       type: r.type || "etb",
+      era: r.era || null,
       tcgPlayerId: r.tcgPlayerId != null ? Number(r.tcgPlayerId) : null,
       logo: r.logo || null,
       about: r.about || null,
@@ -505,6 +661,133 @@ ${heat}
 </main>
 <footer class="bv-foot">${esc(SITE_FOOTER)}</footer>
 <script>var s=document.querySelector(".bv-scroll");if(s){var reduce=window.matchMedia("(prefers-reduced-motion:reduce)").matches;if(!reduce)s.scrollLeft=s.scrollWidth;}</script>
+<script>
+(function(){
+  var heat=document.querySelector(".bv-heat");
+  if(!heat) return;
+  var qEl=document.getElementById("heat-q");
+  var typeEl=document.getElementById("heat-type");
+  var eraEl=document.getElementById("heat-era");
+  var moveEl=document.getElementById("heat-move");
+  var bandEl=document.getElementById("heat-band");
+  var rangeEl=document.getElementById("heat-range");
+  var sortEl=document.getElementById("heat-sort");
+  var hideEl=document.getElementById("heat-hide-empty");
+  var countEl=document.getElementById("heat-count");
+  var emptyEl=document.getElementById("heat-empty");
+  var clearBtn=document.getElementById("heat-clear");
+  var total=heat.querySelectorAll(".bv-row").length;
+  function fold(s){return String(s||"").toLowerCase().replace(/[^a-z0-9]+/g," ").replace(/\s+/g," ").trim();}
+  function lastN(months, range){
+    var n=range==="3"?3:range==="6"?6:months.length;
+    return n>=months.length?months.slice():months.slice(-n);
+  }
+  function bandOf(price){
+    var n=Number(price);
+    if(!(n>0)) return "";
+    if(n<100) return "under-100";
+    if(n<500) return "100-499";
+    if(n<2000) return "500-1999";
+    return "2000-up";
+  }
+  function monthsOn(){
+    return lastN([].map.call(heat.querySelectorAll(".bv-head [data-month]"), function(el){ return el.getAttribute("data-month"); }), rangeEl?rangeEl.value:"all");
+  }
+  function latest(row, months, needPct){
+    var want={};
+    months.forEach(function(m){ want[m]=1; });
+    var best=null;
+    row.querySelectorAll("[data-month]").forEach(function(el){
+      var m=el.getAttribute("data-month");
+      if(!want[m]) return;
+      if(needPct){
+        var p=el.getAttribute("data-pct");
+        if(p==="") return;
+        if(!best||m>best.month) best={month:m,dir:el.getAttribute("data-dir")||"",pct:Number(p)};
+      } else {
+        if(el.getAttribute("data-priced")!=="1") return;
+        if(!best||m>best.month) best={month:m,price:Number(el.getAttribute("data-price")||0)};
+      }
+    });
+    return best;
+  }
+  function apply(){
+    var q=fold(qEl&&qEl.value);
+    var type=typeEl?typeEl.value:"";
+    var era=eraEl?eraEl.value:"";
+    var move=moveEl?moveEl.value:"";
+    var band=bandEl?bandEl.value:"";
+    var range=rangeEl?rangeEl.value:"all";
+    var sort=sortEl?sortEl.value:"file";
+    var hide=hideEl?hideEl.checked:true;
+    var vis=monthsOn();
+    var visSet={};
+    vis.forEach(function(m){ visSet[m]=1; });
+    heat.querySelectorAll("[data-month]").forEach(function(el){
+      var on=!!visSet[el.getAttribute("data-month")];
+      el.classList.toggle("is-on", on);
+      el.hidden=!on;
+    });
+    heat.style.setProperty("--m", String(vis.length||1));
+    var rows=[].slice.call(heat.querySelectorAll(".bv-row"));
+    var shown=0;
+    var ranked=rows.map(function(row,i){
+      var priced=latest(row, vis, false);
+      var moved=latest(row, vis, true);
+      var ok=true;
+      if(hide&&!priced) ok=false;
+      if(ok&&type&&row.getAttribute("data-type")!==type) ok=false;
+      if(ok&&era&&row.getAttribute("data-era")!==era) ok=false;
+      if(ok&&band&&bandOf(priced&&priced.price)!==band) ok=false;
+      if(ok&&move&&((moved&&moved.dir)||"")!==move) ok=false;
+      if(ok&&q){
+        var hay=row.getAttribute("data-search")||"";
+        if(!q.split(" ").every(function(part){ return hay.indexOf(part)!==-1; })) ok=false;
+      }
+      var key=0;
+      if(sort==="price") key=priced&&priced.price||0;
+      if(sort==="move"){
+        key=-1;
+        row.querySelectorAll("[data-month]").forEach(function(el){
+          if(!visSet[el.getAttribute("data-month")]) return;
+          var p=el.getAttribute("data-pct");
+          if(p==="") return;
+          var abs=Math.abs(Number(p));
+          if(abs>key) key=abs;
+        });
+      }
+      return {row:row,i:i,ok:ok,name:row.querySelector("strong")?row.querySelector("strong").textContent:"",key:key};
+    });
+    ranked.sort(function(a,b){
+      if(sort==="name") return a.name.localeCompare(b.name,"en")||a.i-b.i;
+      if(sort==="price"||sort==="move") return (b.key-a.key)||a.i-b.i;
+      return a.i-b.i;
+    });
+    ranked.forEach(function(item){
+      item.row.hidden=!item.ok;
+      if(item.ok) shown++;
+      heat.appendChild(item.row);
+    });
+    if(countEl) countEl.textContent=shown+" of "+total+" on file";
+    if(emptyEl) emptyEl.hidden=shown!==0;
+    var active=!!(q||type||era||move||band||(range&&range!=="all")||(sort&&sort!=="file")||(hideEl&&!hideEl.checked));
+    if(clearBtn) clearBtn.hidden=!active;
+    if(s&&!window.matchMedia("(prefers-reduced-motion:reduce)").matches) s.scrollLeft=s.scrollWidth;
+  }
+  function resetAll(){
+    if(qEl) qEl.value="";
+    [typeEl,eraEl,moveEl,bandEl].forEach(function(el){ if(el) el.value=""; });
+    if(rangeEl) rangeEl.value="all";
+    if(sortEl) sortEl.value="file";
+    if(hideEl) hideEl.checked=true;
+    apply();
+  }
+  [typeEl,eraEl,moveEl,bandEl,rangeEl,sortEl,hideEl].forEach(function(el){ if(el) el.addEventListener("change", apply); });
+  if(qEl) qEl.addEventListener("input", apply);
+  if(clearBtn) clearBtn.addEventListener("click", resetAll);
+  apply();
+})();
+</script>
 </body></html>`;
 }
 
