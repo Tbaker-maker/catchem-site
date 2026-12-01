@@ -13,6 +13,7 @@ import {
   kindHeight,
   legacyPage,
   pctLabel,
+  cellLabel,
   productImage,
   pulseShareCard,
   sealedShareCard,
@@ -135,6 +136,20 @@ export function runBrandVisualTests() {
     release: "2018-02-02",
     cells: [{ month: "2026-09", pct: null, price: null, missing: "no price" }],
   }]).includes(">No reading<"));
+  const firstMonth = heatmapHtml([{
+    id: "xy12-booster-box",
+    set: "Evolutions",
+    type: "booster-box",
+    release: "2016-11-02",
+    cells: [
+      { month: "2026-08", pct: null, price: null, missing: "no price" },
+      { month: "2026-09", pct: null, price: 2579.99, priceDate: "2026-09-29", missing: "no prior month" },
+      { month: "2026-10", pct: 2.4035, price: 2642, priceDate: "2026-10-31", direction: "up" },
+    ],
+  }]);
+  t("a first month with a price shows the price, not No reading", firstMonth.includes(">$2,579.99<") && cellLabel({ pct: null, price: 2579.99, missing: "no prior month" }) === "$2,579.99" && !firstMonth.includes("Evolutions Sep 2026 No reading"));
+  t("a later month with a percent still shows the percent", firstMonth.includes(">+2.4%<") && firstMonth.includes("$2,642.00 +2.4%"));
+  t("a month with no price still says No reading", firstMonth.includes(">No reading<") && firstMonth.includes("Evolutions Aug 2026 No reading") && cellLabel({ pct: null, price: null, missing: "no price" }) === "No reading");
   t("release names match the set file", releaseForSet("Chaos Rising", [{ name: "ME04: Chaos Rising", release: "2026-05-22" }]) === "2026-05-22" && releaseForSet("Ultra Prism", [{ name: "SM - Ultra Prism", release: "2018-02-02" }]) === "2018-02-02" && releaseForSet("Sun & Moon", [{ name: "SM Base Set", release: "2017-02-03" }]) === "2017-02-03" && releaseForSet("151", [{ name: "SV: Scarlet & Violet 151", release: "2023-09-22" }]) === "2023-09-22");
 
   const momRow = {
