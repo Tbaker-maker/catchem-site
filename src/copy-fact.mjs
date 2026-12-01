@@ -51,6 +51,20 @@ export function readFactInput(card = {}) {
   };
 }
 
+// If the source already names this day ("Dec 1" or "Dec 1, 2026"), add only the
+// year when it is missing. Do not write "Dec 1, Dec 1, 2026".
+function joinSourceDate(src, date) {
+  if (!src) return date;
+  if (src.includes(date)) return src;
+  const short = date.replace(/, \d{4}$/, "");
+  const year = date.slice(-4);
+  if (!short || !/^\d{4}$/.test(year)) return `${src}, ${date}`;
+  const escaped = short.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const tail = new RegExp("(?:^|[\\s,])" + escaped + "$");
+  if (tail.test(src)) return `${src}, ${year}`;
+  return `${src}, ${date}`;
+}
+
 export function copyFact(row = {}) {
   const name = String(row.name || "").replace(/[\u2014\u2013]/g, "").trim();
   const path = String(row.href || "").trim();
@@ -63,7 +77,7 @@ export function copyFact(row = {}) {
     const src = String(row.source || "").replace(/[\u2014\u2013]/g, "").trim();
     const date = longDay(row.date || row.asOf);
     if (!src || !date || hasAdvice(src)) return "";
-    bits.push(`$${money(row.price)} ${src}, ${date}`);
+    bits.push(`$${money(row.price)} ${joinSourceDate(src, date)}`);
   } else return "";
   if (!held && Number.isFinite(Number(row.changePct)) && Number(row.days) > 0) {
     const n = Number(row.changePct);
