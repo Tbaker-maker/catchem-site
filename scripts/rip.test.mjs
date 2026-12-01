@@ -64,6 +64,10 @@ const clearTag = (body.match(/<button[^>]*id="rip-clear"[^>]*>/) || [""])[0];
 const filterScript = (body.match(/<script>([\s\S]*?)<\/script>/) || ["", ""])[1];
 t("clear starts hidden and only the active filter path shows it", clearTag.includes("hidden") && clearTag.includes('class="rip-clear"') && body.includes("min-height:44px") && body.includes("border-radius:999px") && filterScript.includes("clearBtn.hidden=!active") && filterScript.includes('el.value=""'));
 t("filter scrolls to the count before show or hide", filterScript.includes("scrollIntoView") && filterScript.indexOf("scrollIntoView") < filterScript.indexOf("row.hidden") && filterScript.includes('getAttribute("data-set")') && body.includes("@media(max-width:700px)") && body.includes("width:100%") && body.includes("@media(min-width:1280px)") && body.includes("flex-direction:row"));
+// The filter sets row.hidden. A display rule on .rip-row beats the browser's
+// hidden style, so the page must carry its own [hidden] rule or nothing hides.
+const ripCss = (body.match(/<style>([\s\S]*?)<\/style>/) || ["", ""])[1];
+t("a row the filter hides is display none", filterScript.includes("row.hidden=!ok") && (!/\.rip-row\{[^}]*display:/.test(ripCss) || /\.rip-row\[hidden\]\{display:none/.test(ripCss)));
 const objBody = ripBody({
   ...doc,
   ranking: [

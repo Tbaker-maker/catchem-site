@@ -35,11 +35,20 @@ function paint(hits){
     return '<a class="finder-opt" role="option" id="home-opt-'+i+'" href="'+href+'" aria-selected="'+(i===active?"true":"false")+'">'+img+'<span class="finder-copy"><b>'+esc(r[1])+'</b><span>'+esc(r[2]||"")+'</span></span><span class="finder-type">'+esc(rankApi.typeLabel(r))+'</span></a>';
   }).join("");
 }
+// Shards only answer queries that start a name. Set names, card numbers and
+// mid-name words need the full index, loaded once after the first keystroke.
+var liteP=null;
+function lite(){
+  if(!liteP) liteP=fetch("/data/search-lite.json").then(function(r){ if(!r.ok) throw new Error("lite "+r.status); return r.json(); }).catch(function(e){ liteP=null; throw e; });
+  return liteP;
+}
+var liteRows=null;
 async function loadRows(q){
+  if(liteRows){ rows=liteRows; return; }
   var doc=await manifest();
   if(!doc||!doc.shards){
-    if(!loadRows.lite) loadRows.lite=await (await fetch("/data/search-lite.json")).json();
-    rows=loadRows.lite;
+    liteRows=await lite();
+    rows=liteRows;
     return;
   }
   var ids=queryShardIds(rankApi.expandQuery(q)).filter(function(id){ return doc.shards[id]; });
@@ -55,6 +64,7 @@ async function suggest(){
   if(q.length<2){ paint([]); return; }
   try { await loadRows(q); } catch(e) { paint([]); return; }
   paint(rankApi.rankCatalog(q, rows, 8));
+  if(!liteRows) lite().then(function(body){ liteRows=body; if(input.value.trim()===q){ rows=liteRows; paint(rankApi.rankCatalog(q, rows, 8)); } }).catch(function(){});
 }
 input.addEventListener("input", function(){ active=-1; clearTimeout(timer); timer=setTimeout(suggest, 80); });
 async function go(ev){
@@ -63,6 +73,7 @@ async function go(ev){
   if(ev) ev.preventDefault();
   var chosen=box.querySelector('.finder-opt[aria-selected="true"]');
   if(chosen && ev && ev.type==="keydown"){ location.href=chosen.getAttribute("href"); return; }
+  try { if(!liteRows) liteRows=await lite(); } catch(e) {}
   try { await loadRows(q); } catch(e) { location.href="/search?q="+encodeURIComponent(q); return; }
   var pick=rankApi.pickTarget(q, rows, 8);
   if(pick.mode==="page" && pick.href) location.href=pick.href;

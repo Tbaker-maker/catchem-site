@@ -4388,6 +4388,14 @@ let drawN=0;
 let manifest=null;
 let usedLite=false;
 const shardCache={};
+// Shards are split by the first two letters of a name, so they only answer
+// queries that start a name. Set names, card numbers and mid-name words need
+// the full index, so it loads after the first shard paint and the list redraws.
+let liteP=null;
+function ensureLite(){
+  if(!liteP) liteP=fetch("/data/search-lite.json").then(function(r){ if(!r.ok) throw new Error("lite "+r.status); return r.json(); }).then(function(body){ rows=body; usedLite=true; return body; }).catch(function(e){ liteP=null; throw e; });
+  return liteP;
+}
 async function ensureBags(){
   if(ensureBags.done) return;
   try{ var doc=await (await fetch("/data/catalogue-images.json")).json(); catImages=(doc&&doc.images)||{}; }catch(e){ catImages={}; }
@@ -4408,8 +4416,7 @@ async function ensureRows(q){
   if(!manifest){
     var res=await fetch("/data/feed/search/manifest.json");
     if(!res.ok){
-      rows=await (await fetch("/data/search-lite.json")).json();
-      usedLite=true;
+      await ensureLite();
       return;
     }
     manifest=await res.json();
@@ -4436,7 +4443,7 @@ function paintFinder(hits){
   qi.setAttribute("aria-expanded","true");
   box.innerHTML=list.map(function(r,i){
     var href=(r[5]==="sealed"?"/p/":"/c/")+encodeURIComponent(r[0]);
-    var pid=String(r[0]||"").match(/(\d+)$/);
+    var pid=String(r[0]||"").match(/(\\d+)$/);
     var img=pid?'<img alt="" width="36" height="50" src="/api/card-img?pid='+pid[1]+'" onerror="this.remove()">':"";
     var on=i===finderActive;
     return '<a class="finder-opt" role="option" id="finder-opt-'+i+'" href="'+href+'" aria-selected="'+(on?"true":"false")+'">'+img+'<span class="finder-copy"><b>'+html(r[1])+'</b><span>'+html(r[2]||"")+'</span></span><span class="finder-type">'+html(typeLabel(r))+'</span></a>';
@@ -4453,7 +4460,7 @@ async function draw(){
   if(q.length<2 && !vtag && !art){document.getElementById("list").innerHTML="";paintFinder([]);document.getElementById("meta").textContent="Type at least 2 letters, or pick a variant or an art type.";return}
   document.getElementById("list").innerHTML='<div class="skel-row" aria-hidden="true"></div><div class="skel-row" aria-hidden="true"></div><div class="skel-row" aria-hidden="true"></div>';
   if(q.length<2 && (vtag || art)){
-    try{ await ensureBags(); if(!usedLite){ rows=await (await fetch("/data/search-lite.json")).json(); usedLite=true; } }catch(e){ document.getElementById("meta").textContent="Search did not load."; return; }
+    try{ await ensureBags(); if(!usedLite) await ensureLite(); }catch(e){ document.getElementById("meta").textContent="Search did not load."; return; }
     if(n!==drawN) return;
     var all=rows.filter(function(r){return (!vtag || hasTag(r)) && hasArt(r);});
     var top=all.slice().sort(function(a,b){return (b[6]||0)-(a[6]||0);}).slice(0,40);
@@ -4465,6 +4472,7 @@ async function draw(){
   }
   try{ await ensureBags(); await ensureRows(q); }catch(e){ document.getElementById("meta").textContent="Search did not load."; return; }
   if(n!==drawN) return;
+  if(!usedLite) ensureLite().then(function(){ if(n===drawN) draw(); }).catch(function(){});
   const src=rows;
   var hits, found;
   { const rows=(vtag||art)?src.filter(function(r){return (!vtag||hasTag(r))&&hasArt(r);}):src;
@@ -4520,7 +4528,7 @@ document.getElementById("q").addEventListener("keydown",function(ev){
   ev.preventDefault();
   var qv=document.getElementById("q").value.trim();
   if(qv.length<2) return;
-  draw().then(function(){
+  ensureLite().catch(function(){}).then(draw).then(function(){
     var pick=pickTarget(qv, rows, 8, codes);
     if(pick.mode==="page" && pick.href) location.href=pick.href;
     else paintFinder([]);
