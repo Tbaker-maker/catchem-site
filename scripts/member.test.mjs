@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { signSession, readUser } from "../src/quota.mjs";
-import { beginDiscord, finishDiscord } from "../src/auth.mjs";
+import { beginDiscord, finishDiscord, signInDocument } from "../src/auth.mjs";
 import { handleAlert, handleFollow, handleVote, watchRowsForBot } from "../src/feed-api.mjs";
 import { handleMe, handleSmartCollection, handleCollectionImport, normalizeHolding, collectionSummary, renderCollection, renderAlerts, renderAccount } from "../src/member.mjs";
 import { renderSetShell } from "../src/ui.mjs";
@@ -29,6 +29,11 @@ const alerts = await (await renderPath("/alerts", fetchImpl, { feed: true })).te
 const account = await (await renderPath("/me", fetchImpl, { feed: true })).text();
 t("collection page is a shell", collection.includes("<h1>My collection</h1>") && collection.includes('class="skel"') && collection.includes("min-height:44px") && !collection.includes("/collection-check") && !/[\u2014\u2013]/.test(collection));
 t("collection asks for Discord to save picks", collection.includes("Sign in with Discord to save your picks. Free.") && collection.includes('href="/auth/discord?next=/collection"') && collection.includes('id="sign-picks"') && !collection.includes("Accounts are coming soon") && !collection.includes("Sign-in is optional"));
+const signOff = signInDocument({});
+const signOn = signInDocument({ SESSION_SECRET: "s", DISCORD_CLIENT_ID: "id", DISCORD_CLIENT_SECRET: "sec" });
+const signOffice = signInDocument({ SESSION_SECRET: "s", DISCORD_CLIENT_ID: "id", DISCORD_CLIENT_SECRET: "sec", POST_OFFICE: "on" });
+const staleSign = (html) => html.includes("Ideas are 50 a day") || html.includes("to use Ideas") || html.includes("Accounts are coming soon") || html.includes("to use Post Office Ideas") || html.includes("Ideas need Discord") || html.includes("No data") || /[\u2014\u2013]/.test(html);
+t("sign-in page asks to save picks for free", signOff.includes("Sign in with Discord to save your picks. Free.") && signOff.includes("Discord sign-in is not turned on yet") && !signOff.includes("/auth/discord") && !signOff.includes("<button") && signOff.includes('name="description"') && signOff.includes("Sign in to Catch'em with Discord.") && !staleSign(signOff) && !staleSign(signOn) && !staleSign(signOffice) && signOn.includes('href="/auth/discord?next=/"') && signOn.includes("Sign in with Discord to save your picks. Free.") && signOffice.includes('href="/auth/discord?next=/post-office"') && signOffice.includes("Sign in with Discord to save your picks. Free."));
 t("smart collection chrome", collection.includes("Morning Brief") && collection.includes("Collection goal") && collection.includes('data-goal="collecting"') && collection.includes('data-goal="selling"') && collection.includes('data-goal="growth"') && collection.includes("Collection Score") && collection.includes("/api/collection/smart") && collection.includes("This set") && collection.includes("focusSet") && (collection.includes("Import CSV") || collection.includes("Import a CSV")) && collection.includes("/api/collection/import") && collection.includes("Email digest") && collection.includes("brief-email-on"));
 t("first-run guide chrome", collection.includes('data-onboard="1"') && collection.includes("Add 3 cards you own") && collection.includes("guided-q") && collection.includes("guided-hits") && collection.includes("0 of 3") && collection.includes("sample-load") && collection.includes("Try a sample collection") && collection.includes("Skip guide") && collection.includes("prefers-reduced-motion") && !collection.includes("Goal panel") && !collection.includes("Sending stays off until the site flag") && !/tcgcsv ids/i.test(collection));
 t("guided hits name the set on the second line", collection.includes("var setName=String(row.set||\"\").trim()") && collection.includes("if(setName) bits.push(setName)") && collection.includes("bits.push(\"TCGplayer\")") && !/[—–]/.test(collection));
