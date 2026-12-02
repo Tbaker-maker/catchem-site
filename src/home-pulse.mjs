@@ -147,6 +147,5 @@ export async function paintHomePulse(html, fetchImpl = fetch) {
   } catch {
     block = "";
   }
-  if (/No data|No reading/.test(block)) block = "";
   return src.replace('<div id="home-pulse"></div>', block);
 }
