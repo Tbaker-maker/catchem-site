@@ -8,6 +8,7 @@ import { pushWatches } from "./feed-api.mjs";
 import { buildSmartPayload, defaultGoal, normalizeBriefPrefs, normalizeGoal } from "./smart-collection.mjs";
 import { previewImport, holdingsFromPreview } from "./collection-import.mjs";
 import { morningBriefEmailArmed, readBriefEmailPrefs, saveBriefEmailPrefs, normalizeBriefEmailPrefs } from "./morning-brief-email.mjs";
+import { normalizePicks } from "./picks.mjs";
 
 const CONDITIONS = ["NM", "LP", "MP", "HP", "DMG"];
 
@@ -115,7 +116,8 @@ async function accountBundle(store, user) {
   }
   const followIds = await readList(store, `follows:${sub}`);
   const prefs = prefsOf(await store.get(`prefs:${sub}`, "json"));
-  return { holdings, alerts, followIds, prefs };
+  const picks = normalizePicks(await store.get(`picks:${sub}`, "json"));
+  return { holdings, alerts, followIds, prefs, picks };
 }
 
 async function syncAlerts(env, user, store) {
@@ -177,6 +179,7 @@ export async function handleMe(request, env) {
       alerts: bundle.alerts,
       follows: bundle.followIds,
       prefs: bundle.prefs,
+      picks: bundle.picks,
     }, null, 1);
     return new Response(body, {
       headers: {
@@ -249,6 +252,7 @@ async function wipe(store, user) {
   const reads = await store.get(FOLLOWS_KEY, "json");
   if (reads) await store.put(FOLLOWS_KEY, JSON.stringify(removeFollow(reads, user.sub)));
   await store.delete(`reads:${user.sub}`);
+  await store.delete(`picks:${user.sub}`);
   const headers = { "set-cookie": "ce_session=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0" };
   return json({ ok: true, deleted: true }, 200, headers);
 }
@@ -459,11 +463,11 @@ ${ALERT_JS}
 
 export function renderAccount(stamp) {
   const body = `<h1>Account</h1>
-<p>Catch'em stores your Discord id, the name and avatar Discord sends, and whether a paid Discord role is on the account. The watchlist, collection, and alert settings stay on the account when you are signed in, and on this device when you are not.</p>
+<p>Catch'em stores the Discord id, the name and avatar Discord sends, the Feed picks, and whether a paid Discord role is on the account. The watchlist, collection, alert settings, and Feed picks stay on the account when you are signed in, and on this device when you are not.</p>
 <p><a class="tap" href="/api/me/export">Export my data</a></p>
 <p><button type="button" id="ask-delete" class="quiet">Delete my account</button></p>
 <form id="delete-form" hidden>
-<p>This removes the watchlist, collection, and alert settings stored for this sign-in. It does not close the Discord account.</p>
+<p>This removes the watchlist, collection, alert settings, and Feed picks stored for this sign-in. It does not close the Discord account.</p>
 <button type="submit">Delete my account now</button>
 </form>
 <p id="acct-note" class="muted"></p>
