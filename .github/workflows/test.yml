@@ -123,3 +123,4 @@ jobs:
       - run: node scripts/picks.test.mjs
       - run: node scripts/picks-api.test.mjs
       - run: node scripts/picks-account.test.mjs
+      - run: node scripts/picks-return.test.mjs
