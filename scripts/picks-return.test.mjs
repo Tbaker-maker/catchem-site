@@ -22,8 +22,8 @@ async function callback(next) {
   const oauth = start.headers.get("set-cookie").split(";")[0];
   const fake = async (url) => {
     const u = String(url);
-    if (u.includes("oauth2/token")) return Response.json({ access_token: "t", email: "hidden@example.com" });
-    if (u.includes("/users/@me")) return Response.json({ id: "42", username: "blu", global_name: "Blu", avatar: "abc", email: "hidden@example.com" });
+    if (u.includes("oauth2/token")) return Response.json({ access_token: "t", email: "discord-mail-field" });
+    if (u.includes("/users/@me")) return Response.json({ id: "42", username: "blu", global_name: "Blu", avatar: "abc", email: "discord-mail-field" });
     return new Response("no", { status: 500 });
   };
   return finishDiscord(new Request("https://catchemtcg.com/auth/discord/callback?code=c&state=" + state, { headers: { cookie: oauth } }), env, fake);
