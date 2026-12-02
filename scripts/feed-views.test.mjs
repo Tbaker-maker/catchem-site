@@ -1,0 +1,120 @@
+// Feed view switcher. Counts come from the fixture views object, never a constant.
+import worker from "../src/index.mjs";
+import { renderFeed } from "../src/ui.mjs";
+import {
+  FILTER_REDIRECT,
+  SECTION_REDIRECT,
+  factCard,
+  feedRedirect,
+  moverCard,
+  newsCard,
+  patternCard,
+  patternExplainer,
+  releaseCard,
+  rowsForView,
+  sparkForTile,
+  switcherHtml,
+  viewListHtml,
+} from "../src/feed-views.mjs";
+import { readFileSync } from "node:fs";
+
+let fail = 0;
+const t = (name, ok) => {
+  console.log((ok ? "ok   " : "FAIL ") + name);
+  if (!ok) fail++;
+};
+
+const views = {
+  top: { count: 344, asOf: "2026-12-02", ship: true },
+  facts: { count: 60, asOf: "2026-12-02", ship: true },
+  movers: { count: 160, asOf: "2026-12-02", ship: true },
+  reads: { count: 111, asOf: "2026-12-02", ship: true },
+  patterns: { count: 22, asOf: "2026-12-02", ship: true },
+  releases: { count: 3, asOf: "2026-12-02", ship: true },
+  news: { count: 17, asOf: "2026-12-02", ship: true },
+  heatmap: { count: 55, asOf: "2026-12-02", ship: false },
+};
+
+const mixed = [
+  { id: "f1", view: "facts", headline: "A fact on file.", path: "The file names 19 cards.", source: "PokeAPI", priceAsOf: "2026-12-02" },
+  { id: "m1", view: "movers", name: "Mover One", set: "Test Set", number: "1", price: 12.5, priceAsOf: "2026-12-02", source: "TCGplayer market", changePct: 4.2, windowDays: 7, spark: [["2026-12-02", 12.5], ["2026-12-01", 12], ["2026-11-30", 11]] },
+  { id: "m2", view: "movers", name: "Held Mover", held: true, price: 9, changePct: 8, windowDays: 7, spark: [["2026-12-02", 9], ["2026-12-01", 8]] },
+  { id: "m3", view: "movers", name: "Short Spark", price: 4, priceAsOf: "2026-12-02", source: "TCGplayer market", changePct: 1, windowDays: 7, spark: [["2026-12-02", 4]] },
+  { id: "r1", view: "reads", headline: "A read on file.", path: "The path is on the row." },
+  { id: "p1", view: "patterns", name: "Quiet box", pathway: { id: "quiet-high", version: "1", registeredAt: "2026-11-02T00:00:00Z" } },
+  { id: "rel1", view: "releases", name: "Test Release", date: "2026-12-20" },
+  { id: "rel2", view: "releases", name: "Priced Release", date: "2026-12-01", price: 19.5 },
+  { id: "n1", view: "news", name: "A news row", summary: "The summary is on the row.", source: "Example", dayLabel: "Dec 2", href: "https://example.com/news" },
+  { id: "untagged", headline: "No view field.", path: "Do not guess this row.", price: 3 },
+];
+
+for (const id of ["facts", "movers", "reads", "patterns", "releases", "news"]) {
+  const html = viewListHtml(mixed, id);
+  const foreign = ["facts", "movers", "reads", "patterns", "releases", "news"].filter((other) => other !== id);
+  t(id + " renders none of another view", foreign.every((other) => !html.includes('data-row-view="' + other + '"')));
+  t(id + " renders its own rows", html.includes('data-row-view="' + id + '"'));
+}
+
+t("top keeps every row for the mix and does not drop a tagged one", rowsForView(mixed, "top").length === mixed.length);
+t("an untagged row is not placed in Facts", !viewListHtml(mixed, "facts").includes("No view field"));
+
+const sw = switcherHtml(views, "patterns");
+t("patterns is the current Quiet patterns link", sw.includes('href="/feed?v=patterns" aria-current="page"') && sw.includes("Quiet patterns") && sw.includes('data-feed-view="patterns"'));
+for (const [id, count] of [["facts", 60], ["movers", 160], ["reads", 111], ["patterns", 22], ["releases", 3], ["news", 17], ["top", 344]]) {
+  const chunk = sw.split('data-feed-view="' + id + '"')[1] || "";
+  t("count " + count + " is printed for " + id, chunk.slice(0, 180).includes('class="fv-n">' + count + "<"));
+}
+t("a false ship hides that view", !switcherHtml({ facts: { count: 60, ship: false } }, "top").includes('data-feed-view="facts"'));
+t("heatmap is not a switcher view", !sw.includes("Heatmap") && !sw.includes('data-feed-view="heatmap"'));
+t("a missing count is not invented", !switcherHtml({}, "top").includes('class="fv-n"'));
+t("switcher targets are 44px", sw.includes("feed-customize") && readFileSync(new URL("../src/feed-views.mjs", import.meta.url), "utf8").includes("min-height:44px"));
+
+const held = moverCard(mixed[2]);
+t("a held price says Price being checked and has no chip or spark", held.includes("Price being checked") && !held.includes("ds-chip") && !held.includes("ds-spark") && !held.includes("$9"));
+const short = moverCard(mixed[3]);
+t("a spark under 2 points is hidden and the chip still needs both fields", short.includes("ds-chip") && !short.includes("ds-spark") && sparkForTile([["2026-12-02", 4]]).length === 0);
+const bare = moverCard({ view: "movers", name: "No window", price: 5, priceAsOf: "2026-12-02", source: "TCGplayer market", changePct: 3 });
+t("a change chip waits for windowDays", !bare.includes("ds-chip"));
+t("key 0 newest still draws oldest first", sparkForTile([["2026-12-02", 3], ["2026-12-01", 2], ["2026-11-30", 1]])[0][0] === "2026-11-30");
+
+const explained = patternExplainer(mixed[5]);
+t("the pattern sheet names the pathway id and version", patternCard(mixed[5]).includes("What this pattern is") && explained.includes("quiet-high") && explained.includes("Version 1") && explained.includes("2026-11-02"));
+t("the pattern sheet states no threshold", !/threshold|above|below|cutoff|percent|%|gte|lte/i.test(explained));
+
+const release = releaseCard(mixed[6]);
+t("a release with no price uses the market sentence", release.includes("Market shows once a daily price file has one") && release.includes("2026-12-20") && !release.includes("$"));
+t("a priced release does not use the empty sentence", !releaseCard(mixed[7]).includes("Market shows once a daily price file has one") && releaseCard(mixed[7]).includes("$19.50"));
+
+const news = newsCard(mixed[8]);
+t("news uses the news card and an https link", news.includes("news-card") && news.includes("news-kicker") && news.includes("Read at Example") && news.includes("https://example.com/news"));
+t("a fact card stays a fact", factCard(mixed[0]).includes('data-row-view="facts"') && factCard(mixed[1]) === "");
+
+const page = renderFeed({ asOf: "2026-12-02", views, reads: mixed }, "", "Updated", { view: "patterns" });
+t("the patterns page locks the list and does not paint another view", page.includes('data-view-lock="patterns"') && page.includes('data-view="patterns"') && page.includes("quiet-high") && !page.includes('data-row-view="facts"') && !page.includes("No view field"));
+t("an empty view is honest", renderFeed({ reads: [] }, "", "", { view: "facts" }).includes("Nothing in this view tonight."));
+
+const src = readFileSync(new URL("../src/feed-views.mjs", import.meta.url), "utf8");
+const banned = /[\u2014\u2013]|\bNo data\b|hidden gem|\bsold\b/i;
+const list = page.slice(page.indexOf('data-view="patterns"'), page.indexOf('id="feed-lead"'));
+t("view module copy stays inside the lint", !banned.test(src) && !banned.test(list));
+
+t("old section today goes to Top", feedRedirect("/feed/s/today", "") === "/feed?v=top" && SECTION_REDIRECT.today === "/feed?v=top");
+t("old section cooks goes to Reads and tracked goes to Mine", feedRedirect("/feed/s/cooks", "") === "/feed?v=reads" && feedRedirect("/feed/s/tracked", "") === "/feed/mine" && feedRedirect("/feed/s/watches", "") === "/feed/mine");
+t("an unknown section goes to Top", feedRedirect("/feed/s/nope", "") === "/feed?v=top");
+t("empty f does not redirect and Mine stays", feedRedirect("/feed", "") === "" && feedRedirect("/feed", null) === "" && feedRedirect("/feed/mine", "") === "" && feedRedirect("/feed/r/abc", "prices") === "");
+for (const [key, dest] of Object.entries(FILTER_REDIRECT)) {
+  t("old filter " + key + " goes to " + dest, feedRedirect("/feed", key) === dest);
+}
+t("an unknown filter goes to Top", feedRedirect("/feed", "nope") === "/feed?v=top");
+
+const env = { FEED_ENABLED: "true", ASSETS: { fetch: async () => new Response("", { status: 404 }) } };
+const jump = await worker.fetch(new Request("https://catchemtcg.com/feed/s/movers"), env);
+const filtered = await worker.fetch(new Request("https://catchemtcg.com/feed?f=still"), env);
+t("worker 301s an old section", jump.status === 301 && jump.headers.get("location") === "/feed?v=movers");
+t("worker 301s an old filter", filtered.status === 301 && filtered.headers.get("location") === "/feed?v=patterns");
+
+if (fail) {
+  console.log(fail + " failed");
+  process.exit(1);
+}
+console.log("feed views ok");

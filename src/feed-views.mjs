@@ -1,0 +1,281 @@
+// Feed views. Rows are shown only when their view field matches.
+// This module does not guess a view from a headline or a name.
+import { DESIGN_CSS, itemTile, sparkPoints } from "./design.mjs";
+
+export const SWITCH_VIEWS = [
+  ["top", "Top", "/feed?v=top"],
+  ["facts", "Facts", "/feed?v=facts"],
+  ["movers", "Movers", "/feed?v=movers"],
+  ["reads", "Reads", "/feed?v=reads"],
+  ["patterns", "Quiet patterns", "/feed?v=patterns"],
+  ["releases", "Releases", "/feed?v=releases"],
+  ["news", "News", "/feed?v=news"],
+  ["mine", "Mine", "/feed?v=mine"],
+];
+
+export const CONTENT_VIEWS = ["facts", "movers", "reads", "patterns", "releases", "news"];
+
+// Old /feed/s/<section> and ?f= values. Closest view, not a new name.
+export const SECTION_REDIRECT = {
+  today: "/feed?v=top",
+  watches: "/feed/mine",
+  cooks: "/feed?v=reads",
+  movers: "/feed?v=movers",
+  tracked: "/feed/mine",
+};
+
+export const FILTER_REDIRECT = {
+  prices: "/feed?v=movers",
+  sealed: "/feed?v=top",
+  set: "/feed?v=top",
+  signals: "/feed?v=movers",
+  news: "/feed?v=news",
+  pokemon: "/feed?v=facts",
+  wave: "/feed?v=news",
+  flagged: "/feed?v=reads",
+  dive: "/feed?v=reads",
+  conditions: "/feed?v=top",
+  setshare: "/feed?v=facts",
+  mktmove: "/feed?v=movers",
+  still: "/feed?v=patterns",
+  volume: "/feed?v=top",
+  quiet: "/feed?v=patterns",
+  mix: "/feed?v=top",
+  soldflat: "/feed?v=top",
+  solddown: "/feed?v=top",
+};
+
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => {
+    if (c === "&") return "&" + "amp;";
+    if (c === "<") return "&" + "lt;";
+    if (c === ">") return "&" + "gt;";
+    if (c === '"') return "&" + "quot;";
+    return "&" + "#39;";
+  });
+}
+
+export function canonicalView(value) {
+  const id = String(value || "").trim();
+  if (SWITCH_VIEWS.some((row) => row[0] === id)) return id;
+  return "top";
+}
+
+export function isContentView(value) {
+  return CONTENT_VIEWS.includes(String(value || ""));
+}
+
+export function feedRedirect(pathname, filter) {
+  const path = String(pathname || "");
+  if (path.startsWith("/feed/s/")) {
+    const section = decodeURIComponent(path.slice("/feed/s/".length)).split("/")[0];
+    return SECTION_REDIRECT[section] || "/feed?v=top";
+  }
+  if (path === "/feed") {
+    const f = filter == null ? "" : String(filter);
+    if (!f) return "";
+    return FILTER_REDIRECT[f] || "/feed?v=top";
+  }
+  return "";
+}
+
+export function visibleViews(viewsDoc) {
+  const views = viewsDoc && typeof viewsDoc === "object" ? viewsDoc : {};
+  return SWITCH_VIEWS.filter(([id]) => {
+    const row = views[id];
+    return !(row && row.ship === false);
+  });
+}
+
+export function rowsForView(rows, viewId) {
+  const id = canonicalView(viewId);
+  const list = Array.isArray(rows) ? rows.filter((row) => row && typeof row === "object") : [];
+  if (id === "top" || id === "mine") return list;
+  return list.filter((row) => row.view === id);
+}
+
+function dayOf(value) {
+  const m = String(value || "").match(/^(\d{4}-\d{2}-\d{2})/);
+  return m ? m[1] : "";
+}
+
+function safeHttp(value) {
+  const href = String(value || "").trim();
+  if (href.startsWith("/") && !href.startsWith("//")) return href;
+  try {
+    const url = new URL(href);
+    if (url.protocol === "https:") return url.href;
+  } catch {
+    return "";
+  }
+  return "";
+}
+
+function readHref(row) {
+  const href = safeHttp(row && row.href);
+  if (href.startsWith("/")) return href;
+  return row && row.id ? "/feed/r/" + encodeURIComponent(String(row.id)) : "";
+}
+
+export function sparkForTile(points) {
+  const list = Array.isArray(points) ? points.slice() : [];
+  if (list.length < 2) return [];
+  // The file stores key 0 as the newest day. The tile draws oldest to newest.
+  return sparkPoints(list.slice().reverse());
+}
+
+export function factCard(row) {
+  if (!row || row.view !== "facts") return "";
+  const title = String(row.headline || row.name || "Fact").trim();
+  const href = readHref(row);
+  const head = href ? `<h2><a href="${esc(href)}">${esc(title)}</a></h2>` : `<h2>${esc(title)}</h2>`;
+  const body = row.path ? `<p>${esc(row.path)}</p>` : "";
+  const src = [row.source, dayOf(row.priceAsOf || row.asOf)].filter(Boolean).join(", ");
+  return `<article class="fv-card fact-card" data-row-view="facts">${head}${body}${src ? `<p class="fv-src">${esc(src)}</p>` : ""}</article>`;
+}
+
+export function moverCard(row) {
+  if (!row || row.view !== "movers") return "";
+  const held = row.held === true || row.priceStatus === "checking";
+  const pct = Number(row.changePct);
+  const days = Number(row.windowDays);
+  const chip = !held && Number.isFinite(pct) && Number.isFinite(days) && days > 0;
+  const tile = itemTile({
+    name: String(row.name || row.headline || "Mover").trim(),
+    set: row.set || "",
+    number: row.number || "",
+    image: row.image || "",
+    href: readHref(row),
+    price: held ? null : row.price,
+    priceDate: row.priceAsOf || row.asOf || "",
+    source: row.source || "TCGplayer market",
+    changePct: chip ? pct : null,
+    changeWindow: chip ? days + " days" : "",
+    spark: held ? [] : sparkForTile(row.spark),
+  });
+  const note = held ? `<p class="fv-held">Price being checked</p>` : "";
+  return `<div class="fv-mover" data-row-view="movers">${note}${tile}</div>`;
+}
+
+export function readCard(row) {
+  if (!row || row.view !== "reads") return "";
+  const title = String(row.headline || row.name || "Read").trim();
+  const href = readHref(row);
+  const head = href ? `<h2><a href="${esc(href)}">${esc(title)}</a></h2>` : `<h2>${esc(title)}</h2>`;
+  const body = row.path ? `<p>${esc(row.path)}</p>` : "";
+  return `<article class="fv-card" data-row-view="reads">${head}${body}</article>`;
+}
+
+export function patternExplainer(row) {
+  const pathway = row && row.pathway && typeof row.pathway === "object" ? row.pathway : null;
+  if (!pathway) return "This row does not name a pattern id.";
+  const bits = [];
+  const id = String(pathway.id || "").trim();
+  const version = String(pathway.version ?? "").trim();
+  const when = dayOf(pathway.registeredAt);
+  if (id) bits.push("On file as " + id + ".");
+  if (version) bits.push("Version " + version + ".");
+  if (when) bits.push("Registered " + when + ".");
+  return bits.join(" ") || "This row does not name a pattern id.";
+}
+
+export function patternCard(row) {
+  if (!row || row.view !== "patterns") return "";
+  const title = String(row.name || row.headline || "Pattern").trim();
+  const href = readHref(row);
+  const head = href ? `<h2><a href="${esc(href)}">${esc(title)}</a></h2>` : `<h2>${esc(title)}</h2>`;
+  return `<article class="fv-card" data-row-view="patterns">${head}<details class="pat-sheet"><summary>What this pattern is</summary><p>${esc(patternExplainer(row))}</p></details></article>`;
+}
+
+export function releaseCard(row) {
+  if (!row || row.view !== "releases") return "";
+  const title = String(row.name || row.headline || "Release").trim();
+  const when = dayOf(row.date || row.release || row.asOf);
+  const priced = Number(row.price) > 0;
+  const market = priced ? "" : `<p class="fv-src">Market shows once a daily price file has one</p>`;
+  const price = priced ? `<p class="fv-src">${esc("$" + Number(row.price).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }))}</p>` : market;
+  return `<article class="fv-card" data-row-view="releases"><h2>${esc(title)}</h2>${when ? `<p>${esc(when)}</p>` : ""}${price}</article>`;
+}
+
+export function newsCard(row) {
+  if (!row || row.view !== "news") return "";
+  const title = String(row.headline || row.name || row.title || "News").trim();
+  const href = safeHttp(row.href);
+  const sum = String(row.summary || row.sentence || row.path || "").trim();
+  const when = String(row.dayLabel || dayOf(row.date || row.asOf) || "").trim();
+  const source = String(row.source || "").trim();
+  const bits = [source, when].filter(Boolean);
+  const by = bits.length ? `<p class="news-by">${esc(bits.join(", "))}</p>` : "";
+  const blurb = sum ? `<p class="news-sum">${esc(sum)}</p>` : "";
+  const link = href ? `<div class="news-acts"><a class="news-go" href="${esc(href)}">Read at ${esc(source || "the source")}</a></div>` : "";
+  return `<article class="fv-card news-card" data-row-view="news"><p class="news-kicker"><span class="k">NEWS</span></p><h2>${esc(title)}</h2>${by}${blurb}${link}</article>`;
+}
+
+const DRAW = {
+  facts: factCard,
+  movers: moverCard,
+  reads: readCard,
+  patterns: patternCard,
+  releases: releaseCard,
+  news: newsCard,
+};
+
+export function viewListHtml(rows, viewId) {
+  const draw = DRAW[viewId];
+  if (!draw) return "";
+  const cards = rowsForView(rows, viewId).map(draw).filter(Boolean);
+  const body = cards.length ? cards.join("") : `<p class="fv-empty">Nothing in this view tonight.</p>`;
+  return `<div class="fv-list" data-view="${esc(viewId)}">${body}</div>`;
+}
+
+function viewLink(id, label, href, count, current) {
+  const on = id === current ? ' aria-current="page"' : "";
+  const n = Number.isFinite(count) ? `<span class="fv-n">${esc(String(count))}</span>` : "";
+  return `<a class="fv-link" data-feed-view="${esc(id)}" href="${esc(href)}"${on}><span>${esc(label)}</span>${n}</a>`;
+}
+
+export function switcherHtml(viewsDoc, active) {
+  const current = canonicalView(active);
+  const views = viewsDoc && typeof viewsDoc === "object" ? viewsDoc : {};
+  const links = visibleViews(views).map(([id, label, href]) => {
+    const row = views[id];
+    const count = row && Number.isFinite(Number(row.count)) ? Number(row.count) : null;
+    return viewLink(id, label, href, count, current);
+  }).join("");
+  const custom = `<button type="button" class="fv-custom" id="feed-customize" aria-label="Customize the Feed">Customize</button>`;
+  const railCustom = custom.replace('id="feed-customize"', 'id="feed-customize-rail"');
+  return `<nav class="feed-switch" data-feed-switch="1" aria-label="Feed views"><div class="fv-pills"><div class="fv-scroll">${links}</div>${custom}</div><div class="fv-rail" aria-label="Feed views">${links}${railCustom}</div></nav>`;
+}
+
+export const FEED_VIEW_CSS = `
+.feed-switch{margin:8px 0 12px;min-width:0}
+.fv-pills{display:flex;gap:8px;align-items:center;position:sticky;top:56px;z-index:4;background:var(--paper);padding:8px 0;max-width:100%}
+.fv-scroll{display:flex;gap:8px;overflow-x:auto;min-width:0;flex:1 1 auto;mask-image:linear-gradient(90deg,var(--ink) calc(100% - 18px),transparent)}
+.fv-link,.fv-custom{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none;font:600 14px/1.2 var(--sans);flex:0 0 auto;cursor:pointer}
+.fv-link[aria-current="page"]{background:var(--brand);color:var(--brand-ink);border-color:transparent}
+.fv-n{color:var(--dim);font:600 13px/1 var(--sans)}
+.fv-link[aria-current="page"] .fv-n{color:var(--brand-ink)}
+.fv-rail{display:none}
+.fv-list{display:grid;gap:12px}
+.fv-mover{display:flex;flex-direction:column;gap:8px;min-width:0}
+.fv-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px}
+.fv-card h2{margin:0 0 8px;font:600 22px/1.2 var(--display)}
+.fv-card h2 a{color:var(--ink);text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+.fv-card p{margin:0 0 8px}
+.fv-src,.fv-kicker{color:var(--dim);font:500 14px/1.4 var(--sans)}
+.fv-kicker{margin:0 0 6px;font-weight:600}
+.fv-held{margin:0 0 8px;color:var(--dim);font:600 15px/1.3 var(--sans)}
+.fv-empty{margin:12px 0;color:var(--dim);font:500 16px/1.45 var(--sans)}
+.pat-sheet summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font:600 15px/1.3 var(--sans);color:var(--accent)}
+@media (min-width:1024px){
+  .feed-page{display:grid;grid-template-columns:220px minmax(0,1fr);column-gap:24px;align-items:start}
+  .feed-page > *{grid-column:2;min-width:0}
+  .feed-page > .feed-switch{grid-column:1;grid-row:1 / span 40}
+  .feed-page > link{position:absolute;width:0;height:0;overflow:hidden}
+  .fv-pills{display:none}
+  .fv-rail{display:flex;flex-direction:column;gap:8px;position:sticky;top:72px}
+  .fv-list{grid-template-columns:1fr 1fr}
+}
+`.trim();
+
+export const FEED_VIEW_STYLE = `<style id="feed-view-css">${DESIGN_CSS}${FEED_VIEW_CSS}</style>`;

@@ -6,6 +6,7 @@ import { handleShareCard } from "./share-card.mjs";
 import { handleFrame } from "./return-share.mjs";
 import { feedShareButton, handleReturnVisit } from "./return-visit.mjs";
 import { isFeedPath, loadLatestFeed, redirectPath } from "./feed.mjs";
+import { feedRedirect } from "./feed-views.mjs";
 import { itemReadBlock } from "./item-read.mjs";
 import { msrpOf } from "./msrp.mjs";
 import { applySetSpark } from "./set-spark.mjs";
@@ -707,6 +708,8 @@ export async function renderPath(pathname, fetchImpl = fetch, opts = {}) {
     return withoutPostOfficeInSitemap(map, pageOpts.postOffice === true);
   }
   if (kind === "feed") {
+    const jump = feedRedirect(path, opts.feedFilter || "");
+    if (jump) return new Response(null, { status: 301, headers: { location: jump, "cache-control": "no-store" } });
     const readId = path.startsWith("/feed/r/") ? decodeURIComponent(path.slice("/feed/r/".length)) : "";
     const readYearEarly = readId ? await readYearFor(readId, fetchImpl) : null;
     const bundle = await loadJson("reads.json", fetchImpl);
@@ -762,7 +765,7 @@ export async function renderPath(pathname, fetchImpl = fetch, opts = {}) {
       if (!rotation && facts?.rotation && (facts.rotation.mark || facts.rotation.status)) rotation = { mark: facts.rotation.mark || "", status: facts.rotation.status || "", asOf: facts.rotation.asOf || "", until: "", daysLeft: null };
       return feedPage(renderFeed(freshBundle, id, stamp, { ...withDive, page: "read", readYear, logo, rotation, facts }));
     }
-    return feedPage(renderFeed(freshBundle, "", stamp, withDive));
+    return feedPage(renderFeed(freshBundle, "", stamp, { ...withDive, view: opts.view || "" }));
   }
   if (kind === "collection") return html(renderCollection(stamp, pageOpts));
   if (kind === "variants") return html(renderVariants(stamp, { ...pageOpts, set: opts.set || "" }));
@@ -1664,6 +1667,10 @@ const worker = {
       }
       if (feed && norm(url.pathname) === "/movers") return Response.redirect(new URL("/board", url), 301);
       if (feed && norm(url.pathname) === "/pulse") return Response.redirect(new URL("/feed", url), 301);
+      if (feed && (request.method === "GET" || request.method === "HEAD")) {
+        const jump = feedRedirect(norm(url.pathname), url.searchParams.get("f"));
+        if (jump) return new Response(null, { status: 301, headers: { location: jump, "cache-control": "no-store" } });
+      }
       const kind = pageKind(url.pathname);
       if (kind === "heatmap") {
         return new Response("<!doctype html><title>Heatmap</title><h1>Heatmap</h1><p>The sealed market pulse is served at this path.</p>", { status: 200, headers: { "content-type": "text/html; charset=utf-8" } });
@@ -1714,7 +1721,7 @@ const worker = {
           const prewarmParam = url.searchParams.get("prewarm") || "";
           const prewarm = prewarmParam === "1" || prewarmParam === "html";
           const prewarmHtml = prewarmParam === "html";
-          const page = await renderPath(url.pathname, fetchImpl, { waitUntil: ctx?.waitUntil ? (p) => ctx.waitUntil(p) : undefined, kv: env?.FEED_KV, anon, prewarm, prewarmHtml, video, feed, premium, reads, collectionCheck: env?.COLLECTION_CHECK === "on", sort: url.searchParams.get("sort") || "", range: url.searchParams.get("range") || "", a: url.searchParams.get("a") || "", b: url.searchParams.get("b") || "", c: url.searchParams.get("c") || "", d: url.searchParams.get("d") || "", set: url.searchParams.get("set") || "", page: url.searchParams.get("page") || "", q: url.searchParams.get("q") || "", kind: url.searchParams.get("kind") || "", era: url.searchParams.get("era") || "", premiumMode: premiumMode(env), postOffice: postOfficeOn(env), officeSearch: url.search || "", openAccess: openAccess(env) });
+          const page = await renderPath(url.pathname, fetchImpl, { waitUntil: ctx?.waitUntil ? (p) => ctx.waitUntil(p) : undefined, kv: env?.FEED_KV, anon, prewarm, prewarmHtml, video, feed, premium, reads, collectionCheck: env?.COLLECTION_CHECK === "on", sort: url.searchParams.get("sort") || "", range: url.searchParams.get("range") || "", a: url.searchParams.get("a") || "", b: url.searchParams.get("b") || "", c: url.searchParams.get("c") || "", d: url.searchParams.get("d") || "", set: url.searchParams.get("set") || "", page: url.searchParams.get("page") || "", q: url.searchParams.get("q") || "", kind: url.searchParams.get("kind") || "", era: url.searchParams.get("era") || "", view: url.searchParams.get("v") || "", feedFilter: url.searchParams.get("f") || "", premiumMode: premiumMode(env), postOffice: postOfficeOn(env), officeSearch: url.search || "", openAccess: openAccess(env) });
           if (page) return await withShareMeta(page, url.pathname, kind);
         } catch {
           // Fall through to the baked asset if the catalog did not load.
