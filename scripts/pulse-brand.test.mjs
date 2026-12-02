@@ -45,9 +45,9 @@ const gridAt = page.indexOf('class="bv-heat"');
 const before = gridAt >= 0 ? page.slice(0, gridAt) : "";
 const band = before.match(/<header class="bv-band"[\s\S]*?<\/header>/);
 
-t("brand mark is Catch'em", page.includes("Catch'em") && page.includes('class="bv-mark"'));
+t("brand mark is catch'em", page.includes("catch'em") && page.includes('class="bv-mark"'));
 t("date text is the passed asOf", page.includes("Data date") && page.includes("2026-11-26"));
-t("mark and date sit in the header before the grid", !!band && band[0].includes("Catch'em") && band[0].includes("Data date") && band[0].includes("2026-11-26") && band[0].includes('class="bv-mark"') && band[0].includes('class="bv-asof"'));
+t("mark and date sit in the header before the grid", !!band && band[0].includes("catch'em") && band[0].includes("Data date") && band[0].includes("2026-11-26") && band[0].includes('class="bv-mark"') && band[0].includes('class="bv-asof"'));
 t("header band stays on the first screen at 390 and 1280", page.includes('data-first-screen="390 1280"') && page.includes("@media (max-width:390px)") && page.includes("@media (min-width:1280px)") && page.includes(".bv-band{display:flex") && page.includes("position:sticky"));
 
 const blank = brandPageFromDoc({ ...doc, asOf: "" });

@@ -1,10 +1,12 @@
 // Social receipt cards. Facts below are copied from public files dated 2026-10-23.
 // Nothing here is posted. A card with no source, no date, or no site link is refused.
 
-const INK = "#efe9de";
-const GOLD = "#d9b779";
-const PAPER = "#12100e";
-const DIM = "#b7b1a6";
+import { TOKENS } from "./design.mjs";
+
+const INK = TOKENS.ink;
+const GOLD = TOKENS.accent;
+const PAPER = TOKENS.paper;
+const DIM = TOKENS.dim;
 
 const xml = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => {
   if (c === "&") return "&" + "amp;";
@@ -129,8 +131,8 @@ export function receiptSvg(card) {
 <title>${xml(card.kicker)}</title>
 <rect width="1080" height="1350" rx="48" fill="${PAPER}"/>
 <rect x="28" y="28" width="1024" height="1294" rx="36" fill="none" stroke="${GOLD}" stroke-width="8"/>
-<text x="540" y="760" text-anchor="middle" fill="${INK}" fill-opacity="0.07" font-family="Georgia, serif" font-size="168">Catch'em</text>
-${line("Catch'em", 120, 40, GOLD, "600")}
+<text x="540" y="760" text-anchor="middle" fill="${INK}" fill-opacity="0.07" font-family="${TOKENS.display}" font-size="168">catch'em</text>
+${line("catch'em", 120, 40, GOLD, "600")}
 ${line(card.kicker, 200, 32, GOLD)}
 <text x="72" y="460" fill="${INK}" font-family="Georgia, serif" font-size="168" font-weight="600">${xml(card.big)}</text>
 ${line(card.title, 560, 56, INK, "600")}

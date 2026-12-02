@@ -1,16 +1,18 @@
 // One public mark. Paper, ink, gold. A system font. Rounded corners.
 // IMAGE_HOSTS in index.mjs is the same two hosts. Do not add a host here.
 
+import { TOKENS } from "./design.mjs";
+
 export const BRAND = Object.freeze({
-  paper: "#12100e",
-  ink: "#efe9de",
-  gold: "#d9b779",
-  dim: "#b7b1a6",
-  line: "#2f2b26",
-  up: "#7fc79a",
-  wordmark: "Catch'em",
-  font: "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
-  radius: 22,
+  get paper() { return TOKENS.paper; },
+  get ink() { return TOKENS.ink; },
+  get gold() { return TOKENS.gold; },
+  get dim() { return TOKENS.dim; },
+  get line() { return TOKENS.line; },
+  get up() { return TOKENS.up; },
+  wordmark: "catch'em",
+  get font() { return TOKENS.display; },
+  radius: 20,
 });
 
 export const ALLOWED_IMAGE_HOSTS = Object.freeze([

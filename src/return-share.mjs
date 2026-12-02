@@ -90,7 +90,7 @@ function sparkPath(points) {
     const py = (y + h - 8 - ((point.price - min) / span) * (h - 16)).toFixed(1);
     return `${i ? "L" : "M"}${px} ${py}`;
   }).join(" ");
-  return `<path d="${d}" fill="none" stroke="#d9b779" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`;
+  return `<path d="${d}" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`;
 }
 
 function wrapName(name) {
@@ -144,28 +144,28 @@ export function frameSvg(search) {
   const img = frameImagePath(q.get("img"));
   const points = framePoints(q.get("pts"));
   const lines = wrapName(name);
-  const nameSvg = lines.map((line, i) => `<text x="420" y="${188 + i * 52}" fill="#efe9de" font-family="Georgia, serif" font-size="42">${xml(line)}</text>`).join("");
+  const nameSvg = lines.map((line, i) => `<text x="420" y="${188 + i * 52}" fill="var(--ink)" font-family="Georgia, serif" font-size="42">${xml(line)}</text>`).join("");
   const photo = img
     ? `<image href="${xml(ORIGIN + img)}" x="92" y="160" width="260" height="380" preserveAspectRatio="xMidYMid meet"/>`
-    : `<text x="222" y="360" text-anchor="middle" fill="#d9b779" font-family="Georgia, serif" font-size="28">Catch'em</text>`;
+    : `<text x="222" y="360" text-anchor="middle" fill="var(--accent)" font-family="Georgia, serif" font-size="28">Catch'em</text>`;
   const priceY = 188 + lines.length * 52 + 28;
   const priceSvg = price
-    ? `<text x="420" y="${priceY}" fill="#efe9de" font-family="Georgia, serif" font-size="64">${xml(price)}</text>`
+    ? `<text x="420" y="${priceY}" fill="var(--ink)" font-family="Georgia, serif" font-size="64">${xml(price)}</text>`
     : "";
   const factSvg = fact && !/[\u2014\u2013]/.test(fact)
-    ? `<text x="420" y="${priceY + (price ? 56 : 20)}" fill="#c4baab" font-family="system-ui, sans-serif" font-size="28">${xml(fact)}</text>`
+    ? `<text x="420" y="${priceY + (price ? 56 : 20)}" fill="var(--dim)" font-family="system-ui, sans-serif" font-size="28">${xml(fact)}</text>`
     : "";
   const sourceSvg = src && date
-    ? `<text x="420" y="620" fill="#8f877a" font-family="system-ui, sans-serif" font-size="20">${xml(src + ", " + date)}</text>`
+    ? `<text x="420" y="620" fill="var(--dim)" font-family="system-ui, sans-serif" font-size="20">${xml(src + ", " + date)}</text>`
     : "";
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img">
 <title>${xml(name)}</title>
-<rect width="1200" height="675" fill="#12100e"/>
-<rect x="28" y="28" width="1144" height="619" rx="32" fill="#161410"/>
-<text x="72" y="96" fill="#d9b779" font-family="Georgia, serif" font-size="32" font-weight="600">Catch'em</text>
-${date ? `<text x="1100" y="96" text-anchor="end" fill="#c4baab" font-family="system-ui, sans-serif" font-size="24">${xml(date)}</text>` : ""}
-<rect x="72" y="140" width="300" height="420" rx="28" fill="#221e1a"/>
+<rect width="1200" height="675" fill="var(--paper)"/>
+<rect x="28" y="28" width="1144" height="619" rx="32" fill="var(--paper)"/>
+<text x="72" y="96" fill="var(--accent)" font-family="Georgia, serif" font-size="32" font-weight="600">Catch'em</text>
+${date ? `<text x="1100" y="96" text-anchor="end" fill="var(--dim)" font-family="system-ui, sans-serif" font-size="24">${xml(date)}</text>` : ""}
+<rect x="72" y="140" width="300" height="420" rx="28" fill="var(--raised)"/>
 ${photo}
 ${nameSvg}
 ${priceSvg}

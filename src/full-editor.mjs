@@ -1,3 +1,4 @@
+import { ROOT_CSS } from "./design.mjs";
 import { BUILD_SHA } from "./build-stamp.mjs";
 import { rewriteOfficeFilters } from "./post-office-filters.mjs";
 import { ensureAffiliation } from "./affiliation.mjs";
@@ -275,7 +276,7 @@ const SIZE_JS = `<script id="sizes-boot">
       var out = document.createElement("canvas");
       out.width = w; out.height = h;
       var g = out.getContext("2d");
-      g.fillStyle = "#070910";
+      g.fillStyle = "var(--ink)";
       g.fillRect(0, 0, w, h);
       var iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height;
       if (!iw || !ih) return;
@@ -309,7 +310,7 @@ const SIZE_JS = `<script id="sizes-boot">
 const SHARE_JS = `<script id="share-boot">
 (function(){
   var OVERLAY_PATH = ${JSON.stringify("/post-office/api/overlay")};
-  var GOLD = "#d9b779";
+  var GOLD = "var(--accent)";
   var data = {};
   function $(id){ return document.getElementById(id); }
   function pinIds(){
@@ -357,7 +358,7 @@ const SHARE_JS = `<script id="share-boot">
   }
   function drawRow(g, card, x, y, w, h){
     var pad = 18;
-    g.fillStyle = "#efe9de";
+    g.fillStyle = "var(--ink)";
     g.textAlign = "left";
     g.textBaseline = "top";
     g.font = "600 22px Georgia, 'Times New Roman', serif";
@@ -369,7 +370,7 @@ const SHARE_JS = `<script id="share-boot">
     g.fillStyle = GOLD;
     g.font = "600 34px 'Helvetica Neue', Helvetica, Arial, sans-serif";
     g.fillText(m ? m[1] : "", x + pad, y + 44);
-    g.fillStyle = "#c4baab";
+    g.fillStyle = "var(--dim)";
     g.font = "15px 'Helvetica Neue', Helvetica, Arial, sans-serif";
     g.fillText("TCGplayer market, " + (m ? nice(m[2]) : ""), x + pad, y + 86);
     if (card.listings && card.listings.n >= 0 && card.listings.day) {
@@ -378,7 +379,7 @@ const SHARE_JS = `<script id="share-boot">
     var ch = card.chart;
     var cx = x + w * 0.48, cw = w * 0.52 - pad, cy = y + 18, chh = h - 58;
     if (!ch || !ch.points || ch.points.length < 2) {
-      g.fillStyle = "#8f8b85";
+      g.fillStyle = "var(--accent)";
       g.font = "14px 'Helvetica Neue', Helvetica, Arial, sans-serif";
       g.fillText("No 90-day series on file.", cx, cy + chh / 2 - 8);
       return;
@@ -398,7 +399,7 @@ const SHARE_JS = `<script id="share-boot">
     g.beginPath(); curve(g, xy);
     g.strokeStyle = GOLD; g.lineWidth = 2.5; g.lineCap = "round"; g.lineJoin = "round"; g.stroke();
     g.font = "13px 'Helvetica Neue', Helvetica, Arial, sans-serif";
-    g.fillStyle = "#c4baab";
+    g.fillStyle = "var(--dim)";
     g.textBaseline = "top";
     g.textAlign = "left";
     g.fillText(nice(first), cx, floor + 6);
@@ -408,9 +409,9 @@ const SHARE_JS = `<script id="share-boot">
       if (i && tag[0][0] === ch.high[0] && tag[0][1] === ch.high[1]) return;
       var px = X(tag[0][0]), py = Y(tag[0][1]);
       g.beginPath(); g.arc(px, py, 4, 0, Math.PI * 2);
-      g.fillStyle = i ? "#efe9de" : "#12100e"; g.fill();
-      g.strokeStyle = "#efe9de"; g.lineWidth = 1.5; g.stroke();
-      g.fillStyle = "#efe9de";
+      g.fillStyle = i ? "var(--ink)" : "var(--ink)"; g.fill();
+      g.strokeStyle = "var(--ink)"; g.lineWidth = 1.5; g.stroke();
+      g.fillStyle = "var(--ink)";
       g.font = "600 12px 'Helvetica Neue', Helvetica, Arial, sans-serif";
       g.textAlign = px > cx + cw * 0.6 ? "right" : "left";
       g.textBaseline = i ? "top" : "bottom";
@@ -434,7 +435,7 @@ const SHARE_JS = `<script id="share-boot">
     out.height = canvas.height + rowH * rows.length;
     var g = out.getContext("2d");
     g.drawImage(canvas, 0, 0);
-    g.fillStyle = "#12100e";
+    g.fillStyle = "var(--ink)";
     g.fillRect(0, canvas.height, out.width, rowH * rows.length);
     rows.forEach(function(card, k){
       var y = canvas.height + k * rowH;
@@ -521,7 +522,7 @@ const SHARE_JS = `<script id="share-boot">
     var bar = document.createElement("div");
     bar.id = "phone-make";
     bar.hidden = true;
-    bar.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:20;padding:8px 16px calc(8px + env(safe-area-inset-bottom));background:#12100e;border-top:1px solid #2f2b26";
+    bar.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:20;padding:8px 16px calc(8px + env(safe-area-inset-bottom));background:var(--paper);border-top:1px solid var(--line)";
     var go = document.createElement("button");
     go.type = "button";
     go.className = "go";
@@ -556,7 +557,7 @@ const AI_JS = `<script id="ai-boot">
     if (!dock || document.getElementById("ai-panel")) return;
     var panel = document.createElement("div");
     panel.id = "ai-panel";
-    panel.style.cssText = "margin:12px 0 20px;padding:12px;border:1px solid #3a3428;border-radius:12px";
+    panel.style.cssText = "margin:12px 0 20px;padding:12px;border:1px solid var(--line);border-radius:12px";
     var anchor = document.getElementById("next-step") || document.getElementById("sizes");
     if (anchor && anchor.parentNode === dock) anchor.insertAdjacentElement("afterend", panel);
     else dock.appendChild(panel);
@@ -579,7 +580,7 @@ const AI_JS = `<script id="ai-boot">
     panel.innerHTML = "";
     var p = document.createElement("p");
     p.id = "ai-line";
-    p.style.cssText = "margin:0;color:#d9c7a2";
+    p.style.cssText = "margin:0;color:var(--accent)";
     var line = String(text || "");
     if (href && line.indexOf("Sign in with Discord") === 0) {
       var a = document.createElement("a");
@@ -603,7 +604,7 @@ const AI_JS = `<script id="ai-boot">
     panel.innerHTML = "";
     var quota = document.createElement("p");
     quota.id = "ai-quota";
-    quota.style.cssText = "margin:0 0 8px;color:#d9c7a2";
+    quota.style.cssText = "margin:0 0 8px;color:var(--accent)";
     quota.textContent = quotaText(view);
     panel.appendChild(quota);
     var idea = document.createElement("button");
@@ -678,7 +679,7 @@ const AI_JS = `<script id="ai-boot">
       x.target = "_blank";
       x.rel = "noopener";
       x.textContent = "Post to X";
-      x.style.cssText = "display:inline-flex;align-items:center;min-height:44px;padding:0 14px;margin-left:8px;text-decoration:none;background:#1a1815;color:#efe9de;border:1px solid #403a33;border-radius:10px;font:600 14px/1 'IBM Plex Sans',system-ui,sans-serif";
+      x.style.cssText = "display:inline-flex;align-items:center;min-height:44px;padding:0 14px;margin-left:8px;text-decoration:none;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;font:600 14px/1 'IBM Plex Sans',system-ui,sans-serif";
       out.appendChild(p);
       out.appendChild(b);
       out.appendChild(x);
@@ -769,30 +770,26 @@ function stripMarketPrompts(html) {
   return out;
 }
 
-const SITE_SKIN = `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+const SITE_SKIN = `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap">
 <style id="site-skin">
-:root{--r-xs:6px;--r-sm:10px;--r-md:14px;--r-lg:20px;--r-pill:999px;--r-card:4.8%/3.4%}
+:root{--r-xs:6px;--r-sm:10px;--r-md:18px;--r-lg:20px;--r-pill:999px;--r-card:4.8%/3.4%}
 img,svg,canvas,video,iframe{border-radius:var(--r-xs)}iframe,table{border-radius:var(--r-md)}input,select,textarea,button{border-radius:var(--r-sm)}dialog{border-radius:var(--r-lg)}.dock{border-radius:var(--r-lg) var(--r-lg) 0 0}img.card-face,.card-face{border-radius:var(--r-card)!important}
-:root{
-  --paper:#12100e;--sheet:#1a1815;--ink:#efe9de;--mute:#c4baab;
-  --line:#2f2b26;--accent:#d9b779;--accent-ink:#1a1407;
-  --font:"IBM Plex Sans",system-ui,sans-serif;
-}
-html,body{background:#12100e;color:#efe9de;font:400 16px/1.5 "IBM Plex Sans",system-ui,sans-serif}
-a{color:#d9b779}
+${ROOT_CSS}
+html,body{background:var(--paper);color:var(--ink);font:400 16px/1.5 var(--sans)}
+a{color:var(--accent)}
 body>header{display:none}
 main{max-width:1040px;padding:18px 16px calc(28px + env(safe-area-inset-bottom))}
-.banner{font:500 28px/1.15 Fraunces,Georgia,serif;letter-spacing:-.02em;color:#efe9de;border-bottom:1px solid #2f2b26}
+.banner{font:500 28px/1.15 var(--display);letter-spacing:-.02em;color:var(--ink);border-bottom:1px solid var(--line)}
 .media button,.rail button,.chip,.ghost,#q-hints button,#pairs button,nav button,.arr,button.sec{
-  background:#1a1815;color:#efe9de;border:1px solid #403a33;border-radius:10px;
-  font:600 14px/1 "IBM Plex Sans",system-ui,sans-serif;min-height:44px;
+  background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;
+  font:600 14px/1 var(--sans);min-height:44px;
 }
 .media button.go,.go,.rail button.on,.chip.on,nav button.on,#q-hints button.fix,#pairs button.on{
-  background:#d9b779;color:#1a1407;border-color:transparent;border-radius:10px;
+  background:var(--brand);color:var(--brand-ink);border-color:transparent;border-radius:10px;
 }
-.ghost,.media button.ghost{background:#1a1815;color:#efe9de;border:1px solid #403a33}
-textarea,input[type="search"],.tiny{background:#12100e;color:#efe9de;border:1px solid #403a33;border-radius:10px;font-family:"IBM Plex Sans",system-ui,sans-serif}
-button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid #d9b779}
+.ghost,.media button.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+textarea,input[type="search"],.tiny{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:10px;font-family:var(--sans)}
+button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--accent)}
 @media(max-width:389px){.banner{font-size:22px}}
 @media(max-height:800px){#banner{display:block}}
 </style>`;
@@ -1099,7 +1096,7 @@ export function patchEditorHtml(html, asOf, mark = "") {
     '<button type="button" class="lab-only" data-view="desk">Desk lab</button>',
   );
   if (!out.includes('id="office-dock"')) {
-    const dockCss = '<style id="office-dock">#compose-dock{position:sticky;bottom:0;z-index:5;background:#12100e;padding:8px 0 12px}#compose-dock.dock-top{position:static;padding:4px 0 8px;border-bottom:1px solid #2f2b26;margin-bottom:12px}#compose-dock.dock-top.dock-empty #sizes,#compose-dock.dock-top.dock-empty #share-row,#compose-dock.dock-top.dock-empty #ov-opt,#compose-dock.dock-top.dock-empty #ov-note,#compose-dock.dock-top.dock-empty #ai-panel,#compose-dock.dock-top.dock-empty #next-step{display:none!important}#seat-row[hidden],#edit-seat[hidden],#phone-make[hidden]{display:none!important}@media(min-width:900px){#compose-dock{position:static;padding:0}}</style>';
+    const dockCss = '<style id="office-dock">#compose-dock{position:sticky;bottom:0;z-index:5;background:var(--paper);padding:8px 0 12px}#compose-dock.dock-top{position:static;padding:4px 0 8px;border-bottom:1px solid var(--line);margin-bottom:12px}#compose-dock.dock-top.dock-empty #sizes,#compose-dock.dock-top.dock-empty #share-row,#compose-dock.dock-top.dock-empty #ov-opt,#compose-dock.dock-top.dock-empty #ov-note,#compose-dock.dock-top.dock-empty #ai-panel,#compose-dock.dock-top.dock-empty #next-step{display:none!important}#seat-row[hidden],#edit-seat[hidden],#phone-make[hidden]{display:none!important}@media(min-width:900px){#compose-dock{position:static;padding:0}}</style>';
     out = out.includes("</head>") ? out.replace("</head>", dockCss + "</head>") : dockCss + out;
   }
   out = rewritePlayAssets(out);
@@ -1117,7 +1114,7 @@ export function patchEditorHtml(html, asOf, mark = "") {
   if (!out.includes('id="sealed-boot"')) out += SEALED_JS;
   if (!out.includes('id="path-boot"')) out += prefillBootTag();
   if (mark && !out.includes('id="post-build"')) {
-    const stamp = '<p id="post-build" style="margin:12px 16px 28px;color:#9a907f;font:13px/1.4 system-ui,sans-serif">' + escStamp(mark) + "</p>";
+    const stamp = '<p id="post-build" style="margin:12px 16px 28px;color:var(--accent);font:13px/1.4 system-ui,sans-serif">' + escStamp(mark) + "</p>";
     out = out.includes("</body>") ? out.replace("</body>", stamp + "</body>") : out + stamp;
   }
   return freeBranding(ensureAffiliation(cleanOfficeCopy(out)));

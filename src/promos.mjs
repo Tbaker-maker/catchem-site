@@ -1,3 +1,4 @@
+import { ROOT_CSS } from "./design.mjs";
 // /promos. Cards come from /data/promos.json, already priced and tagged.
 // Era, art type, and source type are chips. Sealed promo packs are a tab
 // with no condition words. A trend arrow uses the day count stored on the row.
@@ -166,27 +167,27 @@ document.getElementById("promo-more").addEventListener("click",function(){ shown
 `;
 
 export function renderPromos() {
-  const css = `<style>
+  const css = `<style>${ROOT_CSS}
 .promo-page{max-width:1100px;overflow-x:clip}
 .promo-page h1{font:600 34px/1.1 var(--serif);margin:8px 0}
 .promo-tabs{margin-top:12px}
 .promo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin:12px 0 28px}
-.promo-tile{display:flex;gap:10px;align-items:flex-start;min-height:44px;min-width:0;padding:10px;border-radius:16px;background:#1a1815;border:1px solid #2f2b26;color:inherit;text-decoration:none}
+.promo-tile{display:flex;gap:10px;align-items:flex-start;min-height:44px;min-width:0;padding:10px;border-radius:16px;background:var(--surface);border:1px solid var(--line);color:inherit;text-decoration:none}
 .promo-copy b{overflow-wrap:anywhere}
-.promo-tile img{width:64px;height:88px;object-fit:contain;border-radius:8px;background:#12100e;flex:0 0 auto}
-.promo-blank{width:64px;height:88px;border-radius:8px;background:#12100e;flex:0 0 auto}
+.promo-tile img{width:64px;height:88px;object-fit:contain;border-radius:8px;background:var(--paper);flex:0 0 auto}
+.promo-blank{width:64px;height:88px;border-radius:8px;background:var(--paper);flex:0 0 auto}
 .promo-copy{display:flex;flex-direction:column;gap:4px;min-width:0}
 .promo-copy b{font:600 14px/1.3 var(--sans)}
 .promo-price{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .promo-trend{font:600 12px/1 var(--sans)}
-.promo-trend.up{color:#7fc79a}
-.promo-trend.down{color:#e0675b}
-.promo-trend.flat{color:#aeaeb2}
+.promo-trend.up{color:var(--up)}
+.promo-trend.down{color:var(--down)}
+.promo-trend.flat{color:var(--dim)}
 .art-chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;max-width:100%}
-.art-chips button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #2f2b26;background:#1a1815;color:inherit;font:600 13px/1 var(--sans);cursor:pointer}
-.art-chips button[aria-pressed="true"]{border-color:var(--gold);color:var(--gold)}
-.artchip{display:inline-flex;align-items:center;min-height:22px;padding:0 8px;border-radius:999px;background:#3a3a3e;color:#aeaeb2;font:600 12px/1 var(--sans)}
-.promo-more{min-height:44px;margin:4px 0 28px;padding:0 18px;border-radius:999px;border:1px solid #2f2b26;background:#1a1815;color:inherit;font:600 14px/1 var(--sans);cursor:pointer}
+.art-chips button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:inherit;font:600 13px/1 var(--sans);cursor:pointer}
+.art-chips button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.artchip{display:inline-flex;align-items:center;min-height:22px;padding:0 8px;border-radius:999px;background:var(--line);color:var(--dim);font:600 12px/1 var(--sans)}
+.promo-more{min-height:44px;margin:4px 0 28px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:inherit;font:600 14px/1 var(--sans);cursor:pointer}
 @media(max-width:640px){.promo-page h1{font-size:28px}.promo-grid{grid-template-columns:1fr}}
 </style>`;
   return `<main id="main" tabindex="-1" class="wrap promo-page">

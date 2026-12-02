@@ -99,7 +99,7 @@ export function sparkSvg(series, { from, to, pct } = {}) {
     }
   }
   if (plotted.length < 2) return "";
-  const color = move.pct > 0 ? "#7fc79a" : move.pct < 0 ? "#e0675b" : "#d9b779";
+  const color = move.pct > 0 ? "var(--up)" : move.pct < 0 ? "var(--down)" : "var(--accent)";
   const gid = `ms${move.from.replace(/-/g, "")}${move.pct < 0 ? "d" : "u"}`;
   const segs = [];
   let run = null;
@@ -124,7 +124,7 @@ export function sparkSvg(series, { from, to, pct } = {}) {
     body += `<path d="${d}" fill="none" stroke="${color}" stroke-opacity="${op}" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
   }
   const end = plotted[plotted.length - 1];
-  const dot = `<circle cx="${end[0].toFixed(1)}" cy="${end[1].toFixed(1)}" r="3.2" fill="${color}" stroke="#141210" stroke-width="1.5"/>`;
+  const dot = `<circle cx="${end[0].toFixed(1)}" cy="${end[1].toFixed(1)}" r="3.2" fill="${color}" stroke="var(--ink)" stroke-width="1.5"/>`;
   return `<svg class="rd-spark" data-from="${move.from}" data-to="${move.to}" data-pct="${move.pct}" data-n="${move.n}" width="100%" height="72" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Set index ${move.from} to ${move.to}" style="display:block;width:100%;height:72px;min-height:72px;max-width:100%"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".28"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>${body}${dot}</svg>`;
 }
 

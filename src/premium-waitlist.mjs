@@ -1,3 +1,4 @@
+import { ROOT_CSS, TOKENS } from "./design.mjs";
 // Premium waitlist. Addresses live in the PREMIUM_WAITLIST KV binding only.
 // Nothing here is written to git, logs, or a public file. Confirm mail uses
 // the same Resend path as reads (READS_EMAIL_KEY). Launch mail stays off
@@ -93,12 +94,12 @@ function page(body, title, feed = false) {
 }
 
 function shellCss() {
-  return `<style>
+  return `<style>${ROOT_CSS}
 .pwl-hero{padding:8px 0 4px}
-.pwl-kicker{margin:0 0 10px;letter-spacing:.14em;text-transform:uppercase;font:600 12px/1 var(--sans);color:var(--gold)}
+.pwl-kicker{margin:0 0 10px;letter-spacing:.14em;text-transform:uppercase;font:600 12px/1 var(--sans);color:var(--accent)}
 .pwl-hero h1{font:500 clamp(32px,6vw,48px)/1.08 var(--serif);letter-spacing:-.02em;margin:0 0 10px}
 .pwl-lede{font-size:18px;line-height:1.4;margin:0 0 8px;max-width:28em}
-.pwl-price{margin:0 0 18px;font:600 22px/1.2 var(--serif);color:var(--gold)}
+.pwl-price{margin:0 0 18px;font:600 22px/1.2 var(--serif);color:var(--accent)}
 .pwl-grid{display:grid;gap:12px;margin:0 0 22px}
 .pwl-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
 .pwl-card h2{margin:0 0 6px;font:600 16px/1.3 var(--sans)}
@@ -106,8 +107,8 @@ function shellCss() {
 .pwl-form{display:grid;gap:12px;max-width:28em}
 .pwl-form label{display:grid;gap:6px;font:600 14px/1.3 var(--sans)}
 .pwl-form input{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:inherit;padding:0 14px;font:500 16px/1 var(--sans)}
-.pwl-form input:focus{outline:2px solid var(--gold);outline-offset:2px}
-.pwl-join{display:flex;width:100%;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border:0;border-radius:12px;background:var(--gold);color:#1a1407;font:600 16px/1 var(--sans);cursor:pointer}
+.pwl-form input:focus{outline:2px solid var(--accent);outline-offset:2px}
+.pwl-join{display:flex;width:100%;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border:0;border-radius:12px;background:var(--gold);color:var(--brand-ink);font:600 16px/1 var(--sans);cursor:pointer}
 .pwl-note{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:0 0 16px}
 .pwl-fine{margin:12px 0 0;color:var(--dim);font-size:14px}
 .pwl-leave{display:inline-flex;align-items:center;min-height:44px;margin-top:12px}
@@ -205,14 +206,14 @@ export function confirmLetter({ confirmUrl, leaveUrl }) {
   const lead = "Confirm your place on the Premium waitlist.";
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>Confirm your Premium waitlist spot</title>
 <style>:root{color-scheme:light dark}${css}</style></head>
-<body class="ce-page" style="margin:0;padding:0;background:#f2f2f7"><div style="display:none;max-height:0;overflow:hidden">${esc(lead)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="ce-page" bgcolor="#f2f2f7" style="background:#f2f2f7"><tr><td align="center" style="padding:24px 14px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:420px"><tr><td class="ce-card" bgcolor="#ffffff" style="background:#ffffff;border-radius:16px;padding:22px">
-<p class="ce-ink ce-brand" style="margin:0 0 8px;font:700 15px/1 -apple-system,BlinkMacSystemFont,sans-serif;color:#1c1c1e">Catch'em</p>
-<p class="ce-ink" style="margin:0 0 8px;font:600 20px/1.3 -apple-system,BlinkMacSystemFont,sans-serif;color:#1c1c1e">${esc(lead)}</p>
-<p class="ce-dim" style="margin:0 0 16px;font:400 15px/1.45 -apple-system,BlinkMacSystemFont,sans-serif;color:#636366">No date is set.</p>
-<a href="${esc(confirmUrl)}" class="ce-btn-dark" style="display:inline-block;min-height:44px;line-height:44px;padding:0 18px;border-radius:999px;background:#1c1c1e;color:#ffffff;font:600 15px/44px -apple-system,BlinkMacSystemFont,sans-serif;text-decoration:none">Confirm your place</a>
-<p class="ce-soft" style="margin:16px 0 0;font:400 13px/1.45 -apple-system,BlinkMacSystemFont,sans-serif;color:#8e8e93">Leave the list any time: <a href="${esc(leaveUrl)}" style="color:#8e8e93">Unsubscribe</a></p>
+<body class="ce-page" style="margin:0;padding:0;background:${TOKENS.paper}"><div style="display:none;max-height:0;overflow:hidden">${esc(lead)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="ce-page" bgcolor="${TOKENS.paper}" style="background:${TOKENS.paper}"><tr><td align="center" style="padding:24px 14px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:420px"><tr><td class="ce-card" bgcolor="${TOKENS.surface}" style="background:${TOKENS.surface};border-radius:16px;padding:22px">
+<p class="ce-ink ce-brand" style="margin:0 0 8px;font:700 15px/1 -apple-system,BlinkMacSystemFont,sans-serif;color:${TOKENS.ink}">Catch'em</p>
+<p class="ce-ink" style="margin:0 0 8px;font:600 20px/1.3 -apple-system,BlinkMacSystemFont,sans-serif;color:${TOKENS.ink}">${esc(lead)}</p>
+<p class="ce-dim" style="margin:0 0 16px;font:400 15px/1.45 -apple-system,BlinkMacSystemFont,sans-serif;color:${TOKENS.dim}">No date is set.</p>
+<a href="${esc(confirmUrl)}" class="ce-btn-dark" style="display:inline-block;min-height:44px;line-height:44px;padding:0 18px;border-radius:999px;background:${TOKENS.paper};color:${TOKENS.ink};font:600 15px/44px -apple-system,BlinkMacSystemFont,sans-serif;text-decoration:none">Confirm your place</a>
+<p class="ce-soft" style="margin:16px 0 0;font:400 13px/1.45 -apple-system,BlinkMacSystemFont,sans-serif;color:${TOKENS.dim}">Leave the list any time: <a href="${esc(leaveUrl)}" style="color:${TOKENS.dim}">Unsubscribe</a></p>
 </td></tr></table></td></tr></table></body></html>`;
 }
 
@@ -424,13 +425,13 @@ async function stripeTestSession({ env, email, fetchImpl }) {
   return { url, id };
 }
 
-function launchLetter(url) {
+export function launchLetter(url) {
   const css = darkCss();
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>Premium is open</title><style>${css}</style></head>
-<body class="ce-page" style="margin:0;background:#f2f2f7"><table role="presentation" width="100%" class="ce-page" bgcolor="#f2f2f7"><tr><td align="center" style="padding:24px 14px"><table role="presentation" width="100%" style="max-width:420px"><tr><td class="ce-card" bgcolor="#ffffff" style="background:#ffffff;border-radius:16px;padding:22px">
-<p class="ce-ink" style="margin:0 0 8px;font:600 20px/1.3 -apple-system,sans-serif;color:#1c1c1e">Premium is open.</p>
-<p class="ce-dim" style="margin:0 0 16px;font:400 15px/1.45 -apple-system,sans-serif;color:#636366">$14.99 USD a month. This link is a test checkout.</p>
-<a href="${esc(url)}" class="ce-btn-dark" style="display:inline-block;min-height:44px;line-height:44px;padding:0 18px;border-radius:999px;background:#1c1c1e;color:#ffffff;text-decoration:none">Open checkout</a>
+<body class="ce-page" style="margin:0;background:${TOKENS.paper}"><table role="presentation" width="100%" class="ce-page" bgcolor="${TOKENS.paper}"><tr><td align="center" style="padding:24px 14px"><table role="presentation" width="100%" style="max-width:420px"><tr><td class="ce-card" bgcolor="${TOKENS.surface}" style="background:${TOKENS.surface};border-radius:16px;padding:22px">
+<p class="ce-ink" style="margin:0 0 8px;font:600 20px/1.3 -apple-system,sans-serif;color:${TOKENS.ink}">Premium is open.</p>
+<p class="ce-dim" style="margin:0 0 16px;font:400 15px/1.45 -apple-system,sans-serif;color:${TOKENS.dim}">$14.99 USD a month. This link is a test checkout.</p>
+<a href="${esc(url)}" class="ce-btn-dark" style="display:inline-block;min-height:44px;line-height:44px;padding:0 18px;border-radius:999px;background:${TOKENS.paper};color:${TOKENS.ink};text-decoration:none">Open checkout</a>
 </td></tr></table></td></tr></table></body></html>`;
 }
 

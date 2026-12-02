@@ -2,6 +2,7 @@
 // Anything else, including unset, is the waitlist.
 // OPEN_ACCESS (default on) strips plan CTAs; checkout paths stay in this file.
 import { openAccess, paintOpenAccessHtml } from "./open-access.mjs";
+import { TOKENS } from "./design.mjs";
 
 export function premiumMode(env) {
   const raw = String(env?.PREMIUM_MODE ?? "").trim().toLowerCase();
@@ -74,8 +75,8 @@ export function premiumEmailBlock(mode = "waitlist") {
   const label = live ? "See Premium" : "Join the Premium waitlist";
   const price = live ? "$14.99 USD a month." : "";
   const copy = `Premium reads in Discord, watchlist pings, and members-only channels. ${price ? price + " " : ""}All site tools stay free.`;
-  return `<tr><td style="padding:8px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="ce-card" bgcolor="#ffffff" style="background:#ffffff;border-radius:16px"><tr><td style="padding:16px 16px 18px">
-<p class="ce-ink" style="margin:0 0 12px;font:600 16px/1.4 -apple-system,BlinkMacSystemFont,sans-serif;color:#1c1c1e">${copy}</p>
-<a href="https://catchemtcg.com/premium" class="ce-btn-dark" style="display:inline-block;min-height:44px;line-height:44px;padding:0 18px;border-radius:999px;background:#1c1c1e;color:#ffffff;font:600 15px/44px -apple-system,BlinkMacSystemFont,sans-serif;text-decoration:none">${label}</a>
+  return `<tr><td style="padding:8px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="ce-card" bgcolor="${TOKENS.surface}" style="background:${TOKENS.surface};border-radius:16px"><tr><td style="padding:16px 16px 18px">
+<p class="ce-ink" style="margin:0 0 12px;font:600 16px/1.4 -apple-system,BlinkMacSystemFont,sans-serif;color:${TOKENS.ink}">${copy}</p>
+<a href="https://catchemtcg.com/premium" class="ce-btn-dark" style="display:inline-block;min-height:44px;line-height:44px;padding:0 18px;border-radius:999px;background:${TOKENS.paper};color:${TOKENS.ink};font:600 15px/44px -apple-system,BlinkMacSystemFont,sans-serif;text-decoration:none">${label}</a>
 </td></tr></table></td></tr>`;
 }

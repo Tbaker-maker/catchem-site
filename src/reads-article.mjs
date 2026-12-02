@@ -1,3 +1,4 @@
+import { TOKENS, emailColors } from "./design.mjs";
 // Custom Reads email article. Built at send time from public dated files:
 // movers.json (daily TCGplayer market with history), listings-counted.json
 // (eBay listings counted, two days), reads.json (patterns, rotation, news),
@@ -421,7 +422,7 @@ export function buildArticle({ follow = {}, ctx = {}, asOf = "", length = "stand
 
 // ---------- markup (email safe: tables, inline styles, no SVG) ----------
 
-const C = { page: "#f2f2f7", card: "#ffffff", ink: "#1c1c1e", dim: "#636366", soft: "#8e8e93", tile: "#f8f8fa", line: "#f2f2f7", up: "#1f8a3b", upBg: "#e3f6e8", dn: "#c4362c", dnBg: "#fde8e7" };
+const C = { page: TOKENS.paper, card: TOKENS.surface, ink: TOKENS.ink, dim: TOKENS.dim, soft: TOKENS.dim, tile: TOKENS.raised, line: TOKENS.line, up: TOKENS.up, upBg: TOKENS.upBg, dn: TOKENS.down, dnBg: TOKENS.downBg };
 const FONT = "-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',Arial,sans-serif";
 
 function pill(change) {
@@ -429,7 +430,7 @@ function pill(change) {
   return `<span class="${up ? "ce-up" : "ce-dn"}" style="display:inline-block;border-radius:999px;padding:3px 10px;font:600 13px/1.4 ${FONT};background:${up ? C.upBg : C.dnBg};color:${up ? C.up : C.dn};white-space:nowrap">${esc(pct(change))}</span>`;
 }
 
-const PREM = { below: { fg: "#0d6b32", bg: "#e5f6ea" }, above: { fg: "#6b4e00", bg: "#fff4cc" } };
+const PREM = { below: { fg: TOKENS.up, bg: TOKENS.upBg }, above: { fg: TOKENS.accent, bg: TOKENS.raised } };
 export function premiumPill(flag) {
   const word = flagWord(flag);
   if (!word) return "";
@@ -446,7 +447,7 @@ export function barChart(a, { height = 64 } = {}) {
   const color = a.change >= 0 ? C.up : C.dn;
   const cells = pts.map((p, i) => {
     const h = Math.max(4, Math.round(6 + ((p[1] - lo) / span) * (height - 6)));
-    const tone = i === pts.length - 1 ? color : a.change >= 0 ? "#a8dcb6" : "#f1b3ae";
+    const tone = i === pts.length - 1 ? color : a.change >= 0 ? C.up : C.dn;
     return `<td valign="bottom" style="padding:0 1px"><div style="height:${h}px;background:${tone};border-radius:3px 3px 0 0;font-size:0;line-height:0">&nbsp;</div></td>`;
   }).join("");
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="ce-tile" bgcolor="${C.tile}" style="background:${C.tile};border-radius:16px;margin-top:12px"><tr><td style="padding:10px 10px 6px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="table-layout:fixed;height:${height}px"><tr>${cells}</tr></table>
@@ -476,7 +477,7 @@ ${deep ? barChart(i.a, { height: 36 }) : ""}
 function shopButtons(i) {
   const tcg = tcgStoreUrl({ id: i.id });
   const ebay = ebaySearchUrl({ name: i.name, set: i.set, kind: i.kind === "sealed" ? "sealed" : "single" });
-  const b = (href, label, dark) => `<td style="padding:0 8px 0 0"><a href="${esc(href)}" target="_blank" rel="sponsored noopener" class="${dark ? "ce-btn-dark" : "ce-btn-light"}" style="display:inline-block;min-height:44px;line-height:44px;padding:0 16px;border-radius:999px;background:${dark ? C.ink : C.card};border:1px solid ${dark ? C.ink : "#d1d1d6"};color:${dark ? "#ffffff" : C.ink};font:600 14px/44px ${FONT};text-decoration:none;white-space:nowrap">${esc(label)}</a></td>`;
+  const b = (href, label, dark) => `<td style="padding:0 8px 0 0"><a href="${esc(href)}" target="_blank" rel="sponsored noopener" class="${dark ? "ce-btn-dark" : "ce-btn-light"}" style="display:inline-block;min-height:44px;line-height:44px;padding:0 16px;border-radius:999px;background:${dark ? C.ink : C.card};border:1px solid ${dark ? C.ink : C.line};color:${dark ? TOKENS.surface : C.ink};font:600 14px/44px ${FONT};text-decoration:none;white-space:nowrap">${esc(label)}</a></td>`;
   const bits = [tcg ? b(tcg, "Buy on TCGplayer", true) : "", ebay ? b(ebay, "Buy on eBay", false) : ""].join("");
   return bits ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:14px"><tr>${bits}</tr></table>` : "";
 }
@@ -493,7 +494,7 @@ function tilesHtml(tiles) {
 
 // Brand dark look (catchemtcg.com): used when the reader's app is in dark mode.
 // Same rules go under prefers-color-scheme and Outlook's [data-ogsc]/[data-ogsb] hooks.
-export const DARK = { page: "#12100e", card: "#1a1815", tile: "#211e1a", ink: "#efe9de", dim: "#cfc6b6", soft: "#a89f90", gold: "#d9b779", goldInk: "#1a1407", line: "#2c2823", up: "#7fd99a", upBg: "#123d22", dn: "#ff9a90", dnBg: "#4a1714", premBelow: "#8ee0a8", premBelowBg: "#123d22", premAbove: "#f6dc86", premAboveBg: "#3a2f0c" };
+export const DARK = { page: TOKENS.paper, card: TOKENS.surface, tile: TOKENS.raised, ink: TOKENS.ink, dim: TOKENS.dim, soft: TOKENS.dim, gold: TOKENS.accent, goldInk: TOKENS.surface, line: TOKENS.line, up: TOKENS.up, upBg: TOKENS.upBg, dn: TOKENS.down, dnBg: TOKENS.downBg, premBelow: TOKENS.up, premBelowBg: TOKENS.upBg, premAbove: TOKENS.down, premAboveBg: TOKENS.downBg, btn: TOKENS.brand, btnInk: TOKENS.brandInk };
 function darkRules(t, b) {
   const D = DARK;
   return [
@@ -502,7 +503,7 @@ function darkRules(t, b) {
     `${b}.ce-up{background:${D.upBg} !important}`, `${t}.ce-up{color:${D.up} !important}`, `${b}.ce-dn{background:${D.dnBg} !important}`, `${t}.ce-dn{color:${D.dn} !important}`,
     `${b}.ce-prem-below{background:${D.premBelowBg} !important}`, `${t}.ce-prem-below{color:${D.premBelow} !important}`,
     `${b}.ce-prem-above{background:${D.premAboveBg} !important}`, `${t}.ce-prem-above{color:${D.premAbove} !important}`,
-    `${b}.ce-btn-dark{background:${D.gold} !important;border-color:${D.gold} !important}`, `${t}.ce-btn-dark{color:${D.goldInk} !important}`,
+    `${b}.ce-btn-dark{background:${D.btn} !important;border-color:${D.btn} !important}`, `${t}.ce-btn-dark{color:${D.btnInk} !important}`,
     `${b}.ce-btn-light{background:${D.card} !important;border-color:${D.gold} !important}`, `${t}.ce-btn-light{color:${D.ink} !important}`,
     `${b}.ce-line{border-color:${D.line} !important}`, `${b}.ce-img{background:${D.tile} !important}`,
   ].join("");
@@ -512,12 +513,12 @@ export function darkCss() {
 }
 
 function shell(title, preheader, body, footer) {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${esc(title)}</title>
+  return emailColors(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${esc(title)}</title>
 <style>:root{color-scheme:light dark;supported-color-schemes:light dark}
 ${darkCss()}</style></head>
 <body class="ce-page" style="margin:0;padding:0;background:${C.page}"><div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(preheader)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="ce-page" bgcolor="${C.page}" style="background:${C.page}"><tr><td align="center" style="padding:16px 14px 28px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:390px">${body}
-<tr><td class="ce-soft" style="padding:8px 10px;text-align:center;font:400 11px/1.5 ${FONT};color:${C.soft}">${footer}</td></tr></table></td></tr></table></body></html>`;
+<tr><td class="ce-soft" style="padding:8px 10px;text-align:center;font:400 11px/1.5 ${FONT};color:${C.soft}">${footer}</td></tr></table></td></tr></table></body></html>`);
 }
 
 // A dated move row for the report card and catch up: from, to, pill.
@@ -675,9 +676,9 @@ export function renderArticle(doc, { unsubscribe = "", manage = SITE + "/reads",
   if (doc.news && L !== "glance") body.push(card(h2("News") + `<p class="ce-ink" style="margin:0;font:600 15px/1.35 ${FONT};color:${C.ink}">${esc(doc.news.text)}</p><p class="ce-soft" style="margin:6px 0 0;font:400 13px/1.35 ${FONT}"><a href="${esc(doc.news.href)}" style="color:${C.soft};text-decoration:underline">${esc(doc.news.source || "Source")}</a></p>`, "news"));
   const cta = more || SITE + "/feed";
   const ctaLabel = L === "glance" ? "Read the full version" : more ? "Open this read on the site" : "See every card in your read";
-  body.push(`<tr><td style="padding:4px 0 8px"><a href="${esc(cta)}" class="ce-btn-dark" style="display:block;text-align:center;background:${C.ink};color:#ffffff;border-radius:999px;padding:12px;min-height:20px;font:600 15px/20px ${FONT};text-decoration:none">${esc(ctaLabel)}</a></td></tr>`);
+  body.push(`<tr><td style="padding:4px 0 8px"><a href="${esc(cta)}" class="ce-btn-dark" style="display:block;text-align:center;background:${C.ink};color:${TOKENS.surface};border-radius:999px;padding:12px;min-height:20px;font:600 15px/20px ${FONT};text-decoration:none">${esc(ctaLabel)}</a></td></tr>`);
   if (suggest?.href && suggest?.text) {
-    body.push(`<tr><td style="padding:4px 10px 4px;text-align:center"><p class="ce-soft" style="margin:0;font:400 12px/1.5 ${FONT};color:${C.soft}">${esc(suggest.text)}</p><a href="${esc(suggest.href)}" class="ce-btn-light" style="display:inline-block;margin-top:6px;min-height:44px;line-height:44px;padding:0 18px;border-radius:999px;background:${C.card};border:1px solid #d1d1d6;color:${C.ink};font:600 14px/44px ${FONT};text-decoration:none">${esc(suggest.label)}</a></td></tr>`);
+    body.push(`<tr><td style="padding:4px 10px 4px;text-align:center"><p class="ce-soft" style="margin:0;font:400 12px/1.5 ${FONT};color:${C.soft}">${esc(suggest.text)}</p><a href="${esc(suggest.href)}" class="ce-btn-light" style="display:inline-block;margin-top:6px;min-height:44px;line-height:44px;padding:0 18px;border-radius:999px;background:${C.card};border:1px solid ${C.line};color:${C.ink};font:600 14px/44px ${FONT};text-decoration:none">${esc(suggest.label)}</a></td></tr>`);
   }
   const footer = [
     "Prices are TCGplayer market on the dates shown. Listings counted are eBay listings on the dates shown. A listing is not a sale.",

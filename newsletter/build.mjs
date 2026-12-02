@@ -64,7 +64,7 @@ function playBlock(play) {
   if (name === call || name === confidence || call === confidence) return "";
   return `
         <tr>
-          <td style="padding:0 28px 8px;font-family:Georgia,'Times New Roman',serif;font-size:22px;line-height:1.2;color:#efe9de;">The Play</td>
+          <td style="padding:0 28px 8px;font-family:Georgia,'Times New Roman',serif;font-size:22px;line-height:1.2;color:#14182B;">The Play</td>
         </tr>
         <tr>
           <td style="padding:0 28px 22px;">
@@ -74,9 +74,9 @@ function playBlock(play) {
                   <img src="${esc(image)}" width="76" alt="" style="display:block;width:76px;height:auto;border:0;border-radius:6px;">
                 </td>
                 <td valign="top" style="font-family:Arial,Helvetica,sans-serif;">
-                  <div style="font-family:Georgia,'Times New Roman',serif;font-size:20px;line-height:1.25;color:#efe9de;">${esc(name)}</div>
-                  <div style="padding-top:6px;font-size:16px;line-height:1.4;color:#D8B878;">${esc(call)}</div>
-                  <div style="padding-top:8px;font-size:15px;line-height:1.4;color:#efe9de;">${price}</div>
+                  <div style="font-family:Georgia,'Times New Roman',serif;font-size:20px;line-height:1.25;color:#14182B;">${esc(name)}</div>
+                  <div style="padding-top:6px;font-size:16px;line-height:1.4;color:#2D5BFF;">${esc(call)}</div>
+                  <div style="padding-top:8px;font-size:15px;line-height:1.4;color:#14182B;">${price}</div>
                   <div style="padding-top:4px;font-size:14px;line-height:1.4;color:#b3aa9c;">${esc(confidence)}</div>
                 </td>
               </tr>
@@ -95,15 +95,15 @@ function cardBlock(card) {
   return `
         <tr>
           <td style="padding:0 28px 16px;">
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#1a1815;border:1px solid #2f2b26;border-radius:10px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#1a1815;border:1px solid #E4E0D6;border-radius:10px;">
               <tr>
                 <td width="84" valign="top" style="width:84px;padding:14px 0 14px 14px;">
                   <img src="${esc(image)}" width="64" alt="" style="display:block;width:64px;height:auto;border:0;border-radius:4px;">
                 </td>
                 <td valign="top" style="padding:14px 14px 14px 12px;font-family:Arial,Helvetica,sans-serif;">
-                  <div style="font-family:Georgia,'Times New Roman',serif;font-size:18px;line-height:1.25;color:#efe9de;">${esc(headline)}</div>
+                  <div style="font-family:Georgia,'Times New Roman',serif;font-size:18px;line-height:1.25;color:#14182B;">${esc(headline)}</div>
                   <div style="padding-top:4px;font-size:14px;line-height:1.45;color:#b3aa9c;">${esc(why)}</div>
-                  <div style="padding-top:8px;font-size:14px;line-height:1.4;color:#D8B878;">${price}</div>
+                  <div style="padding-top:8px;font-size:14px;line-height:1.4;color:#2D5BFF;">${price}</div>
                 </td>
               </tr>
             </table>
@@ -118,9 +118,9 @@ function giveawayBlock(g) {
   return `
         <tr>
           <td style="padding:8px 28px 24px;">
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid #2f2b26;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid #E4E0D6;">
               <tr>
-                <td style="padding-top:20px;font-family:Georgia,'Times New Roman',serif;font-size:22px;line-height:1.2;color:#efe9de;">${esc(headline)}</td>
+                <td style="padding-top:20px;font-family:Georgia,'Times New Roman',serif;font-size:22px;line-height:1.2;color:#14182B;">${esc(headline)}</td>
               </tr>
               <tr>
                 <td style="padding-top:8px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#b3aa9c;">${esc(line)}</td>

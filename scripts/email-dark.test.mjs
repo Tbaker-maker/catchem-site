@@ -1,6 +1,7 @@
 // Reads emails: white by default, brand dark look in dark mode, Outlook hooks, AA contrast.
 import assert from "node:assert/strict";
 import { DARK, darkCss } from "../src/reads-article.mjs";
+import { TOKENS } from "../src/design.mjs";
 import { readsEmailHtml } from "../src/reads-email.mjs";
 
 const lum = (hex) => {
@@ -15,13 +16,13 @@ export async function run() {
   const css = darkCss();
   t("media query and outlook hooks", () => {
     assert.match(css, /@media \(prefers-color-scheme: dark\)/);
-    assert.match(css, /\[data-ogsb\] \.ce-page\{background:#12100e/);
-    assert.match(css, /\[data-ogsc\] \.ce-ink\{color:#efe9de/);
-    assert.match(css, /\.ce-btn-dark\{background:#d9b779/);
-    assert.match(css, /\.ce-prem-below\{background:#123d22/);
-    assert.match(css, /\.ce-prem-above\{background:#3a2f0c/);
-    assert.match(css, /\[data-ogsb\] \.ce-prem-below\{background:#123d22/);
-    assert.match(css, /\[data-ogsc\] \.ce-prem-above\{color:#f6dc86/);
+    assert.match(css, new RegExp(`\\[data-ogsb\\] \\.ce-page\\{background:${TOKENS.paper}`));
+    assert.match(css, new RegExp(`\\[data-ogsc\\] \\.ce-ink\\{color:${TOKENS.ink}`));
+    assert.match(css, new RegExp(`\\.ce-btn-dark\\{background:${TOKENS.brand}`));
+    assert.match(css, new RegExp(`\\.ce-prem-below\\{background:${TOKENS.upBg}`));
+    assert.match(css, new RegExp(`\\.ce-prem-above\\{background:${TOKENS.downBg}`));
+    assert.match(css, new RegExp(`\\[data-ogsb\\] \\.ce-prem-below\\{background:${TOKENS.upBg}`));
+    assert.match(css, new RegExp(`\\[data-ogsc\\] \\.ce-prem-above\\{color:${TOKENS.down}`));
   });
   t("AA contrast in dark mode", () => {
     for (const [fg, bg] of [["ink", "card"], ["dim", "card"], ["soft", "card"], ["ink", "tile"], ["soft", "page"], ["goldInk", "gold"], ["ink", "card"], ["up", "upBg"], ["dn", "dnBg"], ["gold", "card"], ["premBelow", "premBelowBg"], ["premAbove", "premAboveBg"]]) {
@@ -38,7 +39,7 @@ export async function run() {
     const html = readsEmailHtml({ lead: "Lead", day: "2026-10-19", reads: [{ headline: "H", href: "https://catchemtcg.com/r", tcgUrl: "https://x", ebayUrl: "https://y" }] });
     assert.match(html, /name="color-scheme" content="light dark"/);
     assert.match(html, /name="supported-color-schemes" content="light dark"/);
-    assert.match(html, /class="ce-page" style="margin:0;padding:0;background:#f2f2f7/);
+    assert.match(html, new RegExp(`class="ce-page" style="margin:0;padding:0;background:${TOKENS.paper}`));
     assert.match(html, /\[data-ogsc\]/);
     assert.match(html, /class="ce-btn-dark"[^>]*>Buy on TCGplayer/);
   });

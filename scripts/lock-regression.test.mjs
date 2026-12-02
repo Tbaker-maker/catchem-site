@@ -38,7 +38,7 @@ t("footer requires source and date", SITE_FOOTER.includes("source and date"));
 
 const sealed = sealedShareCard();
 const svg = brandShareSvg(sealed);
-t("share card clips product into a plate", brand.includes('clipPath id="shareImg"') && svg.includes("clip-path") && svg.includes('fill="#cfc6b6"'));
+t("share card clips product into a plate", brand.includes('clipPath id="shareImg"') && svg.includes("clip-path") && svg.includes('fill="var(--line)"'));
 t("share card names source and date", Boolean(sealed.source) && Boolean(sealed.date) && svg.includes(sealed.source));
 t("share card uses Catch'em mark", svg.includes(BRAND.wordmark) && svg.includes(BRAND.gold));
 

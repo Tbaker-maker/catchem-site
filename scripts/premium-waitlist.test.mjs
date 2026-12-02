@@ -56,7 +56,7 @@ const liveBlock = premiumEmailBlock("live");
 t("email upsell is waitlist by default and live has no stripe url", block.includes("Join the Premium waitlist") && !block.includes("$14.99") && !premiumPlainLine("waitlist").includes("$14.99") && checkoutLeak(block) === "" && !liveBlock.includes("checkout.stripe.com") && liveBlock.includes("See Premium") && !/[\u2013\u2014]/.test(block + premiumPlainLine("waitlist")));
 
 const letter = confirmLetter({ confirmUrl: "https://catchemtcg.com/premium/confirm?t=abc", leaveUrl: "https://catchemtcg.com/premium/leave?t=abc" });
-t("confirm mail is white with dark hooks and no price", letter.includes("background:#f2f2f7") && letter.includes("prefers-color-scheme: dark") && letter.includes("[data-ogsc]") && letter.includes("#d9b779") && !letter.includes("$14.99") && letter.includes("Unsubscribe") && !letter.includes(addr) && checkoutLeak(letter) === "");
+t("confirm mail is white with dark hooks and no price", letter.includes("background:#F7F5F0") && letter.includes("prefers-color-scheme: dark") && letter.includes("[data-ogsc]") && letter.includes("#FFD23F") && !letter.includes("$14.99") && letter.includes("Unsubscribe") && !letter.includes(addr) && checkoutLeak(letter) === "");
 
 const kv = memoryKv();
 const logs = [];

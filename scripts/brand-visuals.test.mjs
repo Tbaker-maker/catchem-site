@@ -1,6 +1,7 @@
 // Brand on the Sealed Market Pulse heatmap and the share cards.
 import { banGuard } from "../src/advice-rules.mjs";
 import { BRAND, allowedImageUrl } from "../src/brand.mjs";
+import { TOKENS } from "../src/design.mjs";
 import { shareSvg } from "../src/share-card.mjs";
 import {
   ALLOWED_IMAGE_HOSTS,
@@ -62,8 +63,8 @@ export function runBrandVisualTests() {
   const sealedSvg = brandShareSvg(sealed);
   const text = [visible(page), visible(pulseSvg), visible(sealedSvg)].join(" ");
 
-  t("one paper, ink, and gold", BRAND.paper === "#12100e" && BRAND.ink === "#efe9de" && BRAND.gold === "#d9b779" && BRAND.wordmark === "Catch'em");
-  t("system font, not a retro face", BRAND.font.includes("apple-system") && !BRAND.font.includes("Georgia") && page.includes(BRAND.font) && !page.includes("Georgia"));
+  t("one paper, ink, and gold", BRAND.paper === TOKENS.paper && BRAND.ink === TOKENS.ink && BRAND.gold === TOKENS.brand && BRAND.wordmark === "catch'em");
+  t("display face is Space Grotesk", BRAND.font.includes("Space Grotesk") && !BRAND.font.includes("Fraunces") && !BRAND.font.includes("Georgia") && page.includes(BRAND.font) && !page.includes("Fraunces") && !page.includes("Georgia"));
   t("heatmap uses the mark", page.includes(BRAND.wordmark) && page.includes(BRAND.paper) && page.includes(BRAND.gold) && page.includes("border-radius:22px"));
   t("phone cells stay readable", page.includes("font-size:15px") && page.includes("min-height:44px") && page.includes("min-width:44px"));
 
@@ -98,7 +99,7 @@ export function runBrandVisualTests() {
   t("down months get a red wash", heat.includes("bv-cell bv-down") && /bv-down" style="--wash:0\.[4-8]/.test(heat));
   t("no em or en dash, no advice, no sold", !DASH.test(text) && !guard.test(text) && !SOLD.test(text));
   t("sealed share has no NM", sealed.sealed === true && pulse.sealed === true && !NM.test(sealedSvg) && !NM.test(pulseSvg) && !NM.test(visible(heat)));
-  t("share cards use the same mark", pulseSvg.includes(BRAND.gold) && pulseSvg.includes(BRAND.paper) && pulseSvg.includes("Catch'em") && pulseSvg.includes("catchemtcg.com/sealed-pulse") && pulseSvg.includes(pulse.source) && pulseSvg.includes(pulse.date) && pulseSvg.includes('font-size="156"'));
+  t("share cards use the same mark", pulseSvg.includes(BRAND.gold) && pulseSvg.includes(BRAND.paper) && pulseSvg.includes("catch'em") && pulseSvg.includes("catchemtcg.com/sealed-pulse") && pulseSvg.includes(pulse.source) && pulseSvg.includes(pulse.date) && pulseSvg.includes('font-size="156"'));
   t("share cards stay compact with no giant watermark", pulseSvg.includes('viewBox="0 0 1080 1080"') && !pulseSvg.includes('fill-opacity="0.07"') && sealedSvg.includes('viewBox="0 0 1080 1080"'));
   t("sealed share carries a cutout when one passed, never the old jpg", (() => {
     const pageWithCut = brandPageFromDoc({
@@ -113,7 +114,7 @@ export function runBrandVisualTests() {
   t("stage plate keeps white ETBs readable", page.includes("rgba(239,233,222,.06)") && KIND_HEIGHT.etb >= 54);
 
   const og = shareSvg(new URLSearchParams("n=Evolving%20Skies%20Booster%20Box&p=2214.94&s=1"));
-  t("public share card uses the same gold and font", og.includes(BRAND.gold) && og.includes(BRAND.font) && og.includes("Catch'em") && !og.includes("#d4af37") && !og.includes("Georgia") && !NM.test(og));
+  t("public share card uses the same gold and font", og.includes(BRAND.gold) && og.includes(BRAND.font) && og.includes("catch'em") && !og.includes("#d4af37") && !og.includes("Georgia") && !NM.test(og));
   t("before is the old equal square", legacy.includes("height:36px") && legacy.includes("#3ddc84") && legacy.includes("#ff7b72") && !legacy.includes(BRAND.gold) && !legacy.includes("data-h=\"72\""));
 
   t("phone keeps a sticky product column while months scroll", /@media \(max-width:520px\)\{[\s\S]*\.bv-name\{min-height:72px/.test(page) && page.includes("minmax(72px,1fr)") && page.includes("position:sticky;left:0"));

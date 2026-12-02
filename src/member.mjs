@@ -1,3 +1,4 @@
+import { ROOT_CSS } from "./design.mjs";
 // Account pages. Sign-in is optional. FEED_KV holds the rows when it is bound.
 import { FOLLOWS_KEY, removeFollow } from "./reads-pipe.mjs";
 import { pageChrome as chrome } from "./ui.mjs";
@@ -257,45 +258,45 @@ const CSS = `
 .mem h1{margin:0}
 .mem p{margin:0}
 .tap,.mem button,.mem select,.mem input{min-height:44px;border-radius:12px;font:600 16px/1 var(--sans)}
-.mem button,.mem a.tap{display:inline-flex;align-items:center;justify-content:center;padding:0 16px;border:0;background:#d9b779;color:#1a1407;text-decoration:none;width:fit-content}
+.mem button,.mem a.tap{display:inline-flex;align-items:center;justify-content:center;padding:0 16px;border:0;background:var(--brand);color:var(--brand-ink);text-decoration:none;width:fit-content}
 .mem button.quiet,.mem a.quiet{background:transparent;color:inherit;border:1px solid var(--line)}
-.mem input,.mem select{background:#1a1815;color:inherit;border:1px solid var(--line);padding:0 12px;width:100%}
+.mem input,.mem select{background:var(--surface);color:inherit;border:1px solid var(--line);padding:0 12px;width:100%}
 .mem .rowcard{border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px}
-.skel{height:88px;border-radius:16px;background:#1c1a17}
+.skel{height:88px;border-radius:16px;background:var(--paper)}
 .switch{display:flex;align-items:center;gap:12px;min-height:44px}
 .switch input{width:44px;height:44px;flex:0 0 44px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .goal-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .goal-row button{width:100%}
-.goal-row button[aria-pressed="true"]{background:#d9b779;color:#1a1407;border:0}
+.goal-row button[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink);border:0}
 .brief-sec{display:flex;flex-direction:column;gap:8px}
 .brief-sec header{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .brief-sec h3{margin:0;font:600 16px/1.3 var(--sans)}
-.score-pill{font:600 28px/1.1 var(--serif);color:var(--gold)}
-.progress{height:10px;border-radius:999px;background:#2a2621;overflow:hidden;margin:6px 0}
-.progress>span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#c4a35a,#e4d2a0);width:0;transition:width .45s ease}
-.celebrate{padding:12px 14px;border-radius:16px;border:1px solid rgba(212,175,55,.45);background:rgba(212,175,55,.10);color:var(--gold);font:600 16px/1.35 var(--sans)}
+.score-pill{font:600 28px/1.1 var(--serif);color:var(--accent)}
+.progress{height:10px;border-radius:999px;background:var(--paper);overflow:hidden;margin:6px 0}
+.progress>span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--brand),var(--brand));width:0;transition:width .45s ease}
+.celebrate{padding:12px 14px;border-radius:16px;border:1px solid rgba(212,175,55,.45);background:rgba(212,175,55,.10);color:var(--accent);font:600 16px/1.35 var(--sans)}
 .celebrate .share-tools{display:flex;flex-direction:column;gap:10px;margin-top:10px}
 .celebrate .share-actions{display:flex;flex-wrap:wrap;gap:8px}
-.celebrate .share-actions button{min-height:44px;min-width:44px;padding:0 14px;border-radius:999px;border:1px solid rgba(212,175,55,.45);background:rgba(18,16,14,.35);color:var(--ink);font:600 14px/1 var(--sans);cursor:pointer}
-.celebrate .share-preview{width:min(100%,280px);height:auto;border-radius:14px;background:#1a1815;border:1px solid var(--line)}
-.streak{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);font:600 13px/1.2 var(--sans);color:var(--gold)}
+.celebrate .share-actions button{min-height:44px;min-width:44px;padding:0 14px;border-radius:999px;border:1px solid rgba(212,175,55,.45);background:var(--scrim);color:var(--ink);font:600 14px/1 var(--sans);cursor:pointer}
+.celebrate .share-preview{width:min(100%,280px);height:auto;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.streak{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);font:600 13px/1.2 var(--sans);color:var(--accent)}
 .mem details.rowcard{gap:10px}
 .mem details.rowcard>summary{cursor:pointer;font:600 18px/1.3 var(--sans);list-style:none}
 .mem details.rowcard>summary::-webkit-details-marker{display:none}
 .mem .empty-cta{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
 @media(max-width:700px){.grid2,.goal-row{grid-template-columns:1fr}}
-.mem .muted{color:#c4beb3;opacity:1}
+.mem .muted{color:var(--accent);opacity:1}
 .mem button.quiet,.mem a.quiet{min-height:44px;min-width:44px;padding:0 12px}
 .mem #hits{display:flex;flex-direction:column;gap:6px}
 .mem #hits button{width:100%;justify-content:flex-start;text-align:left}
-.mem .onboard{border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;background:#1a1815}
+.mem .onboard{border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--surface)}
 .mem .onboard ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px}
 .mem .onboard li{line-height:1.35}
 .mem .onboard[hidden],.mem .empty-cta[hidden]{display:none}
 .mem .empty-cta{border:1px dashed var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}
-.mem .progress-rail{height:8px;border-radius:999px;background:#2a2622;overflow:hidden}
-.mem .progress-fill{height:100%;width:0;border-radius:999px;background:#d9b779;transition:width .35s ease}
+.mem .progress-rail{height:8px;border-radius:999px;background:var(--paper);overflow:hidden}
+.mem .progress-fill{height:100%;width:0;border-radius:999px;background:var(--brand);transition:width .35s ease}
 .mem .celebrate{display:none}
 .mem .celebrate.is-on{display:block}
 @media (prefers-reduced-motion:reduce){
@@ -307,13 +308,13 @@ const CSS = `
 .mem #guided-hits{display:flex;flex-direction:column;gap:6px}
 .mem #guided-hits button{width:100%;justify-content:flex-start;text-align:left;min-height:44px}
 .mem #guided-hits button .meta{display:block;font:500 13px/1.3 var(--sans);opacity:.75;margin-top:2px}
-.mem .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:40;max-width:min(92vw,420px);padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:#1a1815;box-shadow:0 8px 28px rgba(0,0,0,.35);display:none;gap:10px;align-items:center;flex-wrap:wrap}
+.mem .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:40;max-width:min(92vw,420px);padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--surface);box-shadow:0 8px 28px rgba(0,0,0,.35);display:none;gap:10px;align-items:center;flex-wrap:wrap}
 .mem .toast.is-on{display:flex}
 .mem .toast[hidden]{display:none!important}
 `;
 
 function shell(title, active, body, stamp) {
-  return chrome(active, `<style>${CSS}</style><main id="main" tabindex="-1" class="wrap mem">${body}</main>`, title, stamp, "", true);
+  return chrome(active, `<style>${ROOT_CSS}${CSS}</style><main id="main" tabindex="-1" class="wrap mem">${body}</main>`, title, stamp, "", true);
 }
 
 export function renderCollection(stamp, opts = {}) {

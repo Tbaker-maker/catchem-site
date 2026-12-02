@@ -4,21 +4,42 @@
 import { allowedImageUrl } from "./brand.mjs";
 
 export const TOKENS = Object.freeze({
-  paper: "#12100e",
-  surface: "#1a1815",
-  raised: "#24201c",
-  line: "#2f2b26",
-  ink: "#efe9de",
-  dim: "#b7b1a6",
-  gold: "#d9b779",
-  goldInk: "#1a1407",
-  up: "#7fc79a",
-  down: "#e0675b",
-  shadow: "0 8px 24px rgba(0,0,0,.35)",
-  focus: "0 0 0 2px #d9b779",
+  paper: "#F7F5F0",
+  surface: "#FFFFFF",
+  raised: "#F1EEE7",
+  line: "#E4E0D6",
+  ink: "#14182B",
+  dim: "#545A6E",
+  brand: "#FFD23F",
+  brandInk: "#14182B",
+  gold: "#FFD23F",
+  goldInk: "#14182B",
+  up: "#0B7A43",
+  down: "#C2261D",
+  accent: "#2D5BFF",
+  upBg: "#E2F5EA",
+  downBg: "#FDE7E4",
+  heatU3: "#0B7A43",
+  heatU3Ink: "#FFFFFF",
+  heatU2: "#5DBB85",
+  heatU2Ink: "#08311C",
+  heatU1: "#CDEBD8",
+  heatU1Ink: "#0B4A2A",
+  heatFlat: "#EEEBE4",
+  heatFlatInk: "#545A6E",
+  heatD1: "#F9D3CE",
+  heatD1Ink: "#7A1710",
+  heatD2: "#EC8A80",
+  heatD2Ink: "#4A0D08",
+  heatD3: "#C2261D",
+  heatD3Ink: "#FFFFFF",
+  shadow: "0 18px 40px rgba(20,24,43,.14)",
+  focus: "0 0 0 3px #2D5BFF",
+  veil: "rgba(20,24,43,.06)",
+  scrim: "rgba(247,245,240,.92)",
   radiusSm: "8px",
-  radiusMd: "14px",
-  radiusLg: "22px",
+  radiusMd: "18px",
+  radiusLg: "20px",
   space1: "4px",
   space2: "8px",
   space3: "12px",
@@ -32,42 +53,211 @@ export const TOKENS = Object.freeze({
   size4: "22px",
   size5: "28px",
   size6: "40px",
-  sans: '"IBM Plex Sans", system-ui, sans-serif',
-  display: 'Fraunces, Georgia, serif',
+  sans: "Inter, system-ui, sans-serif",
+  display: '"Space Grotesk", system-ui, sans-serif',
 });
 
 const T = TOKENS;
 
+export const ROOT_CSS = `:root{--paper:${T.paper};--surface:${T.surface};--raised:${T.raised};--line:${T.line};--ink:${T.ink};--dim:${T.dim};--brand:${T.brand};--brand-ink:${T.brandInk};--gold:${T.brand};--gold-ink:${T.brandInk};--up:${T.up};--down:${T.down};--accent:${T.accent};--up-bg:${T.upBg};--down-bg:${T.downBg};--heat-u3:${T.heatU3};--heat-u3-ink:${T.heatU3Ink};--heat-u2:${T.heatU2};--heat-u2-ink:${T.heatU2Ink};--heat-u1:${T.heatU1};--heat-u1-ink:${T.heatU1Ink};--heat-flat:${T.heatFlat};--heat-flat-ink:${T.heatFlatInk};--heat-d1:${T.heatD1};--heat-d1-ink:${T.heatD1Ink};--heat-d2:${T.heatD2};--heat-d2-ink:${T.heatD2Ink};--heat-d3:${T.heatD3};--heat-d3-ink:${T.heatD3Ink};--shadow:${T.shadow};--focus:${T.focus};--veil:${T.veil};--scrim:${T.scrim};--radius-md:${T.radiusMd};--radius-lg:${T.radiusLg};--bg:var(--paper);--panel:var(--surface);--panel-2:var(--raised);--text:var(--ink);--txt:var(--ink);--soft:var(--dim);--faint:var(--dim);--green:var(--up);--red:var(--down);--blue:var(--accent);--serif:var(--display);--display:${T.display};--sans:${T.sans};--r-md:${T.radiusMd};--r-lg:${T.radiusLg};--line-2:var(--line);--card:var(--surface);--muted:var(--dim)}
+.logo{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--ink);text-decoration:none}
+.logo-word{font:700 22px/1 var(--display);letter-spacing:-0.03em;color:var(--ink)}
+.logo-mark{display:inline-flex;width:28px;height:36px;transform:rotate(-8deg)}
+.logo-mark svg{display:block;width:28px;height:36px}
+.logo-card{fill:var(--brand);stroke:var(--ink);stroke-width:3}
+.logo-chev{fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}`.trim();
+
+export function emailColors(html) {
+  const map = {
+    paper: T.paper, surface: T.surface, raised: T.raised, line: T.line, ink: T.ink, dim: T.dim,
+    brand: T.brand, "brand-ink": T.brandInk, gold: T.brand, "gold-ink": T.brandInk,
+    up: T.up, down: T.down, accent: T.accent, "up-bg": T.upBg, "down-bg": T.downBg,
+    bg: T.paper, panel: T.surface, "panel-2": T.raised, text: T.ink, txt: T.ink, soft: T.dim, faint: T.dim,
+    green: T.up, red: T.down, blue: T.accent, card: T.surface, muted: T.dim, "line-2": T.line,
+    sans: T.sans, display: T.display, serif: T.display,
+  };
+  return String(html || "").replace(/var\(--([a-z0-9-]+)\)/g, (full, name) => map[name] || full);
+}
+
+export const FONT_HREF = "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap";
+
+// The old equal-square heatmap. Kept so the before page stays the before page.
+export const LEGACY_HEAT_CSS = `
+.lg-page{margin:0;background:#0c0d10;color:#f4f4f6;font:12px/1.3 "Segoe UI",sans-serif;padding:12px}
+.lg-heat{display:grid;grid-template-columns:120px repeat(var(--m), minmax(54px,1fr));gap:3px;min-width:520px}
+.lg-h{color:#9a9aa3;font-size:11px;min-height:18px}
+.lg-name{display:flex;gap:6px;align-items:center;font-size:11px}
+.lg-name img{height:36px;width:36px;object-fit:cover;border-radius:8px}
+.lg-c{min-height:28px;border-radius:8px;font-size:11px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.04)}
+.lg-up{background:#3ddc84;color:#06210f}
+.lg-down{background:#ff7b72;color:#2a0606}
+`.trim();
+export const HEAD_LINKS = `<link rel="icon" href="/favicon.ico" sizes="32x32"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="theme-color" content="${T.paper}"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preload" as="style" href="${FONT_HREF}" onload="this.onload=null;this.rel='stylesheet'">`;
+const LOGO_MARK = `<span class="logo-mark"><svg viewBox="0 0 32 40" width="28" height="36" aria-hidden="true"><rect class="logo-card" x="2.5" y="2.5" width="27" height="35" rx="5"/><path class="logo-chev" d="M9 23 L16 14 L23 23"/></svg></span>`;
+export function logoHtml(href = "/") {
+  return `<a class="logo" href="${String(href || "/")}">${LOGO_MARK}<span class="logo-word">catch'em</span></a>`;
+}
+export const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="${T.paper}"/><g transform="rotate(-8 16 16)"><rect x="8" y="5" width="16" height="22" rx="3" fill="${T.brand}" stroke="${T.ink}" stroke-width="2"/><path d="M12 18 L16 13 L20 18" fill="none" stroke="${T.ink}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`;
+
+function pngChunk(type, data) {
+  const table = pngChunk.crc || (pngChunk.crc = (() => {
+    const t = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      t[n] = c >>> 0;
+    }
+    return t;
+  })());
+  const len = data.length;
+  const out = Buffer.alloc(12 + len);
+  out.writeUInt32BE(len, 0);
+  out.write(type, 4, 4, "ascii");
+  Buffer.from(data).copy(out, 8);
+  let c = 0xffffffff;
+  for (let i = 4; i < 8 + len; i++) c = table[(c ^ out[i]) & 255] ^ (c >>> 8);
+  out.writeUInt32BE((c ^ 0xffffffff) >>> 0, 8 + len);
+  return out;
+}
+function hexRgb(hex) {
+  const h = hex.replace("#", "");
+  return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+}
+function drawMark(size) {
+  const [pr, pg, pb] = hexRgb(T.paper);
+  const [br, bgc, bb] = hexRgb(T.brand);
+  const [ir, ig, ib] = hexRgb(T.ink);
+  const raw = Buffer.alloc(size * size * 3);
+  const cx = size / 2, cy = size / 2;
+  const ang = 8 * Math.PI / 180;
+  const cos = Math.cos(ang), sin = Math.sin(ang);
+  const cardW = size * 0.46, cardH = size * 0.66, rad = size * 0.08;
+  const border = Math.max(2, Math.round(size * 0.035));
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const dx = x + 0.5 - cx, dy = y + 0.5 - cy;
+      const lx = dx * cos - dy * sin, ly = dx * sin + dy * cos;
+      const ax = Math.abs(lx), ay = Math.abs(ly);
+      const box = (w, h, r) => {
+        if (ax <= w / 2 - r && ay <= h / 2) return true;
+        if (ay <= h / 2 - r && ax <= w / 2) return true;
+        const ox = ax - (w / 2 - r), oy = ay - (h / 2 - r);
+        return ox >= 0 && oy >= 0 && ox * ox + oy * oy <= r * r;
+      };
+      const inside = box(cardW, cardH, rad);
+      const core = inside && box(cardW - border * 2, cardH - border * 2, Math.max(1, rad - border));
+      let r = pr, g = pg, b = pb;
+      if (inside && !core) { r = ir; g = ig; b = ib; }
+      else if (core) { r = br; g = bgc; b = bb; }
+      const y1 = -cardH * 0.02, y2 = cardH * 0.16, x1 = -cardW * 0.22, x2 = cardW * 0.22;
+      const thick = Math.max(1.6, size * 0.035);
+      const span = x2 - x1;
+      const t = (lx - x1) / span;
+      if (inside && t >= 0 && t <= 1) {
+        const peak = t < 0.5 ? y2 + (y1 - y2) * (t / 0.5) : y1 + (y2 - y1) * ((t - 0.5) / 0.5);
+        if (Math.abs(ly - peak) <= thick / 2) { r = ir; g = ig; b = ib; }
+      }
+      const o = (y * size + x) * 3;
+      raw[o] = r; raw[o + 1] = g; raw[o + 2] = b;
+    }
+  }
+  return raw;
+}
+function adler32(buf) {
+  let a = 1, b = 0;
+  const MOD = 65521;
+  for (let i = 0; i < buf.length; i++) {
+    a += buf[i];
+    b += a;
+    if ((i & 4095) === 4095) { a %= MOD; b %= MOD; }
+  }
+  a %= MOD; b %= MOD;
+  return ((b << 16) | a) >>> 0;
+}
+function zlibStore(data) {
+  const chunks = [Buffer.from([0x78, 0x01])];
+  const MAX = 65535;
+  let off = 0;
+  do {
+    const n = Math.min(MAX, data.length - off);
+    const last = off + n >= data.length;
+    const hdr = Buffer.alloc(5);
+    hdr[0] = last ? 1 : 0;
+    hdr.writeUInt16LE(n, 1);
+    hdr.writeUInt16LE((n ^ 0xffff) & 0xffff, 3);
+    chunks.push(hdr);
+    if (n) chunks.push(data.subarray(off, off + n));
+    off += n;
+  } while (off < data.length);
+  const tail = Buffer.alloc(4);
+  tail.writeUInt32BE(adler32(data), 0);
+  chunks.push(tail);
+  return Buffer.concat(chunks);
+}
+function encodePng(size, rgb) {
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(size, 0);
+  ihdr.writeUInt32BE(size, 4);
+  ihdr[8] = 8; ihdr[9] = 2;
+  const rows = Buffer.alloc(size * (1 + size * 3));
+  for (let y = 0; y < size; y++) {
+    const row = y * (1 + size * 3);
+    rows[row] = 0;
+    rgb.copy(rows, row + 1, y * size * 3, (y + 1) * size * 3);
+  }
+  const sig = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  return Buffer.concat([sig, pngChunk("IHDR", ihdr), pngChunk("IDAT", zlibStore(rows)), pngChunk("IEND", Buffer.alloc(0))]);
+}
+let applePng, favIco;
+export function appleTouchPng() {
+  if (!applePng) applePng = encodePng(180, drawMark(180));
+  return applePng;
+}
+export function faviconIco() {
+  if (!favIco) {
+    const png = encodePng(32, drawMark(32));
+    const hdr = Buffer.alloc(22);
+    hdr.writeUInt16LE(0, 0); hdr.writeUInt16LE(1, 2); hdr.writeUInt16LE(1, 4);
+    hdr[6] = 32; hdr[7] = 32;
+    hdr.writeUInt16LE(1, 10); hdr.writeUInt16LE(32, 12);
+    hdr.writeUInt32LE(png.length, 14); hdr.writeUInt32LE(22, 18);
+    favIco = Buffer.concat([hdr, png]);
+  }
+  return favIco;
+}
+
 export const DESIGN_CSS = `
-.ds-page{background:${T.paper};color:${T.ink}}
-.ds-tile{display:grid;grid-template-columns:96px minmax(0,1fr);gap:${T.space3};background:${T.surface};border:1px solid ${T.line};border-radius:${T.radiusMd};padding:${T.space3};color:${T.ink};text-decoration:none}
-.ds-tile img,.ds-fall{width:96px;height:132px;object-fit:contain;border-radius:${T.radiusSm};background:${T.raised}}
-.ds-fall{display:flex;align-items:flex-end;padding:${T.space2};box-sizing:border-box;color:${T.gold};font:600 ${T.size1}/1.2 ${T.sans}}
-.ds-name{margin:0;font:600 ${T.size3}/1.25 ${T.display}}
-.ds-meta{margin:${T.space1} 0 0;color:${T.dim};font:500 ${T.size1}/1.3 ${T.sans}}
-.ds-price{margin:${T.space2} 0 0;font:600 ${T.size2}/1.3 ${T.sans}}
-.ds-chip{display:inline-block;margin-top:${T.space2};border-radius:999px;padding:2px ${T.space2};font:600 ${T.size1}/1.4 ${T.sans}}
-.ds-chip.up{color:${T.up};background:${T.raised}}
-.ds-chip.down{color:${T.down};background:${T.raised}}
+${ROOT_CSS}
+.ds-page{background:var(--paper);color:var(--ink);font-family:var(--sans)}
+.ds-tile{display:grid;grid-template-columns:96px minmax(0,1fr);gap:${T.space3};background:var(--surface);border:1px solid var(--line);border-radius:${T.radiusMd};padding:${T.space3};color:var(--ink);text-decoration:none;box-shadow:var(--shadow)}
+.ds-tile img,.ds-fall{width:96px;height:132px;object-fit:contain;border-radius:${T.radiusSm};background:var(--raised)}
+.ds-fall{display:flex;align-items:flex-end;padding:${T.space2};box-sizing:border-box;color:var(--accent);font:600 ${T.size1}/1.2 var(--sans)}
+.ds-name{margin:0;font:600 ${T.size3}/1.25 var(--display)}
+.ds-meta{margin:${T.space1} 0 0;color:var(--dim);font:500 ${T.size1}/1.3 var(--sans)}
+.ds-price{margin:${T.space2} 0 0;font:600 ${T.size2}/1.3 var(--sans)}
+.ds-chip{display:inline-block;margin-top:${T.space2};border-radius:999px;padding:2px ${T.space2};font:600 ${T.size1}/1.4 var(--sans)}
+.ds-chip.up{color:var(--up);background:var(--up-bg)}
+.ds-chip.down{color:var(--down);background:var(--down-bg)}
 .ds-spark{display:block;width:100%;height:36px;margin-top:${T.space2}}
 .ds-section{margin:0 0 ${T.space4}}
-.ds-section h2{margin:0;font:600 ${T.size4}/1.2 ${T.display};color:${T.ink}}
-.ds-note{margin:${T.space1} 0 0;color:${T.dim};font:500 ${T.size2}/1.4 ${T.sans}}
-.ds-note a{color:${T.gold}}
-.ds-empty{background:${T.surface};border:1px solid ${T.line};border-radius:${T.radiusLg};padding:${T.space5};color:${T.ink}}
-.ds-empty h2{margin:0 0 ${T.space2};font:600 ${T.size4}/1.2 ${T.display}}
+.ds-section h2{margin:0;font:600 ${T.size4}/1.2 var(--display);color:var(--ink)}
+.ds-note{margin:${T.space1} 0 0;color:var(--dim);font:500 ${T.size2}/1.4 var(--sans)}
+.ds-note a{color:var(--accent)}
+.ds-empty{background:var(--surface);border:1px solid var(--line);border-radius:${T.radiusLg};padding:${T.space5};color:var(--ink)}
+.ds-empty h2{margin:0 0 ${T.space2};font:600 ${T.size4}/1.2 var(--display)}
 .ds-filters{display:flex;flex-wrap:wrap;gap:${T.space2};align-items:center}
-.ds-filters a,.ds-filters button,.ds-btn{min-height:44px;min-width:44px;border-radius:999px;padding:0 ${T.space4};font:600 ${T.size2}/44px ${T.sans};text-decoration:none;border:1px solid ${T.line};background:${T.surface};color:${T.ink}}
-.ds-btn-primary,.ds-filters [aria-current="true"]{background:${T.gold};color:${T.goldInk};border-color:${T.gold}}
-.ds-btn:focus-visible,.ds-tile:focus-visible,.ds-filters a:focus-visible{outline:none;box-shadow:${T.focus}}
+.ds-filters a,.ds-filters button,.ds-btn{min-height:44px;min-width:44px;border-radius:999px;padding:0 ${T.space4};font:600 ${T.size2}/44px var(--sans);text-decoration:none;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.ds-btn-primary,.ds-filters [aria-current="true"]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.ds-btn:focus-visible,.ds-tile:focus-visible,.ds-filters a:focus-visible{outline:none;box-shadow:var(--focus)}
 .ds-sheet{margin-top:${T.space2}}
-.ds-sheet summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:${T.gold}}
+.ds-sheet summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--accent)}
 @media (min-width:900px){
   .ds-tile{grid-template-columns:120px minmax(0,1fr)}
   .ds-tile img,.ds-fall{width:120px;height:164px}
   .ds-sheet{display:none}
 }
 `.trim();
+
 
 function esc(value) {
   return String(value ?? "").replace(/[&<>"']/g, (ch) => {

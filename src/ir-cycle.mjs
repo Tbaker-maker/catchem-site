@@ -1,3 +1,4 @@
+import { ROOT_CSS } from "./design.mjs";
 // Rotation chips and the IR cycle panel for IR, SIR and their SWSH
 // equivalents (Trainer Gallery, Galarian Gallery, alternate arts).
 // Facts only, every number with its date. Not advice.
@@ -41,8 +42,8 @@ export function rotationChipData(rot, slug, today, cardMark) {
   return { mark: row.mark, official: false, past: true, text: `Regulation mark ${row.mark}`, sub: "" };
 }
 
-export const CHIP_CSS = `.rchips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.rchip{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));font:600 13px/1.25 var(--sans);color:inherit;text-decoration:none}.rchip .dot{width:8px;height:8px;border-radius:999px;background:var(--gold);flex:none}.rchip.past .dot{background:#8a8f98}.rchip.est{border-style:dashed}.rchip .sub{font-weight:500;opacity:.72}.rchip.kind{border-color:var(--gold);color:var(--gold)}.rchip.lift{border-color:rgba(212,175,55,.45);background:rgba(212,175,55,.08)}
-.ircy{margin:14px 0;padding:16px 18px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.01))}.ircy h2{margin:0 0 10px;font:600 18px/1.3 var(--serif)}.ircy dl{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:6px 14px;margin:0}.ircy dt{opacity:.7;font-size:13px}.ircy dd{margin:0;font-size:14px;overflow-wrap:anywhere}.ircy .fine{margin:10px 0 0;font-size:12px;opacity:.65}`;
+export const CHIP_CSS = `.rchips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.rchip{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:linear-gradient(180deg,var(--veil),var(--veil));font:600 13px/1.25 var(--sans);color:inherit;text-decoration:none}.rchip .dot{width:8px;height:8px;border-radius:999px;background:var(--gold);flex:none}.rchip.past .dot{background:var(--accent)}.rchip.est{border-style:dashed}.rchip .sub{font-weight:500;opacity:.72}.rchip.kind{border-color:var(--accent);color:var(--accent)}.rchip.lift{border-color:rgba(212,175,55,.45);background:rgba(212,175,55,.08)}
+.ircy{margin:14px 0;padding:16px 18px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(180deg,var(--veil),var(--veil))}.ircy h2{margin:0 0 10px;font:600 18px/1.3 var(--serif)}.ircy dl{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:6px 14px;margin:0}.ircy dt{opacity:.7;font-size:13px}.ircy dd{margin:0;font-size:14px;overflow-wrap:anywhere}.ircy .fine{margin:10px 0 0;font-size:12px;opacity:.65}`;
 
 export function chipsHtml(card, rot, today, cardMark) {
   const kind = artKind(card);
@@ -63,7 +64,7 @@ export function setChipHtml(slug, rot, today, irCount, { noRotation = false } = 
   const cls = r ? (r.rotated || r.past ? "rchip past" : r.official ? "rchip" : "rchip est") : "";
   const chip = r ? `<a class="${cls}" href="/rotation"><span class="dot" aria-hidden="true"></span><span>${esc(r.text)}${r.sub ? ` <span class="sub">· ${esc(r.sub)}</span>` : ""}</span></a>` : "";
   const ir = irCount ? `<a class="rchip kind" href="/ir-watchlist?set=${encodeURIComponent(slug)}">${irCount} Illustration Rares to watch</a>` : "";
-  return `<style>${CHIP_CSS}</style><div class="rchips">${chip}${ir}</div>`;
+  return `<style>${ROOT_CSS}${CHIP_CSS}</style><div class="rchips">${chip}${ir}</div>`;
 }
 
 function trendText(t) {
@@ -109,7 +110,7 @@ export function cardArtHtml(card, rot, doc, today, marks) {
   const chips = chipsHtml(card, rot, today, marks?.cards?.[card.id]?.mark);
   if (!chips) return "";
   const row = (doc?.rows || []).find((r) => r.id === card.id);
-  return `<style>${CHIP_CSS}</style>${chips}${cyclePanel(row, doc?.asOf)}`;
+  return `<style>${ROOT_CSS}${CHIP_CSS}</style>${chips}${cyclePanel(row, doc?.asOf)}`;
 }
 
 export const FREE_ROWS = 3;
@@ -133,10 +134,10 @@ export function watchlistBody(doc, opts = {}) {
   }).join("");
   const gate = premium ? "" : `<div class="wl-gate"><p>Showing ${Math.min(FREE_ROWS, all.length)} of <b>${fmt(all.length)} cards</b>${set ? " in this set" : ""}. Premium shows all ${fmt(all.length)}, with every fact dated.</p><a class="wl-btn" href="/premium">See it with Premium</a></div>`;
   const filter = set ? `<p class="muted">One set. <a href="/ir-watchlist">Show every set</a></p>` : "";
-  return `<main id="main" tabindex="-1" class="wrap wl"><style>${CHIP_CSS}
-.wl h1{font:500 clamp(30px,7vw,46px)/1.08 var(--serif);letter-spacing:-.02em;margin:0 0 8px}.wl .lede{max-width:40em;font-size:16px;line-height:1.5;opacity:.85}.wl-list{list-style:none;margin:16px 0;padding:0;display:grid;gap:14px}.wl-row{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;padding:16px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.01))}.wl-pic img,.wl-pic .tile{width:96px;max-width:96px;height:auto;border-radius:10px}.wl-set{margin:0;font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.65}.wl h2{margin:4px 0;font:600 20px/1.25 var(--serif)}.wl h2 a{color:inherit;text-decoration:none}.wl-pos{margin:0 0 8px;color:var(--gold);font-weight:600}.wl-facts{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:14px}.wl-facts span{opacity:.6;margin-right:6px}.wl-curve{margin:8px 0 0;font-size:13px;opacity:.7}.wl-gate{margin:18px 0;padding:20px;border-radius:20px;border:1px solid var(--gold);text-align:center}.wl-btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 26px;border-radius:999px;background:var(--gold);color:#111;font-weight:700;text-decoration:none}.wl-pager{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:8px 0 16px;font-size:14px}.wl .fine{font-size:12px;opacity:.6;max-width:44em}
+  return `<main id="main" tabindex="-1" class="wrap wl"><style>${ROOT_CSS}${CHIP_CSS}
+.wl h1{font:500 clamp(30px,7vw,46px)/1.08 var(--serif);letter-spacing:-.02em;margin:0 0 8px}.wl .lede{max-width:40em;font-size:16px;line-height:1.5;opacity:.85}.wl-list{list-style:none;margin:16px 0;padding:0;display:grid;gap:14px}.wl-row{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;padding:16px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(180deg,var(--veil),var(--veil))}.wl-pic img,.wl-pic .tile{width:96px;max-width:96px;height:auto;border-radius:10px}.wl-set{margin:0;font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.65}.wl h2{margin:4px 0;font:600 20px/1.25 var(--serif)}.wl h2 a{color:inherit;text-decoration:none}.wl-pos{margin:0 0 8px;color:var(--accent);font-weight:600}.wl-facts{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:14px}.wl-facts span{opacity:.6;margin-right:6px}.wl-curve{margin:8px 0 0;font-size:13px;opacity:.7}.wl-gate{margin:18px 0;padding:20px;border-radius:20px;border:1px solid var(--accent);text-align:center}.wl-btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 26px;border-radius:999px;background:var(--gold);color:var(--ink);font-weight:700;text-decoration:none}.wl-pager{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:8px 0 16px;font-size:14px}.wl .fine{font-size:12px;opacity:.6;max-width:44em}
 @media (min-width:768px){.wl-row{grid-template-columns:120px minmax(0,1fr)}.wl-pic img,.wl-pic .tile{width:120px;max-width:120px}}</style>
-${opts.openAccess === false && premium ? `<p class="kicker" style="letter-spacing:.14em;text-transform:uppercase;font:600 12px/1 var(--sans);color:var(--gold)">Premium</p>` : ""}
+${opts.openAccess === false && premium ? `<p class="kicker" style="letter-spacing:.14em;text-transform:uppercase;font:600 12px/1 var(--sans);color:var(--accent)">Premium</p>` : ""}
 <h1>Illustration Rares to watch</h1>
 <p class="lede">Illustration Rares and Special Illustration Rares (Scarlet &amp; Violet and Mega), Trainer Gallery, Galarian Gallery and Alternate Art cards (Sword &amp; Shield), and Tag Team (Alternate Art) cards (Sun &amp; Moon), each named by its own rarity. Each one shows its age, where its price sits against its own low and high on file, and its 30 and 90 day trend.</p>
 ${filter}<ul class="wl-list">${items}</ul>${pager}${gate}

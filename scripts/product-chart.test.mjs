@@ -4,6 +4,7 @@ import vm from "node:vm";
 import { productChart, chartViews, defaultView, listingPoints, chartWindow, yDomain, MIN_SPAN, PRODUCT_CHART_CSS, PRODUCT_CHART_JS, cameraQuery, cameraMetaHtml } from "../src/product-chart.mjs";
 import { renderCard } from "../src/ui.mjs";
 import { hasAdvice } from "../src/advice-rules.mjs";
+import { BRAND } from "../src/brand.mjs";
 let fail = 0;
 const t = (name, ok) => { console.log(`${ok ? "  ok " : "  FAIL"} ${name}`); if (!ok) fail++; };
 const unq = (s) => JSON.parse(s.replace(/&quot;/g, '"'));
@@ -42,7 +43,7 @@ const words = visible(html);
 t("no sales, sold, demand, supply, or MSRP words", !/\b(sales?|sold|demand|supply|msrp)\b/i.test(words));
 t("no em or en dashes", !/[\u2014\u2013]/.test(html));
 t("no advice phrases", !hasAdvice(words));
-t("camera mode button and watermark with source and date", html.includes('class="pc-cam-btn"') && /class="pc-mark"[^>]*><b>Catch'em<span>\.<\/span><\/b> <span class="pc-mark-t">TCGplayer market, /.test(html));
+t("camera mode button and watermark with source and date", html.includes('class="pc-cam-btn"') && new RegExp(`class="pc-mark"[^>]*><b>${BRAND.wordmark}</b> <span class="pc-mark-t">TCGplayer market, `).test(html));
 t("camera mode hides nav, banner, dock, footer, and buy buttons", ["site-bar", "stale-banner", "dock", "site-foot", "shop-block", "shop-btns", "item-jump"].every((c) => PRODUCT_CHART_CSS.includes(`html.pc-cam .${c}`)) && /html\.pc-cam \.pc-mark\{display:block/.test(PRODUCT_CHART_CSS));
 t("tabs fit a 390px screen (2 by 2 grid under 420px)", /@media\(max-width:420px\)\{\.pc \.pc-tabs\{display:grid;grid-template-columns:1fr 1fr\}/.test(PRODUCT_CHART_CSS) && /\.pc-tab\{[^}]*min-height:44px/.test(PRODUCT_CHART_CSS));
 let parsed = true; try { new vm.Script(PRODUCT_CHART_JS); } catch { parsed = false; }

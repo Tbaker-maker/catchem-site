@@ -1,3 +1,4 @@
+import { FAVICON_SVG, ROOT_CSS, appleTouchPng, faviconIco } from "./design.mjs";
 import { edgeFetch } from "./edge-cache.mjs";
 import { setStripAssets, stripSlugFor, stripPageFor } from "./strip-index.mjs";
 import { withShareMeta } from "./seo.mjs";
@@ -31,7 +32,7 @@ import { homeFinderSource } from "./home-finder.mjs";
 const withChartKit = (page) => {
   let html = String(page);
   if (!html.includes("function mount(fig)")) {
-    html = html.replace("</body>", `<style>${HISTORY_CSS}</style><script>${HISTORY_JS}</script></body>`);
+    html = html.replace("</body>", `<style>${ROOT_CSS}${HISTORY_CSS}</style><script>${HISTORY_JS}</script></body>`);
   }
   if (html.includes('class="hero-search"') && !html.includes("catchem-finder")) {
     html = html.replace("</body>", `<script>/* catchem-finder */\n${homeFinderSource()}</script></body>`);
@@ -234,7 +235,7 @@ export async function noindex(res) {
   return new Response(body, { status: r.status, headers });
 }
 
-export const FAVICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#12100e"/><rect x="7" y="8" width="12" height="17" rx="2" fill="none" stroke="#d9b779" stroke-width="1.6" transform="rotate(-12 13 16.5)"/><rect x="10" y="7" width="12" height="17" rx="2" fill="none" stroke="#e0675b" stroke-width="1.6"/><rect x="13" y="8" width="12" height="17" rx="2" fill="none" stroke="#6f9be8" stroke-width="1.6" transform="rotate(12 19 16.5)"/></svg>';
+export { FAVICON_SVG };
 
 export function notFoundPage(feed = false) {
   const res = new Response(ensureAffiliation(renderNotFound("", { feed })), {
@@ -1406,8 +1407,18 @@ const worker = {
       return handleEmailLink(request, env);
     }
     if (url.pathname === "/api/reads/email/webhook") return handleEmailWebhook(request, env);
-    if ((request.method === "GET" || request.method === "HEAD") && (url.pathname === "/favicon.ico" || url.pathname === "/favicon.svg")) {
-      return new Response(request.method === "HEAD" ? null : FAVICON_SVG, { headers: { "content-type": "image/svg+xml", "cache-control": "public, max-age=86400" } });
+    if (request.method === "GET" || request.method === "HEAD") {
+      if (url.pathname === "/favicon.ico") {
+        const body = faviconIco();
+        return new Response(request.method === "HEAD" ? null : body, { headers: { "content-type": "image/x-icon", "cache-control": "public, max-age=86400" } });
+      }
+      if (url.pathname === "/favicon.svg") {
+        return new Response(request.method === "HEAD" ? null : FAVICON_SVG, { headers: { "content-type": "image/svg+xml", "cache-control": "public, max-age=86400" } });
+      }
+      if (url.pathname === "/apple-touch-icon.png") {
+        const body = appleTouchPng();
+        return new Response(request.method === "HEAD" ? null : body, { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" } });
+      }
     }
     if (url.pathname === "/api/client-log" && request.method === "POST") {
       let body = {};

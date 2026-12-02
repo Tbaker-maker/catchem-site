@@ -1,3 +1,4 @@
+import { ROOT_CSS } from "./design.mjs";
 // Custom Reads picker. The address, when opted in, is stored in FEED_KV only.
 // Letters are sent from reads-email.mjs, and only after a confirm click.
 
@@ -560,34 +561,34 @@ export function renderReadsPage(state = {}) {
   const keptPoints = PLAN_POINTS.filter((id) => id !== "breadth" && pointOn.has(id)).map((id) => `<input type="hidden" name="point" value="${esc(id)}">`).join("");
   const group = (title, key, count, inner) => `<details class="rd-group"><summary>${esc(title)} <span class="rd-count" data-count-for="${esc(key)}">${count}</span></summary>${inner}</details>`;
   return `<main id="main" tabindex="-1" class="rd-wrap">
-<style>
-.rd-wrap{max-width:440px;margin:0 auto;padding:16px 14px 96px;background:#f2f2f7;color:#1c1c1e;border-radius:28px}
+<style>${ROOT_CSS}
+.rd-wrap{max-width:440px;margin:0 auto;padding:16px 14px 96px;background:var(--paper);color:var(--ink);border-radius:28px}
 .rd-wrap h1{font-size:28px;line-height:1.15;margin:8px 0}
-.rd-card{background:#fff;border-radius:22px;padding:16px;margin:0 0 12px}
-.rd-card h2{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#8e8e93;margin:0 0 10px}
+.rd-card{background:var(--surface);border-radius:22px;padding:16px;margin:0 0 12px}
+.rd-card h2{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);margin:0 0 10px}
 .rd-chips{display:flex;flex-wrap:wrap;gap:8px}
-.rd-chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:999px;background:#f2f2f7;font-size:15px}
+.rd-chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:999px;background:var(--paper);font-size:15px}
 .rd-chip input{width:18px;height:18px}
-.rd-rec{color:#8e8e93;font-size:12px;margin:0 0 8px}
+.rd-rec{color:var(--dim);font-size:12px;margin:0 0 8px}
 .rd-sample{font-size:17px;line-height:1.35;margin:0;white-space:pre-wrap}
-.rd-wrap button[type="submit"]{display:block;width:100%;min-height:44px;border:0;border-radius:999px;background:#1c1c1e;color:#fff;padding:12px;font-weight:600;font-size:16px}
-.rd-note{color:#636366;font-size:14px}.rd-note a,.rd-sign{color:#7a5a1f}
+.rd-wrap button[type="submit"]{display:block;width:100%;min-height:44px;border:0;border-radius:999px;background:var(--paper);color:var(--ink);padding:12px;font-weight:600;font-size:16px}
+.rd-note{color:var(--dim);font-size:14px}.rd-note a,.rd-sign{color:var(--dim)}
 .rd-mail{display:block;margin-top:8px}
-.rd-more summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:#0a84ff;font-size:15px;font-weight:600;list-style:none}.rd-more summary::-webkit-details-marker{display:none}.rd-more[open] summary{margin-bottom:8px}
-.rd-preset{min-height:44px;padding:0 16px;border:0;border-radius:999px;background:#f2f2f7;color:#1c1c1e;font-size:15px;font-weight:600}
-.rd-preset[aria-pressed="true"]{background:#1c1c1e;color:#fff}
-.rd-days{margin:12px 0;border-radius:16px;background:#f8f8fa;padding:4px 12px}
+.rd-more summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--accent);font-size:15px;font-weight:600;list-style:none}.rd-more summary::-webkit-details-marker{display:none}.rd-more[open] summary{margin-bottom:8px}
+.rd-preset{min-height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--paper);color:var(--ink);font-size:15px;font-weight:600}
+.rd-preset[aria-pressed="true"]{background:var(--paper);color:var(--ink)}
+.rd-days{margin:12px 0;border-radius:16px;background:var(--raised);padding:4px 12px}
 .rd-days summary{min-height:44px;line-height:44px;font-weight:600;cursor:pointer}
 .rd-day{border:0;margin:0 0 10px;padding:0}
-.rd-day legend{font-size:13px;color:#636366;margin:0 0 6px;padding:0}
-.rd-mail input{display:block;width:100%;box-sizing:border-box;min-height:44px;margin-top:6px;border:0;border-radius:16px;background:#f2f2f7;padding:0 14px;font-size:16px}
+.rd-day legend{font-size:13px;color:var(--dim);margin:0 0 6px;padding:0}
+.rd-mail input{display:block;width:100%;box-sizing:border-box;min-height:44px;margin-top:6px;border:0;border-radius:16px;background:var(--paper);padding:0 14px;font-size:16px}
 .rd-wrap{display:flex;flex-direction:column}
 #rd-form{order:1}
 #rd-preview{order:2}
-.rd-group{margin:0 0 10px;border-radius:16px;background:#f8f8fa;padding:4px 12px}
+.rd-group{margin:0 0 10px;border-radius:16px;background:var(--raised);padding:4px 12px}
 .rd-group>summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:600;cursor:pointer}
 .rd-group:not([open]) > :not(summary){display:none}
-.rd-count{min-width:28px;text-align:center;border-radius:999px;background:#e5e5ea;color:#1c1c1e;font:600 13px/28px var(--sans,system-ui);padding:0 8px}
+.rd-count{min-width:28px;text-align:center;border-radius:999px;background:var(--line);color:var(--ink);font:600 13px/28px var(--sans,system-ui);padding:0 8px}
 @media (min-width:1280px){
   .rd-wrap{max-width:1100px;display:grid;grid-template-columns:minmax(0,1fr) 380px;align-items:start}
   .rd-wrap>h1,.rd-wrap>.rd-note,#rd-era-board{grid-column:1 / -1}
@@ -603,7 +604,7 @@ ${eraHtml}
 <p class="rd-sample" id="rd-sample">${esc(sample)}</p>
 <p class="rd-note" id="rd-sample-note">${sampleNote}</p>
 ${breadthHtml ? `<div id="rd-breadth"${(shown.points || []).includes("breadth") ? "" : " hidden"}>${breadthHtml}</div>` : ""}
-<style>${SIGNAL_CSS}</style>
+<style>${ROOT_CSS}${SIGNAL_CSS}</style>
 <div id="rd-chip">${matched ? signalRowHtml(matched, { href: "", light: true, asOf }) : ""}</div>
 <script>${TILE_JS}</script>
 <script type="application/json" id="rd-lines">${lineJson}</script>
