@@ -34,14 +34,21 @@ function tooSoon(stored, now) {
   return now - at < 10000;
 }
 
+function closed(request) {
+  if (request.method === "POST") return json({ ok: false, deviceOnly: true }, 503);
+  return json({ ok: true, deviceOnly: true, ready: false });
+}
+
 export async function handlePicks(request, env, now = Date.now()) {
   const ready = discordReady(env);
-  let user = null;
-  try { user = await readUser(request, env); } catch { user = null; }
   const store = env?.FEED_KV;
+  if (!ready || !store) return closed(request);
+  try { await store.get("picks:ok", "json"); } catch { return closed(request); }
+
+  let user = null;
+  try { user = await readUser(request, env); } catch { return closed(request); }
 
   if (request.method === "GET") {
-    if (!ready || !store) return json({ ok: true, deviceOnly: true, ready: false });
     if (!user?.sub) return json({ ok: true, signedIn: false, ready, deviceOnly: true, picks: defaultPicks() });
     try {
       const key = `picks:${user.sub}`;
@@ -60,14 +67,13 @@ export async function handlePicks(request, env, now = Date.now()) {
   }
 
   if (request.method !== "POST") return json({ ok: false, error: "Use GET or POST." }, 405);
-  if (!ready || !store) return json({ ok: false, deviceOnly: true }, 503);
   if (badOrigin(request)) return json({ ok: false, error: "That origin is not this site." }, 403);
   const type = String(request.headers.get("content-type") || "");
   if (!type.includes("application/json")) return json({ ok: false, error: "Use JSON." }, 403);
   if (!user?.sub) return json({ ok: false, error: "Sign in with Discord to save Feed picks." }, 401);
 
   let text = "";
-  try { text = await request.text(); } catch { return json({ ok: true, deviceOnly: true, ready: false }); }
+  try { text = await request.text(); } catch { return closed(request); }
   if (byteLength(text) > MAX_BYTES) return json({ ok: false, error: "That save is too big." }, 400);
 
   let body = {};
@@ -75,7 +81,7 @@ export async function handlePicks(request, env, now = Date.now()) {
 
   const key = `picks:${user.sub}`;
   let stored = null;
-  try { stored = await store.get(key, "json"); } catch { return json({ ok: false, deviceOnly: true }, 503); }
+  try { stored = await store.get(key, "json"); } catch { return closed(request); }
   if (tooSoon(stored, now)) return json({ ok: false, error: QUIET }, 429);
 
   const action = String(body?.action || "");
@@ -89,7 +95,7 @@ export async function handlePicks(request, env, now = Date.now()) {
   try {
     await store.put(key, saved);
   } catch {
-    return json({ ok: false, deviceOnly: true }, 503);
+    return closed(request);
   }
   return json({ ok: true, signedIn: true, ready: true, deviceOnly: false, picks });
 }
