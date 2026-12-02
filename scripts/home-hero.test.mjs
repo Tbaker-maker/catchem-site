@@ -13,5 +13,9 @@ t("phone hero hides the side mark", h.includes("@media(max-width:700px)") && h.i
 t("mark column can shrink in the hero grid", /\.mark\{[^}]*min-width:0/.test(index));
 t("wide hero shrinks the brand so it cannot cover the H1", /@media \(min-width:760px\)\{[\s\S]*?\.brand\{font-size:clamp\(40px,7\.2vw,72px\)\}/.test(index));
 t("brand keeps max-width 100%", /\.brand\{[^}]*max-width:100%/.test(index));
+t("home h1 names every day, all year", index.includes('<h1>Every Pokémon card and box. Every price, <br><span class="hl">every day, all year.</span></h1>') && index.includes("h1 .hl{color:var(--accent)}") && !index.includes("Know what every card and pack is doing."));
+t("search sits above the since block", index.indexOf('class="hero-search"') > index.indexOf("<h1>") && index.indexOf('class="hero-search"') < index.indexOf('id="since-visit"'));
+const phone = index.slice(index.indexOf("@media (max-width:759px)"));
+t("phone home hides the giant mark and tightens the hero", phone.includes(".hero{padding:16px 0 24px}") && phone.includes(".hero .mark{display:none}"));
 if (fail) process.exit(1);
 console.log("home-hero: all ok");
