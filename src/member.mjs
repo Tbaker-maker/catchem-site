@@ -1,5 +1,5 @@
 import { ROOT_CSS } from "./design.mjs";
-// Account pages. Sign-in is optional. FEED_KV holds the rows when it is bound.
+// Account pages. Discord sign-in is live. FEED_KV holds the rows when it is bound.
 import { FOLLOWS_KEY, removeFollow } from "./reads-pipe.mjs";
 import { pageChrome as chrome } from "./ui.mjs";
 import { readUser, avatarUrl } from "./quota.mjs";
@@ -258,7 +258,8 @@ const CSS = `
 .mem h1{margin:0}
 .mem p{margin:0}
 .tap,.mem button,.mem select,.mem input{min-height:44px;border-radius:12px;font:600 16px/1 var(--sans)}
-.mem button,.mem a.tap{display:inline-flex;align-items:center;justify-content:center;padding:0 16px;border:0;background:var(--brand);color:var(--brand-ink);text-decoration:none;width:fit-content}
+.mem button,.mem a.tap{display:inline-flex;align-items:center;justify-content:center;padding:0 16px;border:0;background:var(--brand);color:var(--brand-ink);text-decoration:none;width:fit-content;max-width:100%}
+.mem a.sign-line{white-space:normal;text-align:center;line-height:1.35;height:auto;padding:12px 16px}
 .mem button.quiet,.mem a.quiet{background:transparent;color:inherit;border:1px solid var(--line)}
 .mem input,.mem select{background:var(--surface);color:inherit;border:1px solid var(--line);padding:0 12px;width:100%}
 .mem .rowcard{border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px}
@@ -322,7 +323,7 @@ export function renderCollection(stamp, opts = {}) {
     ? `<p><a class="tap" href="/collection-check">Collection check</a></p>`
     : "";
   const body = `<h1>My collection</h1>
-<p>Sign-in is optional. Saves on this device stay here until you sign in, then they join the account.</p>
+<p id="sign-picks"><a class="tap sign-line" href="/auth/discord?next=/collection">Sign in with Discord to save your picks. Free.</a></p>
 <p class="muted">Pick one goal. Your score and Morning Brief follow it. Singles keep a condition. Sealed items do not. Totals use TCGplayer market price and the date on each line.</p>
 ${check}
 <section id="onboard" class="onboard" aria-labelledby="onboard-h" data-onboard="1" hidden>
@@ -1362,6 +1363,8 @@ var skipBtn=document.getElementById("onboard-skip");
 if(skipBtn) skipBtn.onclick=function(){ setOnboardDone(); syncOnboard(state.rows||[]); var note=document.getElementById("onboard-note"); if(note) note.textContent="Guide hidden. Add a card any time."; };
 syncOnboard([]);
 signedIn().then(function(view){
+  var prompt=document.getElementById("sign-picks");
+  if(prompt) prompt.hidden=!!(view && view.signedIn);
   if(view && view.signedIn){
     var local=localRows();
     var start=local.length?fetch("/api/me",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:"merge",rows:local})}):fetch("/api/me");
