@@ -119,3 +119,4 @@ jobs:
       - run: node scripts/design.test.mjs
       - run: node scripts/site-nav.test.mjs
       - run: node scripts/reads-era.test.mjs
+      - run: node scripts/picks.test.mjs
