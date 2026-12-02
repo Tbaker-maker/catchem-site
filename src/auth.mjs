@@ -13,6 +13,39 @@ function officeHome(env) {
   return postOfficeOn(env) ? "/post-office" : "/";
 }
 
+const RETURN_VIEWS = ["facts", "movers", "reads", "patterns", "releases", "news"];
+
+// Sign-in may return only to the Feed views, or to an office or collection path already used.
+export function safeReturn(next, fallback) {
+  const raw = String(next || "");
+  if (!raw || /[\u0000-\u001f\u007f\\]/.test(raw)) return fallback;
+  if (!raw.startsWith("/") || raw.startsWith("//")) return fallback;
+  let url;
+  try { url = new URL(raw, "https://catchemtcg.com"); } catch { return fallback; }
+  if (url.origin !== "https://catchemtcg.com") return fallback;
+  const path = url.pathname;
+  if (path.includes("//") || path.includes("..")) return fallback;
+  const keys = [...url.searchParams.keys()];
+  if (path === "/feed") {
+    if (keys.length === 0) return "/feed";
+    const merge = url.searchParams.get("merge");
+    const view = url.searchParams.get("v");
+    if (keys.length === 1 && keys[0] === "merge" && merge === "1") return "/feed?merge=1";
+    if (keys.length === 2 && keys.includes("v") && keys.includes("merge") && merge === "1" && RETURN_VIEWS.includes(view)) {
+      return "/feed?v=" + view + "&merge=1";
+    }
+    return fallback;
+  }
+  if (keys.length === 0 && (path === "/" || path === "/collection" || path === "/post-office" || path === "/build" || path.startsWith("/post-office/"))) {
+    return path;
+  }
+  if (path === "/collection" && keys.length === 1 && keys[0] === "set") {
+    const set = url.searchParams.get("set") || "";
+    if (/^[a-z0-9-]+$/.test(set)) return "/collection?set=" + set;
+  }
+  return fallback;
+}
+
 // Comma-separated Discord user ids (POST_OFFICE_ALLOWLIST), set as a Worker secret.
 // The ids never live in this public repo. Missing or empty lets nobody in.
 export function officeAllowIds(env) {
@@ -113,13 +146,13 @@ export function handleSignIn(request, env) {
 export function beginDiscord(request, env) {
   if (!discordReady(env)) return html(signInDocument(env));
   const url = new URL(request.url);
-  const next = url.searchParams.get("next") || officeHome(env);
+  const next = safeReturn(url.searchParams.get("next") || "", officeHome(env));
   const state = crypto.randomUUID();
   const redirect = "https://discord.com/oauth2/authorize?" + new URLSearchParams({
     response_type: "code",
     client_id: env.DISCORD_CLIENT_ID,
     redirect_uri: originOf(request) + "/auth/discord/callback",
-    scope: "identify email",
+    scope: "identify",
     state,
     prompt: "consent",
   });
@@ -142,7 +175,7 @@ export async function finishDiscord(request, env, fetchImpl = fetch) {
   const saved = cookieValue(request.headers.get("cookie"), "ce_oauth");
   const cut = saved.indexOf("|");
   const savedState = cut >= 0 ? saved.slice(0, cut) : "";
-  const next = cut >= 0 ? saved.slice(cut + 1) : officeHome(env);
+  const next = safeReturn(cut >= 0 ? saved.slice(cut + 1) : "", officeHome(env));
   if (!code || !state || state !== savedState) {
     return html(`<p>Discord did not finish. <a href="/auth/discord?next=${officeHome(env)}">Sign in with Discord</a> to try again.</p>`);
   }
@@ -165,7 +198,7 @@ export async function finishDiscord(request, env, fetchImpl = fetch) {
   if (!meRes.ok) return html(`<p>Discord did not finish. <a href="/signin">Back</a></p>`);
   const me = await meRes.json();
   if (!me || !me.id) return html(`<p>Discord did not finish. <a href="/signin">Back</a></p>`);
-  const dest = next.startsWith("/") && !next.startsWith("//") ? next : officeHome(env);
+  const dest = next;
   const office = postOfficeOn(env) && (dest === "/post-office" || dest.startsWith("/post-office/"));
   let premium = false;
   if (env.ACCESS_API_URL && env.ACCESS_API_SECRET) {
@@ -199,7 +232,7 @@ export function logout(request, env) {
   let dest = officeHome(env);
   try {
     const next = new URL(request?.url || "https://catchemtcg.com/auth/logout").searchParams.get("next") || "";
-    if (next.startsWith("/") && !next.startsWith("//")) dest = next;
+    dest = safeReturn(next, officeHome(env));
   } catch { /* keep the return */ }
   const headers = new Headers({ location: dest, "cache-control": "no-store" });
   headers.append("set-cookie", "ce_session=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0");
