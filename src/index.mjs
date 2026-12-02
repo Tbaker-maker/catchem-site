@@ -16,6 +16,7 @@ import { beginDiscord, finishDiscord, handleSession, handleSignIn, inviteOnlyDoc
 import { readUser } from "./quota.mjs";
 import { handleAlert, handleFollow, handleVote } from "./feed-api.mjs";
 import { handleMe, handleSmartCollection, handleCollectionImport, renderAccount, renderAlerts, renderCollection } from "./member.mjs";
+import { handlePicks } from "./picks-api.mjs";
 import { handleVariantTracker, renderVariants } from "./variant-tracker.mjs";
 import { handleBriefEmailStatus, handleBriefEmailStop } from "./morning-brief-email.mjs";
 import { handleReads, handleReadsClick, loadStoredPlan, renderReadsPage, readsPickerEnabled } from "./reads.mjs";
@@ -1625,6 +1626,7 @@ const worker = {
       if (url.pathname === "/api/vote") return handleVote(request, env);
       if (url.pathname === "/api/alerts") return handleAlert(request, env);
       if (url.pathname === "/api/me" || url.pathname === "/api/me/export") return handleMe(request, env);
+      if (url.pathname === "/api/picks") return handlePicks(request, env);
       if (url.pathname === "/api/collection/smart") return handleSmartCollection(request);
       if (url.pathname === "/api/collection/import") return handleCollectionImport(request);
       if (url.pathname === "/api/collection/variants") return handleVariantTracker(request);
