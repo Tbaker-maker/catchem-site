@@ -70,7 +70,8 @@ a{color:var(--accent)}
 .brand{font:600 clamp(56px,15vw,104px)/.9 var(--serif);letter-spacing:-.035em;margin:0;max-width:100%;font-variation-settings:'opsz' 144}
 .brand{color:var(--ink)}
 .kicker{font:600 12.5px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin:0 0 16px}
-h1{font:500 clamp(31px,5.2vw,46px)/1.1 Georgia,'Times New Roman',serif;letter-spacing:-.02em;margin:0 0 18px;max-width:22ch}
+h1{font:500 clamp(31px,5.2vw,46px)/1.1 var(--display);letter-spacing:-.02em;margin:0 0 18px;max-width:18em}
+h1 .hl{color:var(--accent)}
 .lede{color:var(--soft);font-size:19px;margin:0 0 30px;max-width:38ch}
 .lede strong{color:var(--text);font-weight:500}
 .actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
@@ -88,6 +89,8 @@ h1{font:500 clamp(31px,5.2vw,46px)/1.1 Georgia,'Times New Roman',serif;letter-sp
 
 @media (max-width:759px){
   .actions .btn{flex:1 1 100%}
+  .hero{padding:16px 0 24px}
+  .hero .mark{display:none}
 }
 @media (min-width:760px){
   .hero{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:48px;padding:96px 0 72px;align-items:start}
@@ -234,18 +237,18 @@ footer a{color:var(--accent);min-height:44px;display:inline-flex;align-items:cen
   </div>
   <div>
     <p class="kicker">Built with the community</p>
-    <h1>Know what every card and pack is doing.</h1>
-    <section id="since-visit" class="since" aria-live="polite" aria-busy="true">
-      <p class="since-kicker" id="since-kicker">Since your last visit</p>
-      <div class="since-skel" aria-hidden="true"><span></span><span></span><span></span></div>
-      <div id="since-list"></div>
-    </section>
-    <p class="lede">From Base Set to the latest drops.</p>
+    <h1>Every Pokémon card and box. Every price, <br><span class="hl">every day, all year.</span></h1>
     <form class="hero-search" action="/search" method="get" role="search">
       <input id="home-q" name="q" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="home-finder" aria-label="Search every card and product" placeholder="Search a card, set or product" autocomplete="off">
       <button type="submit">Search</button>
       <div id="home-finder" class="finder" role="listbox" hidden></div>
     </form>
+    <p class="lede">From Base Set to the latest drops.</p>
+    <section id="since-visit" class="since" aria-live="polite" aria-busy="true">
+      <p class="since-kicker" id="since-kicker">Since your last visit</p>
+      <div class="since-skel" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div id="since-list"></div>
+    </section>
     <div class="actions">
       <a class="btn btn-primary" href="/sets">Browse sets</a>
     </div>
