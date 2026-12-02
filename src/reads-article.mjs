@@ -1,4 +1,4 @@
-import { ROOT_CSS, TOKENS, emailColors } from "./design.mjs";
+import { TOKENS, emailColors } from "./design.mjs";
 // Custom Reads email article. Built at send time from public dated files:
 // movers.json (daily TCGplayer market with history), listings-counted.json
 // (eBay listings counted, two days), reads.json (patterns, rotation, news),
@@ -514,7 +514,7 @@ export function darkCss() {
 
 function shell(title, preheader, body, footer) {
   return emailColors(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${esc(title)}</title>
-<style>${ROOT_CSS}:root{color-scheme:light dark;supported-color-schemes:light dark}
+<style>:root{color-scheme:light dark;supported-color-schemes:light dark}
 ${darkCss()}</style></head>
 <body class="ce-page" style="margin:0;padding:0;background:${C.page}"><div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(preheader)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="ce-page" bgcolor="${C.page}" style="background:${C.page}"><tr><td align="center" style="padding:16px 14px 28px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:390px">${body}
@@ -678,7 +678,7 @@ export function renderArticle(doc, { unsubscribe = "", manage = SITE + "/reads",
   const ctaLabel = L === "glance" ? "Read the full version" : more ? "Open this read on the site" : "See every card in your read";
   body.push(`<tr><td style="padding:4px 0 8px"><a href="${esc(cta)}" class="ce-btn-dark" style="display:block;text-align:center;background:${C.ink};color:${TOKENS.surface};border-radius:999px;padding:12px;min-height:20px;font:600 15px/20px ${FONT};text-decoration:none">${esc(ctaLabel)}</a></td></tr>`);
   if (suggest?.href && suggest?.text) {
-    body.push(`<tr><td style="padding:4px 10px 4px;text-align:center"><p class="ce-soft" style="margin:0;font:400 12px/1.5 ${FONT};color:${C.soft}">${esc(suggest.text)}</p><a href="${esc(suggest.href)}" class="ce-btn-light" style="display:inline-block;margin-top:6px;min-height:44px;line-height:44px;padding:0 18px;border-radius:999px;background:${C.card};border:1px solid var(--line);color:${C.ink};font:600 14px/44px ${FONT};text-decoration:none">${esc(suggest.label)}</a></td></tr>`);
+    body.push(`<tr><td style="padding:4px 10px 4px;text-align:center"><p class="ce-soft" style="margin:0;font:400 12px/1.5 ${FONT};color:${C.soft}">${esc(suggest.text)}</p><a href="${esc(suggest.href)}" class="ce-btn-light" style="display:inline-block;margin-top:6px;min-height:44px;line-height:44px;padding:0 18px;border-radius:999px;background:${C.card};border:1px solid ${C.line};color:${C.ink};font:600 14px/44px ${FONT};text-decoration:none">${esc(suggest.label)}</a></td></tr>`);
   }
   const footer = [
     "Prices are TCGplayer market on the dates shown. Listings counted are eBay listings on the dates shown. A listing is not a sale.",

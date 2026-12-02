@@ -1,4 +1,4 @@
-import { ROOT_CSS, TOKENS, emailColors } from "./design.mjs";
+import { TOKENS, emailColors } from "./design.mjs";
 // Custom Reads email. Addresses live only in FEED_KV. Nothing here is written
 // to the public repo. Sending stays off until the worker secret READS_EMAIL_KEY
 // is set (a Resend API key). The key is never logged.
@@ -183,7 +183,7 @@ export function attachFeed(rows, feedReads) {
 }
 
 function chipHtml(chip) {
-  return `<span class="ce-tile ce-ink" style="display:inline-block;min-height:32px;line-height:32px;padding:0 12px;margin:0 6px 6px 0;border-radius:999px;background:var(--paper);color:var(--ink);font:600 13px/32px Arial,Helvetica,sans-serif;">${esc(chip.text)}</span>`;
+  return `<span class="ce-tile ce-ink" style="display:inline-block;min-height:32px;line-height:32px;padding:0 12px;margin:0 6px 6px 0;border-radius:999px;background:${TOKENS.paper};color:${TOKENS.ink};font:600 13px/32px Arial,Helvetica,sans-serif;">${esc(chip.text)}</span>`;
 }
 
 function button(href, label, light = false) {
@@ -200,7 +200,7 @@ export function emailMailingAddress(env = {}) {
 function caslEmailFooterHtml(mailingAddress = "") {
   const addr = String(mailingAddress || "").trim();
   return addr
-    ? `<p class="ce-soft" style="margin:16px 0 0;color:var(--dim);font:13px/1.45 Arial,Helvetica,sans-serif;">${esc(addr)}</p>`
+    ? `<p class="ce-soft" style="margin:16px 0 0;color:${TOKENS.dim};font:13px/1.45 Arial,Helvetica,sans-serif;">${esc(addr)}</p>`
     : "<!-- mailingAddress empty; a postal address is required before any real subscriber send -->";
 }
 
@@ -215,33 +215,33 @@ export function readsEmailHtml({ lead, day, reads, stopUrl, empty = false, maili
   const when = readsDateLabel(day);
   const cards = (reads || []).map((read) => {
     const title = read.href
-      ? `<a href="${esc(read.href)}" class="ce-ink" style="color:var(--ink);text-decoration:none;">${esc(read.headline)}</a>`
+      ? `<a href="${esc(read.href)}" class="ce-ink" style="color:${TOKENS.ink};text-decoration:none;">${esc(read.headline)}</a>`
       : esc(read.headline);
     const open = read.href ? `<p style="margin:8px 0 0;">${button(read.href, "Open this read", true)}</p>` : "";
     const shops = [
       read.tcgUrl ? button(read.tcgUrl, "Buy on TCGplayer") : "",
       read.ebayUrl ? button(read.ebayUrl, "Buy on eBay") : "",
     ].join("");
-    const note = shops ? `<p class="ce-soft" style="margin:4px 0 0;color:var(--dim);font:13px/1.4 Arial,Helvetica,sans-serif;">${esc(SHOP_NOTE)}</p>` : "";
-    const blurb = read.blurb ? `<p class="ce-dim" style="margin:8px 0 0;color:var(--dim);font:15px/1.45 Arial,Helvetica,sans-serif;">${esc(read.blurb)}</p>` : "";
+    const note = shops ? `<p class="ce-soft" style="margin:4px 0 0;color:${TOKENS.dim};font:13px/1.4 Arial,Helvetica,sans-serif;">${esc(SHOP_NOTE)}</p>` : "";
+    const blurb = read.blurb ? `<p class="ce-dim" style="margin:8px 0 0;color:${TOKENS.dim};font:15px/1.45 Arial,Helvetica,sans-serif;">${esc(read.blurb)}</p>` : "";
     const chips = read.chips?.length ? `<p style="margin:10px 0 0;">${read.chips.map(chipHtml).join("")}</p>` : "";
     const flag = premiumPill(read.premium);
-    return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="ce-card" style="margin:0 0 12px;background:var(--surface);border-radius:22px;"><tr><td style="padding:18px 16px;"><h2 class="ce-ink" style="margin:0;font:700 20px/1.3 Arial,Helvetica,sans-serif;color:var(--ink);">${title}</h2>${flag ? `<p style="margin:8px 0 0;">${flag}</p>` : ""}${chips}${blurb}${open}${shops ? `<p style="margin:12px 0 0;">${shops}</p>` : ""}${note}</td></tr></table>`;
+    return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="ce-card" style="margin:0 0 12px;background:${TOKENS.surface};border-radius:22px;"><tr><td style="padding:18px 16px;"><h2 class="ce-ink" style="margin:0;font:700 20px/1.3 Arial,Helvetica,sans-serif;color:${TOKENS.ink};">${title}</h2>${flag ? `<p style="margin:8px 0 0;">${flag}</p>` : ""}${chips}${blurb}${open}${shops ? `<p style="margin:12px 0 0;">${shops}</p>` : ""}${note}</td></tr></table>`;
   }).join("");
   const emptyLine = !cards && empty
-    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="ce-card" style="margin:0 0 12px;background:var(--surface);border-radius:22px;"><tr><td style="padding:18px 16px;"><p class="ce-ink" style="margin:0;font:600 16px/1.45 Arial,Helvetica,sans-serif;color:var(--ink);">${emptyFilterLine(fallbackEmptyIsPremium({ empty, premiumRatio, emptyPremium, stopUrl }))}</p></td></tr></table>`
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="ce-card" style="margin:0 0 12px;background:${TOKENS.surface};border-radius:22px;"><tr><td style="padding:18px 16px;"><p class="ce-ink" style="margin:0;font:600 16px/1.45 Arial,Helvetica,sans-serif;color:${TOKENS.ink};">${emptyFilterLine(fallbackEmptyIsPremium({ empty, premiumRatio, emptyPremium, stopUrl }))}</p></td></tr></table>`
     : "";
   const stop = stopUrl
-    ? `<p class="ce-soft" style="margin:16px 0 0;color:var(--dim);font:13px/1.45 Arial,Helvetica,sans-serif;">You follow this read. <a href="${esc(stopUrl)}" style="color:var(--dim);">Unsubscribe</a></p>`
+    ? `<p class="ce-soft" style="margin:16px 0 0;color:${TOKENS.dim};font:13px/1.45 Arial,Helvetica,sans-serif;">You follow this read. <a href="${esc(stopUrl)}" style="color:${TOKENS.dim};">Unsubscribe</a></p>`
     : "";
   return emailColors(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${esc(readsSubject(day))}</title>
-<style>${ROOT_CSS}:root{color-scheme:light dark;supported-color-schemes:light dark}
+<style>:root{color-scheme:light dark;supported-color-schemes:light dark}
 ${darkCss()}
 </style></head>
-<body class="ce-page" style="margin:0;padding:0;background:var(--paper);">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="ce-page" style="background:var(--paper);"><tr><td align="center" style="padding:16px 12px;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:390px;"><tr><td class="ce-ink ce-brand" style="padding:8px 6px 14px;font:700 15px/1.2 Arial,Helvetica,sans-serif;color:var(--ink);">Catch'em${when ? `<span class="ce-soft" style="float:right;color:var(--dim);font-weight:500;">${esc(when)}</span>` : ""}</td></tr>
-<tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="ce-card" style="background:var(--surface);border-radius:22px;margin:0 0 12px;"><tr><td style="padding:18px 16px;"><p class="ce-ink" style="margin:0;font:700 22px/1.3 Arial,Helvetica,sans-serif;color:var(--ink);">${esc(lead || readsSubject(day))}</p></td></tr></table>
+<body class="ce-page" style="margin:0;padding:0;background:${TOKENS.paper};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="ce-page" style="background:${TOKENS.paper};"><tr><td align="center" style="padding:16px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:390px;"><tr><td class="ce-ink ce-brand" style="padding:8px 6px 14px;font:700 15px/1.2 Arial,Helvetica,sans-serif;color:${TOKENS.ink};">Catch'em${when ? `<span class="ce-soft" style="float:right;color:${TOKENS.dim};font-weight:500;">${esc(when)}</span>` : ""}</td></tr>
+<tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="ce-card" style="background:${TOKENS.surface};border-radius:22px;margin:0 0 12px;"><tr><td style="padding:18px 16px;"><p class="ce-ink" style="margin:0;font:700 22px/1.3 Arial,Helvetica,sans-serif;color:${TOKENS.ink};">${esc(lead || readsSubject(day))}</p></td></tr></table>
 ${cards || emptyLine}
 ${stop}
 ${caslEmailFooterHtml(mailingAddress)}
@@ -412,7 +412,7 @@ export async function clearEmailChoice(store, sub) {
 }
 
 function notePage(title, text) {
-  return emailColors(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)}</title></head><body style="margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 Arial,Helvetica,sans-serif"><main style="max-width:440px;margin:0 auto;padding:28px 16px"><section style="background:var(--surface);border-radius:22px;padding:22px"><h1 style="margin:0 0 8px;font-size:28px;">${esc(title)}</h1><p style="margin:0 0 16px;">${esc(text)}</p><a href="/reads" style="display:inline-block;min-height:44px;line-height:44px;padding:0 18px;border-radius:999px;background:var(--paper);color:var(--ink);text-decoration:none;font-weight:600;">Back to your reads</a></section><p style="color:var(--dim);font-size:13px;">Not affiliated with Nintendo, The Pokémon Company, or Creatures.</p></main></body></html>`);
+  return emailColors(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)}</title></head><body style="margin:0;background:${TOKENS.paper};color:${TOKENS.ink};font:16px/1.45 Arial,Helvetica,sans-serif"><main style="max-width:440px;margin:0 auto;padding:28px 16px"><section style="background:${TOKENS.surface};border-radius:22px;padding:22px"><h1 style="margin:0 0 8px;font-size:28px;">${esc(title)}</h1><p style="margin:0 0 16px;">${esc(text)}</p><a href="/reads" style="display:inline-block;min-height:44px;line-height:44px;padding:0 18px;border-radius:999px;background:${TOKENS.paper};color:${TOKENS.ink};text-decoration:none;font-weight:600;">Back to your reads</a></section><p style="color:${TOKENS.dim};font-size:13px;">Not affiliated with Nintendo, The Pokémon Company, or Creatures.</p></main></body></html>`);
 }
 
 function htmlResponse(body) {
@@ -533,7 +533,7 @@ export async function handleLengthLink(request, env) {
   if (request.method === "GET") {
     return htmlResponse(notePage(`Switch to ${label}?`, "One tap below. You can change it back any time on your reads page.").replace(
       `<a href="/reads"`,
-      `<form method="post" action="${esc(url.pathname + url.search)}" style="margin:0 0 12px"><button type="submit" style="min-height:44px;padding:0 20px;border:0;border-radius:999px;background:var(--paper);color:var(--ink);font:600 16px Arial,Helvetica,sans-serif">Switch to ${esc(label)}</button></form><a href="/reads"`,
+      `<form method="post" action="${esc(url.pathname + url.search)}" style="margin:0 0 12px"><button type="submit" style="min-height:44px;padding:0 20px;border:0;border-radius:999px;background:${TOKENS.paper};color:${TOKENS.ink};font:600 16px Arial,Helvetica,sans-serif">Switch to ${esc(label)}</button></form><a href="/reads"`,
     ));
   }
   if (request.method !== "POST") return htmlResponse(notePage("Not available", "Open the link from the letter."));

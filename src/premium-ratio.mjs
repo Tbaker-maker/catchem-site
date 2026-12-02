@@ -3,6 +3,8 @@
 // A single uses its set's booster box. No box, or a box with no flag, means
 // no flag. An ETB, tin, or bundle is never that fallback.
 
+import { TOKENS } from "./design.mjs";
+
 export const PREMIUM_BELOW = "Below its usual premium";
 export const PREMIUM_ABOVE = "Above its usual premium";
 
@@ -68,8 +70,8 @@ export function boardPill(flag) {
   const word = flagWord(flag);
   if (!word) return "";
   const tone = flag === "below"
-    ? { fg: "var(--up)", bg: "var(--up)" }
-    : { fg: "var(--accent)", bg: "var(--ink)" };
+    ? { fg: TOKENS.up, bg: TOKENS.upBg }
+    : { fg: TOKENS.accent, bg: TOKENS.surface };
   return `<span style="display:inline-block;margin-top:6px;border-radius:999px;padding:3px 10px;font:600 13px/1.4 Arial,Helvetica,sans-serif;background:${tone.bg};color:${tone.fg}">${word}</span>`;
 }
 

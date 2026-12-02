@@ -2,7 +2,6 @@
 // Pages pass real dated rows. A missing price date or a one point series stays off.
 
 import { allowedImageUrl } from "./brand.mjs";
-import { deflateSync } from "node:zlib";
 
 export const TOKENS = Object.freeze({
   paper: "#F7F5F0",
@@ -164,6 +163,37 @@ function drawMark(size) {
   }
   return raw;
 }
+function adler32(buf) {
+  let a = 1, b = 0;
+  const MOD = 65521;
+  for (let i = 0; i < buf.length; i++) {
+    a += buf[i];
+    b += a;
+    if ((i & 4095) === 4095) { a %= MOD; b %= MOD; }
+  }
+  a %= MOD; b %= MOD;
+  return ((b << 16) | a) >>> 0;
+}
+function zlibStore(data) {
+  const chunks = [Buffer.from([0x78, 0x01])];
+  const MAX = 65535;
+  let off = 0;
+  do {
+    const n = Math.min(MAX, data.length - off);
+    const last = off + n >= data.length;
+    const hdr = Buffer.alloc(5);
+    hdr[0] = last ? 1 : 0;
+    hdr.writeUInt16LE(n, 1);
+    hdr.writeUInt16LE((n ^ 0xffff) & 0xffff, 3);
+    chunks.push(hdr);
+    if (n) chunks.push(data.subarray(off, off + n));
+    off += n;
+  } while (off < data.length);
+  const tail = Buffer.alloc(4);
+  tail.writeUInt32BE(adler32(data), 0);
+  chunks.push(tail);
+  return Buffer.concat(chunks);
+}
 function encodePng(size, rgb) {
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(size, 0);
@@ -176,7 +206,7 @@ function encodePng(size, rgb) {
     rgb.copy(rows, row + 1, y * size * 3, (y + 1) * size * 3);
   }
   const sig = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
-  return Buffer.concat([sig, pngChunk("IHDR", ihdr), pngChunk("IDAT", deflateSync(rows)), pngChunk("IEND", Buffer.alloc(0))]);
+  return Buffer.concat([sig, pngChunk("IHDR", ihdr), pngChunk("IDAT", zlibStore(rows)), pngChunk("IEND", Buffer.alloc(0))]);
 }
 let applePng, favIco;
 export function appleTouchPng() {

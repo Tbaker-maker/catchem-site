@@ -1,6 +1,7 @@
 // Brand on the Sealed Market Pulse heatmap and the share cards.
 import { banGuard } from "../src/advice-rules.mjs";
 import { BRAND, allowedImageUrl } from "../src/brand.mjs";
+import { TOKENS } from "../src/design.mjs";
 import { shareSvg } from "../src/share-card.mjs";
 import {
   ALLOWED_IMAGE_HOSTS,
@@ -62,8 +63,8 @@ export function runBrandVisualTests() {
   const sealedSvg = brandShareSvg(sealed);
   const text = [visible(page), visible(pulseSvg), visible(sealedSvg)].join(" ");
 
-  t("one paper, ink, and gold", BRAND.paper === "#F7F5F0" && BRAND.ink === "#14182B" && BRAND.gold === "#FFD23F" && BRAND.wordmark === "catch'em");
-  t("display face is Space Grotesk", BRAND.font.includes("Space Grotesk") && !BRAND.font.includes("Fraunces") && page.includes("Space Grotesk") && !page.includes("Fraunces"));
+  t("one paper, ink, and gold", BRAND.paper === TOKENS.paper && BRAND.ink === TOKENS.ink && BRAND.gold === TOKENS.brand && BRAND.wordmark === "catch'em");
+  t("display face is Space Grotesk", BRAND.font.includes("Space Grotesk") && !BRAND.font.includes("Fraunces") && !BRAND.font.includes("Georgia") && page.includes(BRAND.font) && !page.includes("Fraunces") && !page.includes("Georgia"));
   t("heatmap uses the mark", page.includes(BRAND.wordmark) && page.includes(BRAND.paper) && page.includes(BRAND.gold) && page.includes("border-radius:22px"));
   t("phone cells stay readable", page.includes("font-size:15px") && page.includes("min-height:44px") && page.includes("min-width:44px"));
 

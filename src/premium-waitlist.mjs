@@ -1,4 +1,4 @@
-import { ROOT_CSS } from "./design.mjs";
+import { ROOT_CSS, TOKENS } from "./design.mjs";
 // Premium waitlist. Addresses live in the PREMIUM_WAITLIST KV binding only.
 // Nothing here is written to git, logs, or a public file. Confirm mail uses
 // the same Resend path as reads (READS_EMAIL_KEY). Launch mail stays off
@@ -205,15 +205,15 @@ export function confirmLetter({ confirmUrl, leaveUrl }) {
   const css = darkCss();
   const lead = "Confirm your place on the Premium waitlist.";
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>Confirm your Premium waitlist spot</title>
-<style>${ROOT_CSS}:root{color-scheme:light dark}${css}</style></head>
-<body class="ce-page" style="margin:0;padding:0;background:var(--paper)"><div style="display:none;max-height:0;overflow:hidden">${esc(lead)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="ce-page" bgcolor="var(--paper)" style="background:var(--paper)"><tr><td align="center" style="padding:24px 14px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:420px"><tr><td class="ce-card" bgcolor="var(--surface)" style="background:var(--surface);border-radius:16px;padding:22px">
-<p class="ce-ink ce-brand" style="margin:0 0 8px;font:700 15px/1 -apple-system,BlinkMacSystemFont,sans-serif;color:var(--ink)">Catch'em</p>
-<p class="ce-ink" style="margin:0 0 8px;font:600 20px/1.3 -apple-system,BlinkMacSystemFont,sans-serif;color:var(--ink)">${esc(lead)}</p>
-<p class="ce-dim" style="margin:0 0 16px;font:400 15px/1.45 -apple-system,BlinkMacSystemFont,sans-serif;color:var(--dim)">No date is set.</p>
-<a href="${esc(confirmUrl)}" class="ce-btn-dark" style="display:inline-block;min-height:44px;line-height:44px;padding:0 18px;border-radius:999px;background:var(--paper);color:var(--ink);font:600 15px/44px -apple-system,BlinkMacSystemFont,sans-serif;text-decoration:none">Confirm your place</a>
-<p class="ce-soft" style="margin:16px 0 0;font:400 13px/1.45 -apple-system,BlinkMacSystemFont,sans-serif;color:var(--dim)">Leave the list any time: <a href="${esc(leaveUrl)}" style="color:var(--dim)">Unsubscribe</a></p>
+<style>:root{color-scheme:light dark}${css}</style></head>
+<body class="ce-page" style="margin:0;padding:0;background:${TOKENS.paper}"><div style="display:none;max-height:0;overflow:hidden">${esc(lead)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="ce-page" bgcolor="${TOKENS.paper}" style="background:${TOKENS.paper}"><tr><td align="center" style="padding:24px 14px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:420px"><tr><td class="ce-card" bgcolor="${TOKENS.surface}" style="background:${TOKENS.surface};border-radius:16px;padding:22px">
+<p class="ce-ink ce-brand" style="margin:0 0 8px;font:700 15px/1 -apple-system,BlinkMacSystemFont,sans-serif;color:${TOKENS.ink}">Catch'em</p>
+<p class="ce-ink" style="margin:0 0 8px;font:600 20px/1.3 -apple-system,BlinkMacSystemFont,sans-serif;color:${TOKENS.ink}">${esc(lead)}</p>
+<p class="ce-dim" style="margin:0 0 16px;font:400 15px/1.45 -apple-system,BlinkMacSystemFont,sans-serif;color:${TOKENS.dim}">No date is set.</p>
+<a href="${esc(confirmUrl)}" class="ce-btn-dark" style="display:inline-block;min-height:44px;line-height:44px;padding:0 18px;border-radius:999px;background:${TOKENS.paper};color:${TOKENS.ink};font:600 15px/44px -apple-system,BlinkMacSystemFont,sans-serif;text-decoration:none">Confirm your place</a>
+<p class="ce-soft" style="margin:16px 0 0;font:400 13px/1.45 -apple-system,BlinkMacSystemFont,sans-serif;color:${TOKENS.dim}">Leave the list any time: <a href="${esc(leaveUrl)}" style="color:${TOKENS.dim}">Unsubscribe</a></p>
 </td></tr></table></td></tr></table></body></html>`;
 }
 
@@ -425,13 +425,13 @@ async function stripeTestSession({ env, email, fetchImpl }) {
   return { url, id };
 }
 
-function launchLetter(url) {
+export function launchLetter(url) {
   const css = darkCss();
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>Premium is open</title><style>${ROOT_CSS}${css}</style></head>
-<body class="ce-page" style="margin:0;background:var(--paper)"><table role="presentation" width="100%" class="ce-page" bgcolor="var(--paper)"><tr><td align="center" style="padding:24px 14px"><table role="presentation" width="100%" style="max-width:420px"><tr><td class="ce-card" bgcolor="var(--surface)" style="background:var(--surface);border-radius:16px;padding:22px">
-<p class="ce-ink" style="margin:0 0 8px;font:600 20px/1.3 -apple-system,sans-serif;color:var(--ink)">Premium is open.</p>
-<p class="ce-dim" style="margin:0 0 16px;font:400 15px/1.45 -apple-system,sans-serif;color:var(--dim)">$14.99 USD a month. This link is a test checkout.</p>
-<a href="${esc(url)}" class="ce-btn-dark" style="display:inline-block;min-height:44px;line-height:44px;padding:0 18px;border-radius:999px;background:var(--paper);color:var(--ink);text-decoration:none">Open checkout</a>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>Premium is open</title><style>${css}</style></head>
+<body class="ce-page" style="margin:0;background:${TOKENS.paper}"><table role="presentation" width="100%" class="ce-page" bgcolor="${TOKENS.paper}"><tr><td align="center" style="padding:24px 14px"><table role="presentation" width="100%" style="max-width:420px"><tr><td class="ce-card" bgcolor="${TOKENS.surface}" style="background:${TOKENS.surface};border-radius:16px;padding:22px">
+<p class="ce-ink" style="margin:0 0 8px;font:600 20px/1.3 -apple-system,sans-serif;color:${TOKENS.ink}">Premium is open.</p>
+<p class="ce-dim" style="margin:0 0 16px;font:400 15px/1.45 -apple-system,sans-serif;color:${TOKENS.dim}">$14.99 USD a month. This link is a test checkout.</p>
+<a href="${esc(url)}" class="ce-btn-dark" style="display:inline-block;min-height:44px;line-height:44px;padding:0 18px;border-radius:999px;background:${TOKENS.paper};color:${TOKENS.ink};text-decoration:none">Open checkout</a>
 </td></tr></table></td></tr></table></body></html>`;
 }
 

@@ -4,6 +4,16 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { TOKENS } from "../src/design.mjs";
 import worker from "../src/index.mjs";
+import { inflateSync } from "node:zlib";
+import { readsEmailHtml } from "../src/reads-email.mjs";
+import { confirmLetter, launchLetter } from "../src/premium-waitlist.mjs";
+import { buildMorningBriefEmail } from "../src/morning-brief-email.mjs";
+import { premiumEmailBlock } from "../src/premium-mode.mjs";
+import { boardPill } from "../src/premium-ratio.mjs";
+import { patternBarsEmail } from "../src/pattern-track.mjs";
+import { renderArticle } from "../src/reads-article.mjs";
+import { meterEmailBlock } from "../src/market-meter.mjs";
+import { render as renderNewsletter } from "../newsletter/build.mjs";
 
 const lum = (hex) => {
   const h = hex.replace("#", "");
@@ -72,6 +82,66 @@ const h = (pngBytes[20] << 24) | (pngBytes[21] << 16) | (pngBytes[22] << 8) | pn
 t("favicon.ico is an icon", ico.status === 200 && String(ico.headers.get("content-type")).includes("icon"));
 t("favicon.svg is svg", svg.status === 200 && svg.headers.get("content-type") === "image/svg+xml");
 t("apple touch icon is a 180 png", png.status === 200 && png.headers.get("content-type") === "image/png" && w === 180 && h === 180);
+
+function idatInflates(bytes) {
+  const buf = Buffer.from(bytes);
+  let i = 8;
+  while (i + 12 <= buf.length) {
+    const len = buf.readUInt32BE(i);
+    const type = buf.toString("ascii", i + 4, i + 8);
+    const data = buf.subarray(i + 8, i + 8 + len);
+    if (type === "IDAT") {
+      inflateSync(data);
+      return true;
+    }
+    i += 12 + len;
+  }
+  return false;
+}
+const icoBytes = new Uint8Array(await ico.arrayBuffer());
+t("favicon png inflates without node:zlib in the worker", idatInflates(pngBytes) && idatInflates(icoBytes.subarray(22)));
+
+const newsTpl = readFileSync(new URL("../newsletter/template.html", import.meta.url), "utf8");
+const newsWeek = JSON.parse(readFileSync(new URL("../newsletter/sample-week.json", import.meta.url), "utf8"));
+const letters = {
+  readsEmailHtml: readsEmailHtml({
+    lead: "Lead",
+    day: "2026-10-19",
+    reads: [{ headline: "H", blurb: "B", href: "https://catchemtcg.com/r", chips: [{ text: "Chip" }] }],
+    stopUrl: "https://catchemtcg.com/reads/email/stop?id=1&t=abc",
+    mailingAddress: "100 Example St",
+  }),
+  confirmLetter: confirmLetter({ confirmUrl: "https://catchemtcg.com/premium/confirm?t=abc", leaveUrl: "https://catchemtcg.com/premium/leave?t=abc" }),
+  launchLetter: launchLetter("https://catchemtcg.com/premium"),
+  morningBrief: buildMorningBriefEmail({
+    day: "2026-10-28",
+    brief: { label: "Collecting", sections: [] },
+    stopUrl: "https://catchemtcg.com/collection/brief-email/stop?id=1&t=abcd",
+  }).html,
+  premiumEmailBlock: premiumEmailBlock("waitlist") + premiumEmailBlock("live"),
+  boardPill: boardPill("below") + boardPill("above"),
+  patternBarsEmail: patternBarsEmail({ rate: 20, base: 10 }),
+  renderArticle: renderArticle({
+    emptyPremium: true,
+    length: "standard",
+    asOf: "2026-10-18",
+    lead: "No reads match this filter today.",
+    premiumRatio: "",
+  }),
+  meterEmailBlock: meterEmailBlock({
+    asOf: "2026-10-19",
+    mood: 68,
+    moodBand: "Greed",
+    heat: 28,
+    heatBand: "Cool",
+    used: 4,
+    reasons: ["8% of sets at a 90 day high (6 of 78)"],
+  }),
+  newsletter: renderNewsletter(newsWeek, newsTpl, { mailingAddress: "" }).html,
+};
+for (const [name, html] of Object.entries(letters)) {
+  t(`${name} email has no css variables`, typeof html === "string" && html.length > 0 && !html.includes("var(--"));
+}
 
 assert.equal(fail, 0);
 console.log(fail ? `${fail} failed` : "holo pop ok");

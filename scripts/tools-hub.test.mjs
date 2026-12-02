@@ -3,6 +3,7 @@ import entry from "../src/site-entry.mjs";
 import { pageKind, renderPath } from "../src/index.mjs";
 import { banGuard } from "../src/advice-rules.mjs";
 import { resetJsonCache } from "../src/data.mjs";
+import { TOKENS } from "../src/design.mjs";
 
 let fail = 0;
 const t = (name, ok) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) fail++; };
@@ -41,7 +42,7 @@ const cardPaths = [...html.matchAll(/<ul class="tools">[\s\S]*?<\/ul>/g)].flatMa
 t("tool cards are only the intended links", cardPaths.length === INTENDED.length && INTENDED.every((row, i) => cardPaths[i] === row[0] && cards[i] && cards[i][0] === row[0] && cards[i][1] === row[1] && cards[i][2] === row[2]));
 t("titles under seven words", cards.length === INTENDED.length && cards.every((row) => words(row[1]).length < 7));
 t("lines under twelve words", cards.length === INTENDED.length && cards.every((row) => words(row[2]).length < 12));
-t("one column, light paper, brand gold, 44px taps", html.includes("#F7F5F0") && html.includes("#FFD23F") && html.includes("min-height:44px") && html.includes("flex-direction:column") && !/grid-template-columns:\s*repeat\([2-9]/.test(html));
+t("one column, light paper, brand gold, 44px taps", html.includes(TOKENS.paper) && html.includes(TOKENS.brand) && html.includes("min-height:44px") && html.includes("flex-direction:column") && !/grid-template-columns:\s*repeat\([2-9]/.test(html));
 t("no coming soon and no placeholder", !/coming soon/i.test(html) && !/placeholder/i.test(html));
 t("copy has no em or en dash", !/[\u2014\u2013]/.test(html));
 const visible = html.replace(/<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ");
