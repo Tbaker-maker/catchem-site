@@ -317,8 +317,18 @@ export function tileSpark(points) {
   return `<svg class="ds-spark" viewBox="0 0 ${w} ${h}" role="img" aria-label="30 day price"><polyline fill="none" stroke="${color}" stroke-width="2" points="${pts.join(" ")}"/></svg>`;
 }
 
+// Pictures this site serves itself: the card picture proxy, the card id picture, and passed sealed cutouts.
+// allowedImageUrl only takes absolute https URLs on the two allowed hosts, so these paths need their own check.
+export function localImageUrl(value) {
+  const raw = String(value || "").trim();
+  if (/^\/data\/editor\/tcg\/[a-z0-9]+\/[A-Za-z0-9._-]+$/.test(raw)) return raw;
+  if (/^\/api\/card-img\?pid=\d+$/.test(raw)) return raw;
+  if (/^\/data\/cutouts\/[A-Za-z0-9._-]+\.(webp|png)$/.test(raw)) return raw;
+  return "";
+}
+
 function imageHtml(item) {
-  const src = allowedImageUrl(item?.image);
+  const src = localImageUrl(item?.image) || allowedImageUrl(item?.image);
   const name = esc(item?.name || "Item");
   if (!src) return `<div class="ds-fall" role="img" aria-label="${name}">${name}</div>`;
   return `<img src="${esc(src)}" alt="" width="120" height="164">`;
