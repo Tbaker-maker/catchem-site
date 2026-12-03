@@ -3,6 +3,7 @@ import { renderPostClosed, pageChrome } from "../ui.mjs";
 import { ownerBootTag, studioPath } from "./owner.mjs";
 import { buildTemplate, TEMPLATE_IDS, TEMPLATE_LABELS, draftText } from "./templates.mjs";
 import { plateSvg } from "./plate.mjs";
+import { copyState } from "./copy.mjs";
 
 const EMPTY = "Open any card and tap Make a post.";
 
@@ -39,6 +40,9 @@ export function studioBody({ item = null, secondary = null, template = "", line 
     : draft.lines.map((row) => `<p class="po-field"><b>${esc(row[0])}</b> ${esc(row[1])}</p>`).join("");
   const text = draftText(draft);
   const plate = draft.hidden ? "" : plateSvg({ draft, primary: item, secondary });
+  const copy = copyState(text);
+  const intent = copy.intent ? `<a id="po-intent" href="${esc(copy.intent)}">Open in X</a>` : "";
+  const over = copy.blocked ? `<p id="po-over">${esc(copy.message)}</p>` : "";
   return `<main id="main" tabindex="-1" class="wrap po-studio">
 <style>
 .po-studio{background:#F7F5F0;color:#161616}
@@ -52,7 +56,22 @@ export function studioBody({ item = null, secondary = null, template = "", line 
 ${rows}
 ${plate}
 <label class="po-line">Your line <input id="po-line" name="line" maxlength="180" value="${esc(line)}"></label>
+<p id="po-count">${copy.count} characters</p>
+${over}
+<p class="po-actions"><button type="button" id="po-copy-btn">Copy</button> ${intent}</p>
 <pre id="po-copy" hidden>${esc(text)}</pre>
+<script>
+(function(){
+  var btn = document.getElementById("po-copy-btn");
+  var pre = document.getElementById("po-copy");
+  if (!btn || !pre) return;
+  btn.addEventListener("click", function(){
+    if (document.getElementById("po-over")) return;
+    var text = pre.textContent || "";
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text);
+  });
+})();
+</script>
 </main>`;
 }
 

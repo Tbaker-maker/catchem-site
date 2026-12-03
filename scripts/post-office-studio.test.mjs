@@ -12,6 +12,7 @@ import { fieldsFromRow } from "../src/post-office/fields.mjs";
 import { buildTemplate, draftText, suggestOther } from "../src/post-office/templates.mjs";
 import { studioBody } from "../src/post-office/shell.mjs";
 import { plateSvg, blueHits } from "../src/post-office/plate.mjs";
+import { xCount, intentUrl, copyState } from "../src/post-office/copy.mjs";
 
 let fail = 0;
 const t = (name, cond) => {
@@ -106,6 +107,18 @@ t("a missing picture is named and draws no image", (() => {
   return svg.includes("Picture not on file") && !svg.includes("<image");
 })());
 t("palette check fails on blue", blueHits("#2D5BFF and blue and rgb(20,40,200) and hsl(220, 80%, 50%)").length >= 3 && blueHits(shots.price + shots.artist + shots.chases + shots.pc).length === 0);
+
+const link = "https://catchemtcg.com/c/tcgcsv-502549";
+const sample = "Squirtle " + link;
+t("a link counts as 23", xCount(sample) === Array.from(sample).length - Array.from(link).length + 23);
+t("280 is allowed and 281 is blocked", copyState("a".repeat(280)).blocked === false && copyState("a".repeat(281)).blocked === true && copyState("a".repeat(281)).message.includes("over 280"));
+const intent = intentUrl("Price $82.51");
+t("the intent url is text only", intent.startsWith("https://x.com/intent/post?text=") && intent.includes(encodeURIComponent("Price $82.51")) && !intent.includes("media=") && !intent.includes("url="));
+const shown = studioBody({ item: chase, template: "price" });
+t("a draft over 280 blocks copy", shown.includes("over 280") && shown.includes('id="po-over"') && !shown.includes("https://x.com/intent/post?text="));
+const tiny = fieldsFromRow({ id: "tcgcsv-2", name: "Abra", kind: "single", set: "Base", num: "43", price: 1.25, asOf: "2026-12-02", source: "TCGplayer market", hist: [] });
+const tinyHtml = studioBody({ item: tiny, template: "pc", line: "Desk copy." });
+t("a short draft shows the count and a text intent", tinyHtml.includes("characters") && tinyHtml.includes("https://x.com/intent/post?text=") && !tinyHtml.includes("media="));
 
 if (fail) process.exit(1);
 console.log("post office studio ok");
