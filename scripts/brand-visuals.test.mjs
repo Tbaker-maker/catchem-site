@@ -28,6 +28,7 @@ import {
   sealedShareCard,
   rowsFromPulseDoc,
   brandPageFromDoc,
+  adjustMedian,
   MIRROR_NOTE, SITE_FOOTER,
   releaseForSet,
   quietBlank,
@@ -267,6 +268,38 @@ export function runBrandVisualTests() {
   const sized = { products: [{ ...cutDoc.products[0], width: 700, height: 900 }, cutDoc.products[1]] };
   const sizedTags = (heatmapHtml(Array.from({ length: 12 }, () => PULSE_SAMPLE[0]), { cutouts: sized }).match(/<img alt=""[^>]*>/g) || []);
   t("a heatmap picture carries its width and height so a waiting one still holds its space", sizedTags.length === 12 && sizedTags.every((x) => x.includes('width="700" height="900"')) && sizedTags.some((x) => x.includes('loading="lazy"')));
+  const frozenDoc = {
+    asOf: "2026-12-03",
+    source: "TCGplayer market",
+    marketMedian: { "2026-11": -0.318, "2026-12": 0 },
+    rows: [
+      {
+        id: "sm9-booster-box",
+        name: "Team Up Booster Box",
+        set: "Team Up",
+        type: "booster-box",
+        cells: [
+          { month: "2026-11", pct: 1.81, price: 11950, priceDate: "2026-11-30", prevPrice: 11737, prevDate: "2026-10-31" },
+          { month: "2026-12", pct: 0, price: 11950, priceDate: "2026-12-03", prevPrice: 11950, prevDate: "2026-11-30", priceSource: "tcgcsv-daily" },
+        ],
+      },
+      {
+        id: "real-dec",
+        name: "Moved Box",
+        set: "Moved",
+        type: "booster-box",
+        cells: [
+          { month: "2026-11", pct: 1, price: 100, priceDate: "2026-11-30" },
+          { month: "2026-12", pct: -1.88, price: 98.12, priceDate: "2026-12-03", prevPrice: 100, prevDate: "2026-11-30" },
+        ],
+      },
+    ],
+  };
+  const frozenPage = brandPageFromDoc(frozenDoc);
+  t("a repeated December price is not a 0.0 percent cell", frozenPage.includes("last price Nov 30, 2026") && !frozenPage.includes(">0.0%<"));
+  t("a real December change still shows", frozenPage.includes("-1.9%"));
+  t("the December median leaves the repeated price out", adjustMedian(frozenDoc.rows, { ym: "2026-12", pct: 0 }).pct === -1.88 && frozenPage.includes("-1.9%"));
+  t("no new prices publishes no median", adjustMedian([{ cells: [{ month: "2026-11", price: 10, priceDate: "2026-11-30" }, { month: "2026-12", pct: 0, price: 10, priceDate: "2026-12-03", prevPrice: 10, prevDate: "2026-11-30" }] }], { ym: "2026-12", pct: 0 }).pct == null);
   return fail;
 }
 

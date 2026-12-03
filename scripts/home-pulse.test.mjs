@@ -32,6 +32,15 @@ t("hides a month with no price", html.includes("Oct 26") && html.includes("Dec 2
 t("never writes No data or No reading", !html.includes("No data") && !html.includes("No reading"));
 t("prints source, asOf, and the full heatmap link", html.includes("TCGplayer market, Dec 2, 2026") && html.includes('href="/heatmap"') && html.includes("Full heatmap"));
 t("colors the percent and leaves a blank cell empty", html.includes("hp-u1") && html.includes("+1.0%") && html.includes("hp-u3") && html.includes("+20.0%") && html.includes("hp-d3") && html.includes("-16.0%") && html.includes('class="hp-cell" aria-hidden="true"'));
+const frozen = miniHeatmap({
+  asOf: "2026-12-03",
+  source: "TCGplayer market",
+  rows: [{ set: "Team Up", type: "booster-box", cells: [
+    { month: "2026-11", price: 11950, pct: 1.8, priceDate: "2026-11-30" },
+    { month: "2026-12", price: 11950, pct: 0, priceDate: "2026-12-03", prevPrice: 11950, prevDate: "2026-11-30" },
+  ] }],
+});
+t("a repeated December price is not 0.0 percent", frozen.includes("last price Nov 30, 2026") && !frozen.includes("0.0%"));
 t("uses heat tokens, not a raw hex", html.includes("var(--heat-u3)") && html.includes("var(--heat-d3)") && html.includes("minmax(0,1fr)") && !/#[0-9A-Fa-f]{6}/.test(html));
 t("no em dash", !/[\u2013\u2014]/.test(html));
 for (const line of ["Sealed, month by month", "Full heatmap", "TCGplayer market, Dec 2, 2026"]) {
