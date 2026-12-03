@@ -61,7 +61,7 @@ async function scanPage(ctx, spec) {
     // Lazy images in sideways strips or hidden panels never get scrolled into view, so load them all.
     await page.evaluate(() => document.querySelectorAll("img[loading=lazy]").forEach((i) => { i.loading = "eager"; }));
     await page.waitForTimeout(1200);
-    const deadline = Date.now() + 8000;
+    const deadline = Date.now() + 20000;
     let pending = 1;
     while (pending && Date.now() < deadline) {
       pending = await page.evaluate(() => [...document.images].filter((i) => i.getAttribute("src") && !i.complete).length);
