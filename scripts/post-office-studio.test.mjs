@@ -13,6 +13,7 @@ import { buildTemplate, draftText, suggestOther } from "../src/post-office/templ
 import { studioBody } from "../src/post-office/shell.mjs";
 import { plateSvg, blueHits } from "../src/post-office/plate.mjs";
 import { xCount, intentUrl, copyState } from "../src/post-office/copy.mjs";
+import { memoryStore, saveDraft, listDrafts, exportDrafts, importDrafts, recentDrafts, DRAFT_KEY } from "../src/post-office/drafts.mjs";
 
 let fail = 0;
 const t = (name, cond) => {
@@ -119,6 +120,20 @@ t("a draft over 280 blocks copy", shown.includes("over 280") && shown.includes('
 const tiny = fieldsFromRow({ id: "tcgcsv-2", name: "Abra", kind: "single", set: "Base", num: "43", price: 1.25, asOf: "2026-12-02", source: "TCGplayer market", hist: [] });
 const tinyHtml = studioBody({ item: tiny, template: "pc", line: "Desk copy." });
 t("a short draft shows the count and a text intent", tinyHtml.includes("characters") && tinyHtml.includes("https://x.com/intent/post?text=") && !tinyHtml.includes("media="));
+
+const store = memoryStore();
+saveDraft(store, { id: "d1", at: "2026-12-03T12:00:00Z", card: "Squirtle", cardId: "tcgcsv-502549", template: "price", status: "Draft", text: "Price: $82.51" });
+const reloaded = memoryStore({ [DRAFT_KEY]: store.getItem(DRAFT_KEY) });
+t("a draft survives reload", listDrafts(reloaded)[0].card === "Squirtle" && listDrafts(reloaded)[0].text === "Price: $82.51");
+const empty = memoryStore();
+t("a second browser has no drafts", listDrafts(empty).length === 0);
+const round = memoryStore();
+importDrafts(round, exportDrafts(reloaded));
+t("export and import round trip", listDrafts(round)[0].cardId === "tcgcsv-502549");
+saveDraft(store, { id: "d2", at: "2026-12-03T13:00:00Z", card: "Abra", template: "pc", status: "Draft", text: "Abra" });
+saveDraft(store, { id: "d3", at: "2026-12-03T14:00:00Z", card: "Box", template: "price", status: "Posted", text: "Box" });
+saveDraft(store, { id: "d4", at: "2026-12-03T15:00:00Z", card: "Tin", template: "chases", status: "Skip", text: "Tin" });
+t("home shows the 3 most recent", recentDrafts(store).map((row) => row.id).join(",") === "d4,d3,d2");
 
 if (fail) process.exit(1);
 console.log("post office studio ok");

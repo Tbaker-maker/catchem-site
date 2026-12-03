@@ -58,8 +58,10 @@ ${plate}
 <label class="po-line">Your line <input id="po-line" name="line" maxlength="180" value="${esc(line)}"></label>
 <p id="po-count">${copy.count} characters</p>
 ${over}
-<p class="po-actions"><button type="button" id="po-copy-btn">Copy</button> ${intent}</p>
+<p class="po-actions"><button type="button" id="po-copy-btn">Copy</button> ${intent} <button type="button" id="po-save">Save draft</button></p>
 <pre id="po-copy" hidden>${esc(text)}</pre>
+<p class="po-io"><button type="button" id="po-export">Export drafts</button> <label>Import <input id="po-import" type="file" accept="application/json"></label></p>
+<section id="po-recent"><h2>Recent drafts</h2><p class="po-recent-empty">No drafts saved in this browser yet.</p></section>
 <script>
 (function(){
   var btn = document.getElementById("po-copy-btn");
@@ -70,6 +72,58 @@ ${over}
     var text = pre.textContent || "";
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text);
   });
+  var KEY = "catchem-po-drafts";
+  function read(){
+    try { var doc = JSON.parse(localStorage.getItem(KEY) || "{}"); return doc.drafts || []; }
+    catch (e) { return []; }
+  }
+  function write(rows){ localStorage.setItem(KEY, JSON.stringify({ drafts: rows })); }
+  function paint(){
+    var box = document.getElementById("po-recent");
+    if (!box) return;
+    var rows = read().slice().sort(function(a, b){ return String(b.at).localeCompare(String(a.at)); }).slice(0, 3);
+    if (!rows.length) { box.innerHTML = "<h2>Recent drafts</h2><p class=\\"po-recent-empty\\">No drafts saved in this browser yet.</p>"; return; }
+    box.innerHTML = "<h2>Recent drafts</h2>" + rows.map(function(row){
+      return "<p>" + (row.card || "Card") + " · " + (row.template || "") + " · " + (row.status || "Draft") + "</p>";
+    }).join("");
+  }
+  var save = document.getElementById("po-save");
+  if (save) save.addEventListener("click", function(){
+    var rows = read();
+    var line = document.getElementById("po-line");
+    rows.unshift({ id: "d" + Date.now(), at: new Date().toISOString(), card: ${JSON.stringify(item?.name || "")}, cardId: ${JSON.stringify(item?.id || "")}, template: ${JSON.stringify(picked)}, status: "Draft", text: (pre.textContent || "") + (line && line.value ? "\\nYour line: " + line.value : "") });
+    write(rows);
+    paint();
+  });
+  var exp = document.getElementById("po-export");
+  if (exp) exp.addEventListener("click", function(){
+    var blob = new Blob([localStorage.getItem(KEY) || '{"drafts":[]}'], { type: "application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "post-office-drafts.json";
+    a.click();
+  });
+  var imp = document.getElementById("po-import");
+  if (imp) imp.addEventListener("change", function(){
+    var file = imp.files && imp.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      try {
+        var doc = JSON.parse(String(reader.result || "{}"));
+        var rows = read();
+        (doc.drafts || []).forEach(function(row){
+          if (!row || !row.id) return;
+          var at = rows.findIndex(function(item){ return item.id === row.id; });
+          if (at >= 0) rows[at] = row; else rows.push(row);
+        });
+        write(rows);
+        paint();
+      } catch (e) {}
+    };
+    reader.readAsText(file);
+  });
+  paint();
 })();
 </script>
 </main>`;
