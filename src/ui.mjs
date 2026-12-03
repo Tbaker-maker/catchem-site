@@ -5439,9 +5439,10 @@ function checkedLine(iso){
 function flagLine(card){
   const f=card.flagged;
   if(!f || !f.on) return "";
-  if(f.first) return "Flagged "+html(f.on)+" at "+money(f.at)+".";
+  const on=dayWords(f.on)||String(f.on||"");
+  if(f.first) return "Flagged "+html(on)+" at "+money(f.at)+".";
   const p=Number.isFinite(Number(f.pct))?(" ("+pct(f.pct)+")"):"";
-  return "Flagged "+html(f.on)+" at "+money(f.at)+", now "+money(f.now)+p+".";
+  return "Flagged "+html(on)+" at "+money(f.at)+", now "+money(f.now)+p+".";
 }
 function voteLine(choice, counts){
   const up=Number(counts&&counts.up)||0;
