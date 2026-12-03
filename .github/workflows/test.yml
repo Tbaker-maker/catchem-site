@@ -146,3 +146,4 @@ jobs:
       - run: node scripts/picks-ci.test.mjs
       - run: node scripts/reads-charts.test.mjs
       - run: node scripts/reads-page.test.mjs
+      - run: node scripts/read-polish.test.mjs
