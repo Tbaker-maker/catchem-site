@@ -23,10 +23,17 @@ const facts = {
   similar: [{ name: "Team Rocket's Mewtwo ex - 240/182", number: "240/182", price: 50.04, image: "/img/sv10/240", href: "/c/tcgcsv-2" }],
 };
 const h = readSheet(read, { facts, reads: [], rotation: { mark: "I", status: "Standard", asOf: "2026-08-24" } });
-t("listings counted with 7-day count change", h.includes("12 listings counted on Oct 14, 7-day count change +20% (10 on Oct 7)"));
-t("30-day and 1-year price, full dates", h.includes("30-day price -22.3%, Sep 14, 2026 to Oct 14, 2026") && h.includes("1-year price -30.8%, Oct 9, 2025 to Oct 14, 2026"));
+const cellOf = (html, label) => ((html.match(new RegExp('<th scope="row">' + label + '</th><td>([^<]*)</td>')) || [])[1] || "");
+t("numbers table rows are fixed, in the stated order", (h.match(/<th scope="row">([^<]+)<\/th>/g) || []).map((x) => x.replace(/<[^>]+>/g, "")).join("|") === "Price|Change|Period|Start price|Start date|Listings counted|Median|Fee note|Chart");
+t("listings counted with 7-day count change", cellOf(h, "Listings counted") === "12 on Oct 14, 2026. 7-day count change +20.0% (10 on Oct 7, 2026)");
+t("listings and price windows are not repeated as chips", !h.includes("listings counted on Oct 14") && !h.includes("30-day price -22.3%"));
+t("change, period and start date come from one window", cellOf(h, "Change") === "-22.3%" && cellOf(h, "Period") === "30 days" && cellOf(h, "Start date") === "Sep 14, 2026" && cellOf(h, "Start price") === "-" && cellOf(h, "Fee note") === "-");
 t("eBay vs TCGplayer gap", h.includes("eBay ask $50.00 vs TCGplayer $47.36 (+5.6%)"));
-t("hero uses tonight's dated price, not the old high", h.includes("$47.36 TCGplayer, Oct 14, 2026") && !h.includes("NM $47.36") && !h.includes("$84.45 TCGplayer"));
+t("the price shows once, dated, in the table; the sheet hero has no name or price", cellOf(h, "Price") === "$47.36, TCGplayer market, Oct 14, 2026" && (h.match(/\$47\.36, TCGplayer/g) || []).length === 1 && !h.includes("NM $47.36") && !h.includes("$84.45 TCGplayer") && !h.includes("<h2>"));
+const withStart = readSheet({ ...read, startDate: "2026-09-14", endDate: "2026-10-14", windowDays: 30, changePct: -20, fromPrice: 100, price: 47.36 }, { facts, reads: [] });
+t("with a start price the table shows it and a gross and net fee note at 13%", cellOf(withStart, "Start price") === "$100.00" && cellOf(withStart, "Fee note") === "At a 13% selling fee the move is -52.6% gross and -58.8% net. Fees vary by marketplace.");
+const sealedFacts = { ...facts, item: { ...facts.item, kind: "sealed" }, gap: { tcg: 47.36, tcgDate: "2026-10-14", ebay: 50, ebayDate: "2026-10-13", ebayCount: 9, diff: 2.64, pct: 5.6 } };
+t("Median shows only the sealed median ask, with its listing count and date", cellOf(readSheet({ ...read, kind: "sealed" }, { facts: sealedFacts, reads: [] }), "Median") === "$50.00 median eBay ask on Oct 13, 2026, middle price of 9 listings counted" && cellOf(h, "Median") === "-");
 t("high, low, days since high, rank", h.includes("High $84.54 on May 29, 2025") && h.includes("503 days since the last high, now 44% under it") && h.includes("No. 8 of 244"));
 t("percent facts are not scaled twice", h.includes("singles index +0.6%"));
 const hRise = readSheet({ ...read, changePct: 5 }, { facts, reads: [], rotation: { mark: "I", status: "Standard", asOf: "2026-08-24" } });

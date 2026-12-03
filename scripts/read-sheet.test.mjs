@@ -47,9 +47,10 @@ const html = readSheet(read, {
   rotation: { mark: "H", status: "Standard", asOf: "2026-08-24" },
   reads: peers,
 });
-t("hero has the photo, number, logo, rarity, artist, and NM price", html.includes("rd-face") && html.includes(">Ho-Oh<") && html.includes("001/017") && html.includes("/img/pop5/logo.png") && html.includes("Holo Rare") && html.includes("Ken Sugimori") && html.includes("NM $35.00"));
+const cell = (html, label) => ((html.match(new RegExp('<th scope="row">' + label + '</th><td>([^<]*)</td>')) || [])[1] || "");
+t("hero has the photo, number, logo, rarity and artist; the price is in the table, once", html.includes("rd-face") && html.includes("001/017") && html.includes("/img/pop5/logo.png") && html.includes("Holo Rare") && html.includes("Illustrated by Ken Sugimori") && !html.includes("<h2>") && cell(html, "Price") === "$35.00, TCGplayer market, Oct 13, 2026" && (html.match(/\$35\.00, TCGplayer/g) || []).length === 1);
 t("eBay ask keeps its condition", html.includes("eBay ask $40.00 (any condition), Oct 13, 2026"));
-t("chips scroll and keep the dated changes", html.includes("rd-chips") && html.includes("30-day price +12.5%, Sep 12, 2026 to Oct 13, 2026") && html.includes("Mark H · Standard, as of Aug 24, 2026") && html.includes("Holo") && html.includes("eBay ask is $5.00 above the TCGplayer price"));
+t("the numbers table holds the change and period; chips keep rotation, the tag and the ask gap", cell(html, "Change") === "+12.5%" && cell(html, "Period") === "30 days" && cell(html, "Start date") === "Sep 12, 2026" && html.includes("rd-chips") && html.includes("Mark H · Standard, as of Aug 24, 2026") && html.includes("Holo") && html.includes("eBay ask is $5.00 above the TCGplayer price"));
 t("pattern sentence uses the gate numbers", patternSentence(read).text === "1.2x more likely than usual to rise and finish above the usual move within 30 days" && html.includes("55.7% of 509 past cases vs 45% for all items.") && html.includes("Held in every era on file") && !/\bright\b/.test(patternSentence(read).text));
 t("staircase stays off until it passes", patternSentence({ receipt: { pattern: "staircase", stage: "forming", gate: { n: 10, horizon: 30, rate: 40, baseRate: 20 } } }) === null);
 t("context cards and a similar thumbnail", html.includes("Set momentum") && html.includes("Rarity band") && html.includes("Artist band") && html.includes("Release cycle") && html.includes("Similar cards") && html.includes("002/017"));
@@ -57,7 +58,7 @@ t("a thin read draws nothing", readSheet({ id: "x" }) === "");
 t("sheet copy stays clean", !/[\u2014\u2013]/.test(html) && !BANNED.test(html.replace(/<[^>]+>/g, " ")) && !/No data/i.test(html));
 
 const page = renderFeed({ reads: [read, ...peers] }, read.id, "", { feed: true, page: "read", readYear: { id: read.id, html: "", meta: { artist: "Ken Sugimori", rarity: "Holo Rare", num: "001/017" } } });
-t("the read page keeps Back, Track, and the sheet", page.includes(">Back<") && page.includes(">Track<") && page.includes('id="read-sheet"') && page.includes("NM $35.00"));
+t("the read page keeps Back, Track, and the sheet", page.includes(">Back<") && page.includes(">Track<") && page.includes('id="read-sheet"') && page.includes("$35.00, TCGplayer market, Oct 13, 2026"));
 const chart = readFileSync(new URL("../src/history-chart.mjs", import.meta.url), "utf8");
 t("backfill is a soft line and own days stay solid", chart.includes('p[2]==="f"') && chart.includes("stroke-opacity=\"'+op+'\"") && chart.includes('snap==="real"') && !/stroke-opacity="\.22"|Faded stretches|Missing days show as gaps/.test(chart));
 try { new vm.Script(chart.match(/export const HISTORY_JS = `([\s\S]*)`;/)[1]); t("chart script parses", true); }

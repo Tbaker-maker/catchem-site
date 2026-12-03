@@ -1,7 +1,7 @@
 import { ROOT_CSS } from "./design.mjs";
 // "Our read" block on /c/* and /p/* pages, from the item's row in feed/items/<set>.json.
 // Every figure carries its date. Empty fields hide; no block when nothing is backed.
-import { factChips, factCards, READ_FOOT } from "./read-sheet.mjs";
+import { factChips, factCards, READ_FOOT, numbersTable, oneSentence, TABLE_CSS } from "./read-sheet.mjs";
 import { banGuard } from "./advice-rules.mjs";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -16,10 +16,10 @@ export function itemReadBlock(f, { skipRip = false, skipRotation = false, skipWi
   const doc = { ...f, id: f.id || "item", asOf: f.asOf || f.item?.priceAsOf || "", kind: kind || f.kind || f.item?.kind || "" };
   if (skipRip) delete doc.rip;
   // Same chips, same order as the feed read: listings counted, price windows, eBay gap, rotation.
-  const chips = factChips(skipWindows ? { ...doc, change: {} } : doc);
+  const chips = factChips(doc, { table: true });
   if (!skipRotation && doc.rotation && (doc.rotation.mark || doc.rotation.status)) chips.push(`<li class="rd-chip">${esc([doc.rotation.mark ? `Mark ${doc.rotation.mark}` : "", doc.rotation.status].filter(Boolean).join(" · "))}</li>`);
   const fc = factCards(doc);
-  const line = String(doc.line || doc.breakdown?.sections?.[0]?.text || "").trim();
+  const line = oneSentence(String(doc.line || doc.breakdown?.sections?.[0]?.text || "").trim());
   const lineHtml = line && !BANNED.test(line) && !/[\u2014\u2013]/.test(line) ? `<p class="ir-line">${esc(line)}</p>` : "";
   // Extra section paras only when they add a signal not already in the lead line.
   const extras = Array.isArray(doc.breakdown?.sections) ? doc.breakdown.sections : [];
@@ -30,9 +30,9 @@ export function itemReadBlock(f, { skipRip = false, skipRotation = false, skipWi
     .join("");
   const all = chips;
   const cardsHtml = fc.ordered || `${fc.range || ""}${fc.cards.join("")}${fc.similar || ""}`;
-  const body = `${lineHtml}${detail}${all.length ? `<ul class="rd-chips">${all.join("")}</ul>` : ""}${fc.pattern}${cardsHtml ? `<div class="rd-cards">${cardsHtml}</div>` : ""}`;
+  const body = `${lineHtml}${numbersTable(null, doc)}${detail}${all.length ? `<ul class="rd-chips">${all.join("")}</ul>` : ""}${fc.pattern}${cardsHtml ? `<div class="rd-cards">${cardsHtml}</div>` : ""}`;
   if (!body) return "";
-  return `<section class="item-read" aria-label="Our read"><style>${ROOT_CSS}${CSS}</style><h2>Our read</h2>${body}<p class="muted ir-src">${esc(`Source: TCGplayer market prices, eBay asks and listings counted. As of ${short(doc.asOf)}.`)}</p>${READ_FOOT}</section>`;
+  return `<section class="item-read" aria-label="Our read"><style>${ROOT_CSS}${CSS}${TABLE_CSS}</style><h2>Our read</h2>${body}<p class="muted ir-src">${esc(`Source: TCGplayer market prices, eBay asks and listings counted. As of ${short(doc.asOf)}.`)}</p>${READ_FOOT}</section>`;
 }
 
 const CSS = `.item-read{display:grid;gap:12px;margin:16px 0;padding:16px;border-radius:20px;background:var(--paper);border:1px solid var(--line)}
