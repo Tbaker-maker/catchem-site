@@ -84,10 +84,14 @@ function arrow(trend){
 }
 function priceLine(row){
   function spoken(iso){
-    var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso||"").slice(0,10));
-    if(!m) return "";
+    var s=String(iso||"").slice(0,10);
+    var p=s.split("-");
+    if(p.length!==3 || p[0].length!==4 || p[1].length!==2 || p[2].length!==2) return "";
     var months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-    return months[Number(m[2])-1]+" "+Number(m[3])+", "+m[1];
+    var mo=Number(p[1]);
+    var da=Number(p[2]);
+    if(!(mo>=1 && mo<=12 && da>=1 && da<=31)) return "";
+    return months[mo-1]+" "+da+", "+p[0];
   }
   var raw="";
   if(row&&row.priceDate) raw=String(row.priceDate);
