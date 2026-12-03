@@ -15,10 +15,8 @@ export function itemReadBlock(f, { skipRip = false, skipRotation = false, skipWi
   if (!f || typeof f !== "object") return "";
   const doc = { ...f, id: f.id || "item", asOf: f.asOf || f.item?.priceAsOf || "", kind: kind || f.kind || f.item?.kind || "" };
   if (skipRip) delete doc.rip;
-  const chips = factChips({ ...doc, change: { ...(doc.change || {}), d30: undefined, y1: undefined } });
-  const ch = doc.change || {};
-  const windows = [["7-day", ch.d7], ["30-day", ch.d30], ["90-day", ch.d90], ["1Y", ch.y1]].filter(([, c]) => c && Number.isFinite(c.pct) && short(c.from))
-    .map(([l, c]) => `<li class="rd-chip">${esc(`${l} ${pp(c.pct)}, ${short(c.from)} to ${short(c.to)}`)}</li>`);
+  // Same chips, same order as the feed read: listings counted, price windows, eBay gap, rotation.
+  const chips = factChips(skipWindows ? { ...doc, change: {} } : doc);
   if (!skipRotation && doc.rotation && (doc.rotation.mark || doc.rotation.status)) chips.push(`<li class="rd-chip">${esc([doc.rotation.mark ? `Mark ${doc.rotation.mark}` : "", doc.rotation.status].filter(Boolean).join(" · "))}</li>`);
   const fc = factCards(doc);
   const line = String(doc.line || doc.breakdown?.sections?.[0]?.text || "").trim();
@@ -30,7 +28,7 @@ export function itemReadBlock(f, { skipRip = false, skipRotation = false, skipWi
     .slice(0, 2)
     .map((s) => `<p class="ir-detail"><strong>${esc(s.title || "Detail")}</strong> ${esc(s.text)}${s.note ? ` <span class="muted">${esc(s.note)}</span>` : ""}</p>`)
     .join("");
-  const all = [...(skipWindows ? [] : windows), ...chips];
+  const all = chips;
   const cardsHtml = fc.ordered || `${fc.range || ""}${fc.cards.join("")}${fc.similar || ""}`;
   const body = `${lineHtml}${detail}${all.length ? `<ul class="rd-chips">${all.join("")}</ul>` : ""}${fc.pattern}${cardsHtml ? `<div class="rd-cards">${cardsHtml}</div>` : ""}`;
   if (!body) return "";
