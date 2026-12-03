@@ -14,7 +14,7 @@ const index = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const heroHtml = index.slice(index.indexOf('<header class="hero">'), index.indexOf("</header>", index.indexOf('<header class="hero">')));
 const css = index.slice(index.indexOf("/* HERO (Holo Pop)"), index.indexOf("/* SECTIONS */"));
 t("home makes no raffle claim", !/raffle/i.test(index));
-t("home h1 is the Pokédex line with the highlight on card prices", index.includes('<h1>The Pokédex for <span class="hl">card prices.</span></h1>') && /\.hero h1 \.hl\{background:linear-gradient\(transparent 58%,var\(--brand\) 58%\)/.test(css));
+t("home h1 is the Pokédex line with the highlight on card prices", index.includes('<h1>The Pokédex of <span class="hl">card prices.</span></h1>') && /\.hero h1 \.hl\{background:linear-gradient\(transparent 58%,var\(--brand\) 58%\)/.test(css));
 t("the old h1, kicker and giant wordmark are gone", !index.includes("every day, all year") && !index.includes('class="kicker"') && !index.includes("Built with the community</p>") && !heroHtml.includes('class="mark"') && !heroHtml.includes('class="brand"') && !/\.brand\{/.test(css));
 t("the subline says about 31,000 and updates from counts.json", heroHtml.includes('Look up about <span id="lede-n">31,000</span> cards and sealed products, free, no account.') && index.includes("Math.round(items/1000)*1000"));
 t("the hero has no button row, bullets, OPEN pill or Open the Feed button", !heroHtml.includes('class="actions"') && !heroHtml.includes("<ul") && !heroHtml.includes("<b>Open</b>") && !heroHtml.includes("Open the Feed"));

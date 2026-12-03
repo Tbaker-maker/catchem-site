@@ -33,7 +33,7 @@ t("printing preference keeps the crown ahead of a flat tie", preferPrinting([
 ])[0][0] === "c");
 
 const home = await readFile(join(root, "index.html"), "utf8");
-t("homepage h1 is the Pokédex line", home.includes('<h1>The Pokédex for <span class="hl">card prices.</span></h1>') && !home.includes("every day, all year") && !home.includes("Built with the community</p>"));
+t("homepage h1 is the Pokédex line", home.includes('<h1>The Pokédex of <span class="hl">card prices.</span></h1>') && !home.includes("every day, all year") && !home.includes("Built with the community</p>"));
 t("homepage title dropped the old line", !home.includes("Know what to rip"));
 t("homepage drops crowd, rip, and tonight", !home.includes("card crowd") && !home.includes("still rip") && !home.includes("tonight"));
 t("homepage keeps the bans", !/rippers and flippers/i.test(home) && !home.includes("Request access") && !home.includes("Opening soon") && !home.includes("forever") && !home.includes("$14.99") && !banGuard("post-office", null, PAGE).test(home) && !home.includes("\u2014"));
