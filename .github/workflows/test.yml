@@ -15,6 +15,9 @@ jobs:
       - run: node scripts/jp-news.test.mjs
       - run: node scripts/feed-news-live.test.mjs
       - run: node scripts/rebuild.test.mjs
+      - run: node scripts/feed-views.test.mjs
+      - run: npm install --no-save --no-package-lock playwright-core
+      - run: node scripts/feed-step.test.mjs
       - run: node scripts/reads.test.mjs
       - run: node scripts/letter-presets.test.mjs
       - run: node scripts/ppp-kinds.test.mjs

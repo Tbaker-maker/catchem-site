@@ -1,4 +1,5 @@
 import { ROOT_CSS, HEAD_LINKS, logoHtml } from "./design.mjs";
+import { canonicalView, FEED_VIEW_STYLE, isContentView, switcherHtml, viewListHtml } from "./feed-views.mjs";
 import { openDataHref, ITEM_SECTIONS } from "./open-data.mjs";
 import { artType, artTypeSource } from "./art-type.mjs";
 import { marketOverMsrp, msrpSourceLabel } from "./msrp.mjs";
@@ -4928,9 +4929,23 @@ export function leadWithStory(reads) {
   return [list[i], ...list.slice(0, i), ...list.slice(i + 1)];
 }
 
+function scrubViewRow(row) {
+  if (!row || typeof row !== "object") return row;
+  const next = { ...row };
+  if (row.headline) next.headline = soldSafeText(row, row.headline);
+  if (row.name) next.name = soldSafeText(row, row.name);
+  if (row.path) next.path = scrubMethod(soldSafeText(row, row.path));
+  if (row.sentence) next.sentence = scrubMethod(soldSafeText(row, row.sentence));
+  if (row.summary) next.summary = scrubMethod(soldSafeText(row, row.summary));
+  return next;
+}
+
 export function renderFeed(bundle, startId, stamp, opts = {}) {
   const base = feedReads(bundle);
-  const packed = pinIds(base, opts.leadIds) || rankLead(base);
+  const viewId = canonicalView(opts.view || "");
+  const specific = isContentView(viewId);
+  const viewSource = specific ? (Array.isArray(bundle?.reads) ? bundle.reads : []).map(scrubViewRow) : [];
+  const packed = specific ? { lead: [], rest: [] } : (pinIds(base, opts.leadIds) || rankLead(base));
   const reads = packed.lead.concat(packed.rest);
   const first = inlineFeedReads(reads, startId);
   const lead = JSON.stringify(first).replace(/</g, "\\u003c");
@@ -5142,25 +5157,14 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
   const sheet = opened ? readSheet(opened, { meta: opts.readYear?.meta, logo: opts.logo || "", rotation: opts.rotation || null, reads: pool, facts: opts.facts || null }) : "";
   const signalHead = opened ? signalRowHtml(opened, { href: "" }) : "";
   const factPool = feedFactPool(page === "read" ? (opened ? [opened] : []).concat(first) : first);
-  let body = `<style>${css}</style><main id="main" tabindex="-1" class="wrap feed-page">
+  let body = `${FEED_VIEW_STYLE}<style>${css}</style><main id="main" tabindex="-1" class="wrap feed-page">
 <link rel="preload" href="/data/feed/meta.json" as="fetch" crossorigin>
 <link rel="preload" href="/data/feed/browse.json" as="fetch" crossorigin>
 ${page === "read" ? '<p><a href="/feed" id="feed-back">Back</a></p><h1>Read</h1>' + signalHead : `<h1>${focusTitle || "The Feed"}</h1>
 ${focusTitle ? '<p><a class="tap" href="/feed" id="feed-back">Back</a></p>' : '<p><a class="tap" href="/feed/mine">My tracked reads</a></p>'}`}
 ${sheet}
-${!focusTitle && page !== "read" ? `<form class="feed-filters" id="feed-loop-form">
-  <select id="f-loop" class="pill-native" aria-label="Filter">${feedFilterOptions(false).map(function(row){ return '<option value="'+row[0]+'">'+row[1]+'</option>'; }).join("")}</select>
-  <div class="chip-scroller">
-  <div class="chip-row" role="toolbar" aria-label="Filter"></div>
-  <button type="button" class="chip-more" aria-label="More filters" hidden>›</button>
-  </div>
-  <div id="set-picker" class="set-picker" hidden>
-    <input id="set-q" aria-label="Find a set" placeholder="Find a set" autocomplete="off">
-    <div id="set-hits" class="set-hits" role="listbox"></div>
-  </div>
-  <select id="f-loop-set" class="pill-native" aria-label="Set"><option value="">Every set</option></select>
-  <label id="hide-facts"${opts.premium === true ? "" : " hidden"}><input type="checkbox" id="f-hide-facts"> Hide Pokémon facts</label>
-</form>` : ""}
+${!focusTitle && page !== "read" ? `${switcherHtml(bundle && bundle.views, viewId)}
+<label id="hide-facts"${opts.premium === true ? "" : " hidden"}><input type="checkbox" id="f-hide-facts"> Hide Pokémon facts</label>` : ""}
 ${focusTitle && page !== "read" ? `<form class="feed-filters" id="feed-filters">
   <select id="f-kind" aria-label="Sealed or singles"><option value="">Sealed and singles</option><option value="sealed">Sealed</option><option value="single">Singles</option></select>
   <select id="f-set" aria-label="Set"><option value="">Every set</option></select>
@@ -5171,7 +5175,7 @@ ${focusTitle && page !== "read" ? `<form class="feed-filters" id="feed-filters">
 </form>` : ""}
 ${page !== "read" ? feedToolsHtml() : ""}
 ${factPool}
-<div id="feed-one"><div class="skel-card" aria-hidden="true"></div></div>
+<div id="feed-one"${specific ? ` data-view-lock="${viewId}"` : ""}>${specific ? viewListHtml(viewSource, viewId) : '<div class="skel-card" aria-hidden="true"></div>'}</div>
 ${page === "read" ? "" : '<div id="feed-sections"></div>'}
 </main>
 <script type="application/json" id="feed-lead">${lead}</script>
@@ -7323,8 +7327,9 @@ let pendingStep=0;
 async function stepRead(dir){
   if(!dir) return;
   if(moveBusy){ pendingStep=dir; return; }
-  if(!document.getElementById("feed-loop-form")) return;
+  if(!document.querySelector("[data-feed-switch]")) return;
   const host=document.getElementById("feed-one");
+  if(!host || host.getAttribute("data-view-lock")) return;
   const card=host && (host.querySelector("article.feed-card:not(.is-leave-next):not(.is-leave-prev)") || host.querySelector("article.feed-card"));
   if(!card) return;
   buildFlat();
@@ -7352,6 +7357,8 @@ async function stepRead(dir){
   }
 }
 async function showFlat(index, dir){
+  var viewLock=document.getElementById("feed-one");
+  if(viewLock && viewLock.getAttribute("data-view-lock")) return;
   const gen=filterGen;
   const found=await materialize(index, index<(spot||0)?-1:1);
   if(gen!==filterGen) return;
