@@ -49,6 +49,7 @@ import { cardArtHtml, cardMarkBadge, setChipHtml, watchlistBody } from "./ir-cyc
 import { ratingPanel, shardOf } from "./card-rating.mjs";
 import { indexListBody, indexPageBody } from "./indexes.mjs";
 import { ripBody } from "./rip.mjs";
+import { renderDestruction } from "./destruction.mjs";
 import { renderScanner, renderWeekly } from "./weekly.mjs";
 import { renderPromos } from "./promos.mjs";
 import { sealedRatingPanel, sealedShard } from "./sealed-rating.mjs";
@@ -183,6 +184,7 @@ export function pageKind(pathname) {
   if (path === "/indexes") return "indexes";
   if (path.startsWith("/indexes/")) return "index";
   if (path === "/rip") return "rip";
+  if (path === "/destruction") return "destruction";
   if (path === "/weekly") return "weekly";
   if (path === "/reads") return "reads";
   if (path === "/scanner") return "scanner";
@@ -1286,6 +1288,11 @@ export async function renderPath(pathname, fetchImpl = fetch, opts = {}) {
       if (set.logo) logos[set.slug] = set.logo;
     }
     return html(pageChrome("Rip value", ripBody(doc, { eras, logos, products: redirects?.products }), "Rip value", stamp, "", pageOpts.feed === true));
+  }
+  if (kind === "destruction") {
+    const doc = await loadCatalogue("derived/packs-ripped.json", fetchImpl).catch(() => null);
+    const rip = opts.view === "rip" ? await loadCatalogue("derived/rip-roi.json", fetchImpl).catch(() => null) : null;
+    return html(pageChrome("Packs ripped", renderDestruction(doc, { view: opts.view || "", page: opts.page || "", rip }), "Packs ripped", stamp, "", pageOpts.feed === true));
   }
   if (kind === "index") {
     const key = decodeURIComponent(path.slice("/indexes/".length));
