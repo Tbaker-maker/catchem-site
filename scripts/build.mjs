@@ -48,6 +48,9 @@ await writePublicRoutes(OUT);
 await buildStripIndex(OUT);
 const videoSrc = join(ROOT, "vendor/video");
 if (existsSync(videoSrc)) cpSync(videoSrc, join(OUT, "video"), { recursive: true });
+const imgSrc = join(ROOT, "img");
+if (existsSync(imgSrc)) cpSync(imgSrc, join(OUT, "img"), { recursive: true });
+
 
 // Refuse to hand wrangler a partial site: an assets deploy replaces everything.
 const must = ["index.html", "build.html", "methodology.html", "corrections.html",

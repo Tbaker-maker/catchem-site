@@ -18,8 +18,8 @@ t("home h1 is the Pokédex line with the highlight on card prices", index.includ
 t("the old h1, kicker and giant wordmark are gone", !index.includes("every day, all year") && !index.includes('class="kicker"') && !index.includes("Built with the community</p>") && !heroHtml.includes('class="mark"') && !heroHtml.includes('class="brand"') && !/\.brand\{/.test(css));
 t("the subline says about 31,000 and updates from counts.json", heroHtml.includes('Look up about <span id="lede-n">31,000</span> cards and sealed products, free, no account.') && index.includes("Math.round(items/1000)*1000"));
 t("the hero has no button row, bullets, OPEN pill or Open the Feed button", !heroHtml.includes('class="actions"') && !heroHtml.includes("<ul") && !heroHtml.includes("<b>Open</b>") && !heroHtml.includes("Open the Feed"));
-t("search sits above the since block", index.indexOf('class="hero-search"') > index.indexOf("<h1>") && index.indexOf('class="hero-search"') < index.indexOf('id="since-visit"'));
-t("the wall slot sits in the hero and the heatmap slot follows it", heroHtml.includes('<div class="wall" id="home-wall"></div>') && index.indexOf('id="home-pulse"') > index.indexOf('id="home-wall"') && index.indexOf('id="home-pulse"') < index.indexOf('id="since-visit"'));
+t("search sits above the feature tools", index.indexOf('class="hero-search"') > index.indexOf("<h1>") && index.indexOf('class="hero-search"') < index.indexOf('id="home-tools"'));
+t("the wall slot sits in the hero and the feature tools follow it", heroHtml.includes('<div class="wall" id="home-wall"></div>') && index.indexOf('id="home-tools"') > index.indexOf('id="home-wall"') && index.indexOf('id="home-tools"') < index.indexOf('id="list"'));
 t("an empty wall takes no space", /\.wall:empty\{display:none\}/.test(css));
 t("the Updated pill keeps the ids the page script fills", heroHtml.includes('<p class="beta" id="fresh"><span class="pill" id="fresh-line"></span></p>'));
 t("the hero CSS has no hex color and no raw rgb", !/#[0-9A-Fa-f]{3,8}\b/.test(css.replace(/&#\d+;/g, "")) && !/rgba?\(/.test(css));

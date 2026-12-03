@@ -91,7 +91,7 @@ t("a price without a date is left off the card", !frameSvg(new URLSearchParams("
 t("copy has no dash, sold, or advice", [formatLine({ name: "Evolving Skies Booster Box", pct: -4.2, since: "2026-10-18", listings: 12 }), know, first.title, again.title, sameDay.note, quietDay.note, "Nothing saved on this device yet. Tap Watch on a product page.", "Type two product ids, then tap Show."].every((line) => !/[\u2014\u2013]/.test(line) && !BANNED.test(line)));
 
 const home = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-t("home hides a first visit and asks only for watched ids", home.includes('if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(since)){ box.hidden=true; since=""; }') && home.includes('localStorage.getItem("catchem-product-watch"') && home.includes('+"ids="+encodeURIComponent(ids.join(","))') && !home.includes("this morning") && !home.includes("Biggest moves this week"));
+t("home no longer hosts the since-visit list", !home.includes('id="since-visit"') && !home.includes("catchem-product-watch") && !home.includes("this morning") && !home.includes("Biggest moves this week"));
 const page = renderWatch("Updated Oct 25");
 t("watch page has an empty state and no account", page.includes("Nothing saved on this device yet. Tap Watch on a product page.") && page.includes('data-rv-page="watch"') && page.includes('id="rv-changed"') && !/sign in to watch/i.test(page) && !page.includes("you missed"));
 

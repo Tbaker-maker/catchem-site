@@ -27,7 +27,10 @@ for (const line of ["Morning Brief", "Open collection", "Cost to finish", "listi
 }
 
 const indexMod = readFileSync(new URL("../src/index.mjs", import.meta.url), "utf8");
-t("worker paints strip on home", indexMod.includes("paintHomeBriefStrip"));
+t("worker still calls the painter", indexMod.includes("paintHomeBriefStrip"));
+const home = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+t("the feature-led home does not get a number strip", home.includes('id="home-tools"') && paintHomeBriefStrip(home) === home);
+
 
 if (fail) { console.error(fail + " failed"); process.exit(1); }
 console.log("home-brief-strip tests passed");
