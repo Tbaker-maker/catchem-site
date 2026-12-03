@@ -6251,7 +6251,8 @@ function cardEl(card, facts){
     else numbers='<section class="numbers-block"><h4>The numbers</h4>'+extraBits+"</section>";
   }
   el.innerHTML=head+diveLink+numbers+'<button type="button" data-act="track">Track</button><div class="vote-block"><p class="vote-q">'+voteLabel+'</p><div class="feed-acts"><button type="button" data-vote="up">Up</button><button type="button" data-vote="sideways">Sideways</button><button type="button" data-vote="down">Down</button></div><p class="vote muted"></p></div><form class="track-sheet"><p>'+dmLine+'</p><label><input type="checkbox" data-opt="price" checked> Price moves 10% either way</label>'+supplyBox+'<button type="button" data-act="custom">Customize</button><div class="custom" hidden><input name="pct" inputmode="decimal" aria-label="Percent" placeholder="Percent" value="10"><input name="price" inputmode="decimal" aria-label="Price" placeholder="Price"><select name="direction" aria-label="Which way"><option value="either">Either way</option><option value="up">Up</option><option value="down">Down</option></select>'+supplyFields+'</div><button type="submit">Save</button><p class="sheet-note muted"></p></form>';
-  const readPhoto=photoEl(card);
+  // On a read page the sheet hero already has the photo, once.
+  const readPhoto=(typeof pageMode!=="undefined" && pageMode==="read")?null:photoEl(card);
   if(readPhoto) el.insertBefore(readPhoto, el.firstChild);
   const sheet=el.querySelector(".track-sheet");
   const note=sheet.querySelector(".sheet-note");

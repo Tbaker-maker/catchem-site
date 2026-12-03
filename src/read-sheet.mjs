@@ -109,7 +109,8 @@ export function priceBits(read) {
     const diff = Math.round((Number(ebay.amount) - Number(tcg.amount)) * 100) / 100;
     if (diff !== 0) gap = `${sealed ? "Median ask" : "eBay ask"} is ${money(Math.abs(diff))} ${diff > 0 ? "above" : "under"} ${sealed ? "the TCGplayer market" : "the TCGplayer price"}`;
   }
-  return { line: out.join(". "), gap };
+  const ask = out.length > 1 ? out[1] : "";
+  return { line: out.join(". "), gap, ask };
 }
 
 function chip(text) {
@@ -510,14 +511,16 @@ export function readSheet(read, ctx = {}) {
   const rarity = String(meta.rarity || it.rarity || "").trim();
   const artist = String(meta.artist || it.artist || "").trim();
   const bits = [number, rarity, artist ? `Illustrated by ${artist}` : ""].filter(Boolean);
-  // The card photo, name and price show once, in the card below. The sheet keeps the labelled facts and the numbers table.
-  const hero = (logo || bits.length)
-    ? `<div class="rd-hero"><div><div class="rd-meta">${logo ? `<img class="rd-logo" alt="" src="${esc(logo)}" height="28">` : ""}${bits.map((bit) => `<span>${esc(bit)}</span>`).join("")}</div></div></div>`
+  // The photo stays on the sheet so it is in the first HTML. The name, price and date show once, in the table (and the card title below).
+  const face = safeSrc(read.image);
+  const hero = (face || logo || bits.length)
+    ? `<div class="rd-hero">${face ? `<img class="rd-face" alt="" src="${esc(face)}" width="120" height="168" decoding="async" onerror="this.remove()">` : ""}<div><div class="rd-meta">${logo ? `<img class="rd-logo" alt="" src="${esc(logo)}" height="28">` : ""}${bits.map((bit) => `<span>${esc(bit)}</span>`).join("")}</div></div></div>`
     : "";
   const fc = factCards(facts || {}, read);
   const bdLine = oneSentence(String(facts?.line || facts?.breakdown?.sections?.[0]?.text || "").trim());
   const bdHtml = bdLine && !/[\u2014\u2013]/.test(bdLine) ? `<p class="rd-line">${esc(bdLine)}</p>` : "";
-  const chipRow = [...(facts ? factChips(facts, { table: true }) : [priceBits(read).gap ? chip(priceBits(read).gap) : ""]), ...rotTagChips(read, ctx)].filter(Boolean).join("");
+  const bitsAsk = priceBits(read);
+  const chipRow = [...(facts ? factChips(facts, { table: true }) : []), bitsAsk.ask ? chip(bitsAsk.ask) : "", bitsAsk.gap ? chip(bitsAsk.gap) : "", ...rotTagChips(read, ctx)].filter(Boolean).join("");
   const chips = chipRow ? `<ul class="rd-chips">${chipRow}</ul>` : "";
   const pattern = patternContradicts(read?.receipt?.gate?.dir ?? read?.receipt?.dir, readMove(read, facts)) ? null : patternSentence(read);
   const patternHtml = (!pattern && fc.pattern) ? fc.pattern : pattern
