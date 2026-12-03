@@ -16,3 +16,50 @@ export function splitName(name, num) {
   variants = variants.filter(function (v) { return v && v !== n && !/^\d+[a-z]?$/i.test(v); });
   return { title: s || String(name == null ? "" : name).trim(), num: n, variants: variants };
 }
+
+
+function escapeRe(s) {
+  return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+// One title that always names the card, its set and its number, so two cards
+// with the same name never look like one card. Example: "Charizard GX, Hidden Fates SV49/SV94".
+export function itemTitle(card) {
+  var raw = String(card && card.name || "").trim();
+  if (!raw) return "";
+  var set = String(card && card.set || "").trim();
+  if (/^tcgcsv-\d+$/i.test(set) || /^pokemon-[a-z0-9-]+$/i.test(set)) set = "";
+  var sn = splitName(raw, card && (card.number || card.num) || "");
+  var title = String(sn.title || raw).trim();
+  var num = String(sn.num || "").trim();
+  var reNum = /\s+#\s*([A-Za-z]{0,6}\d+[A-Za-z]?(?:\/[A-Za-z]{0,6}\d+)?)\s*$/;
+  var hm = title.match(reNum);
+  if (hm) { if (!num) num = hm[1]; title = title.replace(reNum, "").trim(); }
+  if (num && title.length >= num.length && title.slice(-num.length) === num) {
+    title = title.slice(0, -num.length).replace(/[\s#]+$/, "");
+  }
+  var variants = (sn.variants || []).filter(function (v) {
+    if (!v || v === num) return false;
+    if (!set) return true;
+    var a = v.toLowerCase();
+    var b = set.toLowerCase();
+    return a !== b && b.indexOf(a) < 0;
+  });
+  if (variants.length) title = (title + " (" + variants.join(", ") + ")").replace(/\s+/g, " ").trim();
+  if (set && new RegExp("\\s*\\(" + escapeRe(set) + "\\)\\s*$", "i").test(title)) {
+    title = title.replace(new RegExp("\\s*\\(" + escapeRe(set) + "\\)\\s*$", "i"), "").trim();
+  }
+  var trail = title.match(/\s*\(([^()]+)\)\s*$/);
+  if (trail && set && set.toLowerCase().indexOf(trail[1].toLowerCase()) >= 0) {
+    title = title.slice(0, trail.index).trim();
+  }
+  if (!num && !set) return title;
+  if (set && title.toLowerCase().indexOf(set.toLowerCase()) >= 0) {
+    if (!num) return title;
+    if (title.indexOf(num) >= 0) return title;
+    return title + " " + num;
+  }
+  if (set && num) return title + ", " + set + " " + num;
+  if (set) return title + ", " + set;
+  return title + " #" + num;
+}
