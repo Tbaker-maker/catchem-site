@@ -82,6 +82,15 @@ function arrow(trend){
   var text=dir==="flat"?"flat":((n>0?"+":"")+n+"%");
   return '<span class="promo-trend '+dir+'">'+mark+" "+html(text)+" "+html(trend.label)+"</span>";
 }
+function priceLine(row){
+  var day="";
+  if(row&&row.priceDate) day=String(row.priceDate);
+  else if(row&&row.trend&&row.trend.to) day=String(row.trend.to);
+  if(!day) return "";
+  var text=row.stale?("Price as of "+day):day;
+  var cls=row.stale?"muted promo-old":"muted";
+  return '<span class="'+cls+'">'+html(text)+"</span>";
+}
 function pidOf(id){
   var s=String(id||"");
   var mark="tcgcsv-";
@@ -98,11 +107,12 @@ function tile(row, sealed){
   var src=pid?"/api/card-img?pid="+pid:"";
   var img=src?'<img alt="'+html(row.name)+'" width="64" height="89" loading="lazy" decoding="async" class="'+(sealed?"shot":"shot card-face thumb")+'" '+(sealed?"":'data-crop-card="1" onload="if(window.cropCardEdge)cropCardEdge(this)" ')+'src="'+src+'">':'<span class="promo-blank" aria-hidden="true"></span>';
   var bits=[];
+  if(row.set) bits.push(html(row.set));
   if(row.num) bits.push("#"+html(row.num));
+  if(row.variant) bits.push(html(row.variant));
   if(!sealed && row.art) bits.push('<span class="artchip">'+html(row.art)+"</span>");
   if(!sealed && row.source) bits.push(html(row.source));
-  var when=doc&&doc.asOf?String(doc.asOf):"";
-  return '<a class="promo-tile" href="'+href+'">'+img+'<span class="promo-copy"><b>'+html(row.name)+"</b>"+(bits.length?'<span class="muted">'+bits.join(" · ")+"</span>":"")+'<span class="promo-price"><b>'+money(row.price)+"</b>"+arrow(row.trend)+"</span>"+(when?'<span class="muted">'+html(when)+"</span>":"")+"</span></a>";
+  return '<a class="promo-tile" href="'+href+'">'+img+'<span class="promo-copy"><b>'+html(row.name)+"</b>"+(bits.length?'<span class="muted">'+bits.join(" · ")+"</span>":"")+'<span class="promo-price"><b>'+money(row.price)+"</b>"+arrow(row.trend)+"</span>"+priceLine(row)+"</span></a>";
 }
 function draw(){
   var tab=pressed("promo-tabs")||"cards";
@@ -155,7 +165,7 @@ fetch("/data/promos.json").then(function(r){ return r.ok?r.json():null; }).then(
   doc=body&&Array.isArray(body.cards)?body:null;
   if(!doc){ document.getElementById("promo-note").hidden=false; document.getElementById("promo-note").textContent="Promos did not load."; return; }
   var head=document.getElementById("promo-count");
-  if(head) head.textContent=doc.count+" promos tracked. "+(doc.source||"TCGplayer market")+" price, "+String(doc.asOf||"")+".";
+  if(head) head.textContent=doc.count+" promos tracked. "+(doc.source||"TCGplayer market")+" price. Each card shows its own price date. File date "+String(doc.asOf||"")+".";
   draw();
 }).catch(function(){
   var note=document.getElementById("promo-note");
@@ -183,6 +193,7 @@ export function renderPromos() {
 .promo-trend.up{color:var(--up)}
 .promo-trend.down{color:var(--down)}
 .promo-trend.flat{color:var(--dim)}
+.promo-old{color:var(--dim)}
 .art-chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;max-width:100%}
 .art-chips button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:inherit;font:600 13px/1 var(--sans);cursor:pointer}
 .art-chips button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
