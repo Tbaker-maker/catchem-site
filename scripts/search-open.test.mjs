@@ -72,9 +72,9 @@ t("search suggestions name the type and stay 44px", search.includes("finder-type
 const indexHtml = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const env = { ASSETS: { fetch: async () => new Response(indexHtml, { status: 200, headers: { "content-type": "text/html; charset=utf-8" } }) }, FEED_ENABLED: "true" };
 const home = await (await worker.fetch(new Request("https://catchemtcg.com/"), env)).text();
-t("home search has a button, a suggestion list, and still offers the feed", home.includes('id="home-q"') && home.includes('id="home-finder"') && home.includes(">Search</button>") && home.includes("catchem-finder") && home.includes('class="btn btn-primary" href="/feed">Open the Feed'));
+t("home search has a button, a suggestion list, and still offers the feed", home.includes('id="home-q"') && home.includes('id="home-finder"') && home.includes(">Search</button>") && home.includes("catchem-finder") && home.includes('href="/feed">Open the Feed') && !home.includes('class="actions"'));
 t("the catalogue index is not requested until the box is focused", home.indexOf("feed/search/manifest") > home.indexOf("function manifest") && home.includes('addEventListener("focus"'));
-t("home suggestions do not add another feed link", (home.match(/href="\/feed"/g) || []).length === 4);
+t("home suggestions do not add another feed link", (home.match(/href="\/feed"/g) || []).length === 3);
 t("no em dash in the new search copy", !/\u2014|\u2013/.test(home.slice(home.indexOf("hero-search"), home.indexOf("hero-search") + 2500)));
 const finderAt = home.indexOf("catchem-finder");
 const finderScript = home.slice(finderAt, home.indexOf("</script>", finderAt));
