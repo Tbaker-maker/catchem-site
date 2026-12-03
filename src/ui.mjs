@@ -5060,8 +5060,8 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
   .fl-item{display:flex;flex-direction:column;gap:6px;width:100%;min-width:0}
   .fl-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;width:100%;min-height:64px;padding:8px 12px;border-radius:16px;border:1px solid var(--line);background:var(--panel);color:inherit;text-align:left;font:inherit;cursor:pointer}
   .fl-bits{flex:1 1 100%;min-width:0;max-width:100%}
-  .fl-scroll.up-strip{display:flex;flex-direction:row;align-items:stretch;gap:12px;max-height:none;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;padding:4px 2px 14px;-webkit-mask-image:none;mask-image:none}
-  .up-strip .fl-item{flex:0 0 min(280px,82%);scroll-snap-align:start;width:auto}
+  .fl-scroll.up-strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:12px;max-height:none;overflow:visible;padding:4px 0 14px;-webkit-mask-image:none;mask-image:none}
+  .up-strip .fl-item{width:auto;min-width:0}
   .up-strip .fl-row{align-items:center;min-height:112px}
   .up-strip .fl-row img,.up-strip .fl-ph{flex:0 0 84px;width:84px;height:116px;border-radius:12px;box-shadow:0 8px 18px rgba(20,24,43,.12)}
   .fl-copy{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:4px}
