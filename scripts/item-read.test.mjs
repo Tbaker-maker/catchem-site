@@ -19,10 +19,16 @@ const row = { item: { id: "tcgcsv-1", kind: "single", price: 47.36, priceAsOf: "
 const shard = `{"asOf":"2026-10-14","items":{\n"tcgcsv-0":{"item":{}},\n"tcgcsv-1":${JSON.stringify(row)},\n"tcgcsv-10":{"item":{}}\n}}\n`;
 t("row sliced from shard text by exact id", itemLine(shard, "tcgcsv-1")?.rank?.rank === 8 && itemLine(shard, "tcgcsv-2") === null);
 const h = itemReadBlock(itemLine(shard, "tcgcsv-1"));
-t("7/30/90/1Y changes", ["7-day -2.5%", "30-day -22.3%", "90-day -31.1%", "1Y -30.8%"].every((x) => h.includes(x)));
+t("7/30/90/1Y changes say price and carry full dates", ["7-day price -2.5%, Oct 7, 2026 to Oct 14, 2026", "30-day price -22.3%, Sep 14, 2026 to Oct 14, 2026", "90-day price -31.1%, Jul 16, 2026 to Oct 14, 2026", "1-year price -30.8%, Oct 9, 2025 to Oct 14, 2026"].every((x) => h.includes(x)));
 t("high/low, days since high, rank", h.includes("503 days since the last high") && h.includes("No. 8 of 244"));
-t("listings counted with change", h.includes("12 listings counted, Oct 14, 1-day +20% from Oct 13"));
-t("pattern and set momentum", h.includes("1.2x more likely than usual to rise and finish above the usual move within 7 days") && h.includes("25% of 3,503 past cases vs 20.8% for all items.") && h.includes("singles index -18.3%") && !/\bright\b/i.test(h.replace(/<[^>]+>/g, " ")));
+t("listings counted says count, with the earlier count and date", h.includes("12 listings counted on Oct 14, 1-day count change +20% (10 on Oct 13)"));
+t("set momentum shows", h.includes("singles index -18.3%") && !/\bright\b/i.test(h.replace(/<[^>]+>/g, " ")));
+t("pattern that contradicts a falling item stays hidden", !h.includes("more likely than usual") && !h.includes("Pattern track record"));
+{
+  const up = { ...row, change: { ...row.change, d30: { pct: 6.1, from: "2026-09-14", to: "2026-10-14" } } };
+  const hu = itemReadBlock(up);
+  t("pattern for a rising item shows with its definition", hu.includes("1.2x more likely than usual to rise and finish above the usual move within 7 days") && hu.includes("25% of 3,503 past cases vs 20.8% for all items.") && hu.includes("rose 3% or more and by more than the usual move that day"));
+}
 t("what-we-see line", h.includes("44% under its high"));
 t("no invented Near Mint label", !h.includes("(Near Mint)") && !h.includes("NM $"));
 t("Rip and rotation skipped when the page already has them", !itemReadBlock(row, { skipRip: true, skipRotation: true }).includes("Rip value") && !itemReadBlock(row, { skipRotation: true }).includes("Mark I"));

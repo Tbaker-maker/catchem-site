@@ -1,7 +1,7 @@
 import { ROOT_CSS } from "./design.mjs";
 // "Our read" block on /c/* and /p/* pages, from the item's row in feed/items/<set>.json.
 // Every figure carries its date. Empty fields hide; no block when nothing is backed.
-import { factChips, factCards } from "./read-sheet.mjs";
+import { factChips, factCards, READ_FOOT } from "./read-sheet.mjs";
 import { banGuard } from "./advice-rules.mjs";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -15,10 +15,8 @@ export function itemReadBlock(f, { skipRip = false, skipRotation = false, skipWi
   if (!f || typeof f !== "object") return "";
   const doc = { ...f, id: f.id || "item", asOf: f.asOf || f.item?.priceAsOf || "", kind: kind || f.kind || f.item?.kind || "" };
   if (skipRip) delete doc.rip;
-  const chips = factChips({ ...doc, change: { ...(doc.change || {}), d30: undefined, y1: undefined } });
-  const ch = doc.change || {};
-  const windows = [["7-day", ch.d7], ["30-day", ch.d30], ["90-day", ch.d90], ["1Y", ch.y1]].filter(([, c]) => c && Number.isFinite(c.pct) && short(c.from))
-    .map(([l, c]) => `<li class="rd-chip">${esc(`${l} ${pp(c.pct)}, ${short(c.from)} to ${short(c.to)}`)}</li>`);
+  // Same chips, same order as the feed read: listings counted, price windows, eBay gap, rotation.
+  const chips = factChips(skipWindows ? { ...doc, change: {} } : doc);
   if (!skipRotation && doc.rotation && (doc.rotation.mark || doc.rotation.status)) chips.push(`<li class="rd-chip">${esc([doc.rotation.mark ? `Mark ${doc.rotation.mark}` : "", doc.rotation.status].filter(Boolean).join(" · "))}</li>`);
   const fc = factCards(doc);
   const line = String(doc.line || doc.breakdown?.sections?.[0]?.text || "").trim();
@@ -30,17 +28,17 @@ export function itemReadBlock(f, { skipRip = false, skipRotation = false, skipWi
     .slice(0, 2)
     .map((s) => `<p class="ir-detail"><strong>${esc(s.title || "Detail")}</strong> ${esc(s.text)}${s.note ? ` <span class="muted">${esc(s.note)}</span>` : ""}</p>`)
     .join("");
-  const all = [...(skipWindows ? [] : windows), ...chips];
+  const all = chips;
   const cardsHtml = fc.ordered || `${fc.range || ""}${fc.cards.join("")}${fc.similar || ""}`;
   const body = `${lineHtml}${detail}${all.length ? `<ul class="rd-chips">${all.join("")}</ul>` : ""}${fc.pattern}${cardsHtml ? `<div class="rd-cards">${cardsHtml}</div>` : ""}`;
   if (!body) return "";
-  return `<section class="item-read" aria-label="Our read"><style>${ROOT_CSS}${CSS}</style><h2>Our read</h2>${body}<p class="muted ir-src">${esc(`From our dated files. TCGplayer market, eBay asks and listings counted. As of ${short(doc.asOf)}.`)}</p></section>`;
+  return `<section class="item-read" aria-label="Our read"><style>${ROOT_CSS}${CSS}</style><h2>Our read</h2>${body}<p class="muted ir-src">${esc(`Source: TCGplayer market prices, eBay asks and listings counted. As of ${short(doc.asOf)}.`)}</p>${READ_FOOT}</section>`;
 }
 
 const CSS = `.item-read{display:grid;gap:12px;margin:16px 0;padding:16px;border-radius:20px;background:var(--paper);border:1px solid var(--line)}
 .item-read h2{margin:0;font-size:18px}.ir-line{margin:0;font-size:16px;line-height:1.45}.ir-detail{margin:0;font-size:14px;line-height:1.45}.ir-detail strong{font-weight:650}.ir-src{margin:0;font-size:13px}
 .item-read .rd-chips{display:flex;gap:8px;flex-wrap:wrap;list-style:none;margin:0;padding:0}
-.item-read .rd-chip{min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;background:var(--veil);font:600 14px/1.2 var(--sans)}
+.item-read .rd-chip{min-height:44px;max-width:100%;box-sizing:border-box;display:inline-flex;align-items:center;padding:8px 14px;border-radius:22px;background:var(--veil);font:600 14px/1.3 var(--sans);overflow-wrap:anywhere}
 .item-read .rd-pattern,.item-read .rd-card{padding:14px 16px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
 .item-read .rd-card h3,.item-read .rd-pattern h3{margin:0 0 6px;font-size:15px}.item-read .rd-card p,.item-read .rd-pattern p{margin:0 0 6px}
 .item-read .rd-lead{font-weight:650;font-size:16px;line-height:1.35}

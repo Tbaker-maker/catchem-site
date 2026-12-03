@@ -125,6 +125,10 @@ function changeChip(label, pct, from, to) {
   return chip(`${label} ${shown}, ${a} to ${b}`);
 }
 
+// "1 listing counted", "6 listings counted". Never "1 listings".
+export const countedWords = (n) => `${Number(n).toLocaleString("en-US")} ${Number(n) === 1 ? "listing" : "listings"} counted`;
+const countTail = (span, pctText, prev, prevDay) => (pctText && prev != null && prevDay ? `, ${span >= 7 ? "7-day" : `${span}-day`} count change ${pctText} (${Number(prev).toLocaleString("en-US")} on ${prevDay})` : "");
+
 function listingsChip(read) {
   const kind = String(read?.readKind || read?.kind || "");
   const rec = read?.receipt && typeof read.receipt === "object" ? read.receipt : {};
@@ -140,10 +144,9 @@ function listingsChip(read) {
   if (prev > 0 && prevDay) {
     const pct = Math.round(((n - prev) / prev) * 1000) / 10;
     const span = Math.round((Date.parse(rec.date) - Date.parse(rec.prevDate)) / 86400000);
-    const win = span === 1 ? "1-day" : span >= 7 ? "7-day" : span > 1 ? `${span}-day` : "";
-    change = win ? `, ${win} ${pct > 0 ? "+" : ""}${pct}% from ${prevDay}` : "";
+    change = span >= 1 ? countTail(span, `${pct > 0 ? "+" : ""}${pct}%`, prev, prevDay) : "";
   }
-  return chip(`${n} listings counted, ${day}${change}`);
+  return chip(`${countedWords(n)} on ${day}${change}`);
 }
 
 function chipsFor(read, ctx) {
@@ -154,13 +157,13 @@ function chipsFor(read, ctx) {
   const pct = read?.changePct;
   const from = read?.startDate;
   const to = read?.endDate || read?.asOf;
-  if (days === 7) bits.push(changeChip("7-day", pct, from, to));
+  if (days === 7) bits.push(changeChip("7-day price", pct, from, to));
   if (days === 30 || Number(read?.change30)) {
     const p = days === 30 ? pct : read.change30;
-    bits.push(changeChip("30-day", p, days === 30 ? from : "", days === 30 ? to : read.asOf));
+    bits.push(changeChip("30-day price", p, days === 30 ? from : "", days === 30 ? to : read.asOf));
   }
-  if (days >= 360) bits.push(changeChip("1Y", pct, from, to));
-  else if (Number.isFinite(Number(read?.change365))) bits.push(changeChip("1Y", read.change365, "", read.asOf));
+  if (days >= 360) bits.push(changeChip("1-year price", pct, from, to));
+  else if (Number.isFinite(Number(read?.change365))) bits.push(changeChip("1-year price", read.change365, "", read.asOf));
   const rot = ctx.rotation;
   if (rot && (rot.mark || rot.status)) {
     const when = dayLabel(rot.asOf);
@@ -197,12 +200,27 @@ function contextCard(title, row) {
   return `<article class="rd-card"><h3>${esc(title)}</h3><p>${esc(text)}</p>${note ? `<p class="muted">${esc(note)}</p>` : ""}</article>`;
 }
 
+// A card photo that does not load becomes a plain tile the same size, never a broken-image icon.
+const SIM_IMG_FALLBACK = "this.replaceWith(Object.assign(document.createElement('span'),{className:'rd-ph'}))";
+// Facts files carry a card scan as /img/<set>/<number>. That path has no file; the site serves the picture from /data/editor/tcg.
+export function scanSrc(src) {
+  const m = /^\/img\/([a-z0-9]+)\/([A-Za-z0-9._-]+)$/.exec(String(src || ""));
+  return m ? `/data/editor/tcg/${m[1]}/${m[2]}_hires.png` : String(src || "");
+}
+
+export function simThumb(src) {
+  return `<img alt="" loading="lazy" decoding="async" src="${esc(src)}" width="44" height="62" onerror="${SIM_IMG_FALLBACK}">`;
+}
+
 function similarCards(read, reads) {
   const set = read?.set;
-  const rows = (reads || []).filter((row) => row && row !== read && row.id !== read.id && sameName(row.set, set) && safeSrc(row.image) && String(row.number || "").trim() && String(row.href || "").startsWith("/"));
+  const sealed = read?.kind === "sealed" || read?.item?.kind === "sealed";
+  // A sealed read only compares with other sealed products that have a price and a picture. A card never stands in for one.
+  const rows = (reads || []).filter((row) => row && row !== read && row.id !== read.id && sameName(row.set, set) && safeSrc(scanSrc(row.image)) && String(row.href || "").startsWith("/")
+    && (sealed ? String(row.href).startsWith("/p/") && money(row.price) : String(row.number || "").trim() && !String(row.href).startsWith("/p/")));
   return rows.slice(0, 4).map((row) => {
     const href = String(row.href);
-    return `<a class="rd-sim" href="${esc(href)}"><img alt="" src="${esc(safeSrc(row.image))}" width="44" height="62"><span><b>${esc(row.name || "Card")}</b><small>${esc(row.number)}${money(row.price) ? ` · ${money(row.price)}` : ""}</small></span></a>`;
+    return `<a class="rd-sim" href="${esc(href)}">${simThumb(safeSrc(scanSrc(row.image)))}<span><b>${esc(cleanTitle(row.name) || (sealed ? "Product" : "Card"))}</b><small>${esc([sealed ? "" : row.number, money(row.price)].filter(Boolean).join(" · "))}</small></span></a>`;
   }).join("");
 }
 
@@ -234,12 +252,13 @@ export function factChips(f) {
   const l = f.listings;
   if (l && Number.isInteger(l.n) && l.n > 0 && dayLabel(l.date)) {
     let tail = "";
-    if (Number.isFinite(l.pct) && dayLabel(l.prevDate)) tail = `, ${l.span >= 7 ? "7-day" : `${l.span}-day`} ${pp(l.pct)} from ${shortDay(l.prevDate)}`;
-    out.push(chip(`${l.n} listings counted, ${shortDay(l.date)}${tail}`));
+    if (Number.isFinite(l.pct) && dayLabel(l.prevDate) && l.prev != null) tail = countTail(l.span, pp(l.pct), l.prev, shortDay(l.prevDate));
+    out.push(chip(`${countedWords(l.n)} on ${shortDay(l.date)}${tail}`));
   }
   const c = f.change || {};
-  if (c.d30 && dayLabel(c.d30.from)) out.push(chip(`30-day ${pp(c.d30.pct)}, ${shortDay(c.d30.from)} to ${shortDay(c.d30.to)}`));
-  if (c.y1 && dayLabel(c.y1.from)) out.push(chip(`1Y ${pp(c.y1.pct)}, ${dayLabel(c.y1.from)} to ${dayLabel(c.y1.to)}`));
+  for (const [label, w] of [["7-day price", c.d7], ["30-day price", c.d30], ["90-day price", c.d90], ["1-year price", c.y1]]) {
+    if (w && Number.isFinite(Number(w.pct)) && dayLabel(w.from) && dayLabel(w.to)) out.push(chip(`${label} ${pp(w.pct)}, ${dayLabel(w.from)} to ${dayLabel(w.to)}`));
+  }
   const g = f.gap;
   const sealed = f.kind === "sealed" || f.item?.kind === "sealed";
   if (g && g.ebay > 0 && g.tcg > 0 && g.diff && dayLabel(g.ebayDate)) {
@@ -268,9 +287,27 @@ function momentumCard(m) {
   return `<article class="rd-card" data-bd="momentum">${inner}</article>`;
 }
 
-export function factCards(f) {
+// The move the read is about, as a percent: its own window change, else the 30-day change, else the drop from the high.
+export function readMove(read, f) {
+  const own = Number(read?.changePct);
+  if (read?.changePct != null && read?.changePct !== "" && Number.isFinite(own)) return own;
+  const d30 = Number(f?.change?.d30?.pct);
+  if (Number.isFinite(d30) && f?.change?.d30) return d30;
+  const fh = Number(f?.range?.fromHighPct);
+  return Number.isFinite(fh) && f?.range ? fh : null;
+}
+
+// A pattern is a group statement about past cases. When its direction is the opposite of what this read says happened, it only confuses, so it stays off the page.
+export function patternContradicts(dir, move) {
+  if (!Number.isFinite(move) || move === 0) return false;
+  const d = String(dir || "up").toLowerCase();
+  return (d === "up" && move < 0) || (d === "down" && move > 0);
+}
+
+export function factCards(f, read) {
   const none = { range: "", pattern: "", cards: [], similar: "", ordered: "" };
   if (!f || typeof f !== "object") return none;
+  const sealed = f.kind === "sealed" || f.item?.kind === "sealed";
   const r = f.range;
   let range = "";
   if (r && r.high && r.low && dayLabel(r.high.date) && dayLabel(r.low.date) && r.high.date !== r.low.date) {
@@ -279,14 +316,14 @@ export function factCards(f) {
       r.daysSinceHigh > 0 && Number.isFinite(r.fromHighPct) ? `${r.daysSinceHigh} ${r.daysSinceHigh === 1 ? "day" : "days"} since the last high, now ${Math.abs(r.fromHighPct)}% under it.` : (r.daysSinceHigh === 0 ? "At its high on file tonight." : ""),
       f.rank && f.rank.rank > 0 ? `No. ${f.rank.rank} of ${f.rank.of} by price in ${f.rank.set}.` : "",
     ].filter(Boolean);
-    range = `<article class="rd-card" data-bd="range"><h3>${esc(dayLabel(r.from) ? `High and low since ${shortDay(r.from)}` : "High and low")}</h3>${lines.map((x) => `<p>${esc(x)}</p>`).join("")}<p class="muted">${esc(`TCGplayer market, ${dayLabel(r.from)} to ${dayLabel(r.now?.date || f.asOf)}`)}</p></article>`;
+    range = `<article class="rd-card" data-bd="range"><h3>${esc(dayLabel(r.from) ? `High and low, ${dayLabel(r.from)} to ${dayLabel(r.now?.date || f.asOf)}` : "High and low")}</h3>${lines.map((x) => `<p>${esc(x)}</p>`).join("")}<p class="muted">${esc(`TCGplayer market, ${dayLabel(r.from)} to ${dayLabel(r.now?.date || f.asOf)}`)}</p></article>`;
   }
   let pattern = "";
   const p = f.pattern;
-  const copy = patternCopy(p);
+  const copy = patternContradicts(p?.dir, readMove(read, f)) ? null : patternCopy(p);
   if (copy) {
     const when = (p.keys || []).map((k) => KEY_WORDS[k]).filter(Boolean).join(", ");
-    const bits = [copy.small];
+    const bits = [copy.small, "A past case counts when the price rose 3% or more and by more than the usual move that day (the middle change of all products). This describes a group, not this product."];
     if (when) bits.push(`Why it matches: ${when}.`);
     if (shortDay(p.asOf)) bits.push(`Our nightly files, ${shortDay(p.asOf)}.`);
     pattern = `<section class="rd-pattern" data-bd="pattern"><h3>Pattern track record</h3><p class="rd-lead">${esc(copy.lead)}</p>${siteBars(copy)}<p class="rd-small">${esc(bits.join(" "))}</p></section>`;
@@ -308,9 +345,9 @@ export function factCards(f) {
     const oddsBit = odds ? ` ${odds} beat the price.` : "";
     byId.rip = card("Rip value", `Expected contents ${money(rip.contentsEV)} vs ${money(rip.price)} sealed (${pp(rip.roiPct)}).${oddsBit}`, `History-based estimate from dated pull rates, ${dayLabel(rip.asOf)}. Not advice`).replace("<article class=\"rd-card\">", "<article class=\"rd-card\" data-bd=\"rip\">");
   }
-  const sims = (Array.isArray(f.similar) ? f.similar : []).filter((x) => safeSrc(x.image) && String(x.href || "").startsWith("/")).slice(0, 4).map((x) =>
-    `<a class="rd-sim" href="${esc(x.href)}"><img alt="" loading="lazy" src="${esc(safeSrc(x.image))}" width="44" height="62"><span><b>${esc(cleanTitle(x.name))}</b><small>${esc([x.number, money(x.price)].filter(Boolean).join(" · "))}</small></span></a>`).join("");
-  const similar = sims ? `<article class="rd-card" data-bd="similar"><h3>Similar by price in this set</h3><div class="rd-sims">${sims}</div><p class="muted">${esc(`TCGplayer market, ${dayLabel(f.asOf)}`)}</p></article>` : "";
+  const sims = (Array.isArray(f.similar) ? f.similar : []).filter((x) => safeSrc(scanSrc(x.image)) && String(x.href || "").startsWith("/") && (!sealed || (money(x.price) && String(x.href).startsWith("/p/")))).slice(0, 4).map((x) =>
+    `<a class="rd-sim" href="${esc(x.href)}">${simThumb(safeSrc(scanSrc(x.image)))}<span><b>${esc(cleanTitle(x.name))}</b><small>${esc([sealed ? "" : x.number, money(x.price)].filter(Boolean).join(" · "))}</small></span></a>`).join("");
+  const similar = sims ? `<article class="rd-card" data-bd="similar"><h3>${sealed ? "Similar products" : "Similar cards"} by price in this set</h3><div class="rd-sims">${sims}</div><p class="muted">${esc(`TCGplayer market, ${dayLabel(f.asOf)}`)}</p></article>` : "";
   if (similar) byId.similar = similar;
 
   // Prefer the breakdown order from Catchem-data when present so each read's panel leads with what matters for that item.
@@ -336,8 +373,8 @@ const SHEET_CSS = `<style>${ROOT_CSS}
 .rd-hero img.rd-face{width:120px;height:auto;border-radius:16px;background:var(--paper);object-fit:contain}
 .rd-logo{height:28px;width:auto;border-radius:8px;background:var(--surface)}
 .rd-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}
-.rd-chips{display:flex;gap:8px;overflow-x:auto;list-style:none;margin:0;padding:0 0 4px}
-.rd-chip{flex:none;min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;background:var(--veil);font:600 14px/1.2 var(--sans)}
+.rd-chips{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0 0 4px}
+.rd-chip{flex:0 1 auto;max-width:100%;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;padding:8px 14px;border-radius:22px;background:var(--veil);font:600 14px/1.3 var(--sans);overflow-wrap:anywhere}
 .rd-pattern h3,.rd-card h3{margin:0 0 6px;font-size:15px}.rd-pattern p,.rd-card p{margin:0 0 6px}
 .rd-pattern,.rd-card{padding:14px 16px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
 .rd-lead{font-weight:650;font-size:16px;line-height:1.35}
@@ -351,7 +388,7 @@ const SHEET_CSS = `<style>${ROOT_CSS}
 .rd-cards{display:grid;gap:10px}
 .rd-sims{display:flex;flex-direction:column;gap:8px}
 .rd-sim{display:flex;gap:8px;align-items:center;min-height:44px;color:inherit;text-decoration:none}
-.rd-sim img{width:44px;height:62px;object-fit:contain;border-radius:8px;background:var(--paper)}
+.rd-sim img,.rd-ph{width:44px;height:62px;object-fit:contain;border-radius:8px;background:var(--paper);flex:none}.rd-ph{display:inline-block;border:1px solid var(--line)}
 .rd-sim small{display:block;color:var(--dim);font-weight:500;font-size:14px}
 a.rd-mom{display:block;color:inherit;text-decoration:none;min-height:44px}
 .rd-spark-wrap{position:relative}.rd-spark-wrap .rd-spark{margin-bottom:0}.rd-yl{position:absolute;left:4px;font-size:11px;line-height:1.2;padding:1px 5px;border-radius:6px;background:var(--surface);color:var(--dim);border:1px solid var(--veil)}.rd-yl-t{top:2px}.rd-yl-b{bottom:2px}.rd-spark-x{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);margin:2px 0 6px}
@@ -359,6 +396,9 @@ a.rd-mom:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
 .rd-spark{display:block;width:100%;height:72px;min-height:72px;max-width:100%;margin:2px 0 8px}
 @media(min-width:800px){.rd-cards{grid-template-columns:1fr 1fr}.rd-sims{flex-direction:row;flex-wrap:wrap}}
 </style>`;
+
+// Said once on every read: the one-line price lag, the take note and the link to the definitions page.
+export const READ_FOOT = `<p class="rd-foot muted">${esc("TCGplayer market prices are published the day before the date shown. A take is our read of the numbers, not advice.")} <a href="/definitions">What these terms mean</a></p>`;
 
 export function readSheet(read, ctx = {}) {
   if (!read || typeof read !== "object") return "";
@@ -374,16 +414,16 @@ export function readSheet(read, ctx = {}) {
     ? { line: `${it.condition === "NM" ? "NM " : ""}${money(it.price)} TCGplayer, ${dayLabel(it.priceAsOf)}`, gap: "" }
     : priceBits(read);
   const name = cleanTitle(String(read.name || meta.name || "").trim());
-  const bits = [number, rarity, artist].filter(Boolean);
+  const bits = [number, rarity, artist ? `Illustrated by ${artist}` : ""].filter(Boolean);
   const hero = (face || logo || name || bits.length || prices.line)
     ? `<div class="rd-hero">${face ? `<img class="rd-face" alt="" src="${esc(face)}" width="120" height="168" decoding="async" onerror="this.remove()">` : ""}<div>${name ? `<h2>${esc(name)}</h2>` : ""}<div class="rd-meta">${logo ? `<img class="rd-logo" alt="" src="${esc(logo)}" height="28">` : ""}${bits.map((bit) => `<span>${esc(bit)}</span>`).join("")}</div>${prices.line ? `<p>${esc(prices.line)}</p>` : ""}</div></div>`
     : "";
-  const fc = factCards(facts || {});
+  const fc = factCards(facts || {}, read);
   const bdLine = String(facts?.line || facts?.breakdown?.sections?.[0]?.text || "").trim();
   const bdHtml = bdLine && !/[\u2014\u2013]/.test(bdLine) ? `<p class="rd-line">${esc(bdLine)}</p>` : "";
   const chipRow = facts ? [!facts.listings ? listingsChip(read) : "", ...factChips(facts), ...rotTagChips(read, ctx)].filter(Boolean).join("") : chipsFor(read, ctx);
   const chips = chipRow ? `<ul class="rd-chips">${chipRow}</ul>` : "";
-  const pattern = patternSentence(read);
+  const pattern = patternContradicts(read?.receipt?.gate?.dir ?? read?.receipt?.dir, readMove(read, facts)) ? null : patternSentence(read);
   const patternHtml = (!pattern && fc.pattern) ? fc.pattern : pattern
     ? `<section class="rd-pattern"><h3>Pattern track record</h3><p class="rd-lead">${esc(pattern.text)}</p>${siteBars(pattern)}${pattern.small ? `<p class="rd-small">${esc(pattern.small)}</p>` : ""}${pattern.era ? `<p class="rd-era">Held in every era on file</p>` : ""}${pattern.source || dayLabel(pattern.asOf) ? `<p class="muted">${esc([pattern.source, dayLabel(pattern.asOf)].filter(Boolean).join(" · "))}</p>` : ""}</section>`
     : "";
@@ -397,12 +437,13 @@ export function readSheet(read, ctx = {}) {
     contextCard("Release cycle", peers.find((row) => row.readKind === "release-cycle" && (sameName(row.name, setName) || sameName(row.set, setName)))),
     contextCard("Rip value", peers.find((row) => row.readKind === "rip" && (sameName(row.sku, read.sku) || sameName(row.name, read.name)))),
   ].filter(Boolean).join("");
-  const sims = fc.similar ? "" : similarCards(read, peers);
+  const isSealedRead = read?.kind === "sealed" || it.kind === "sealed" || facts?.kind === "sealed";
+  const sims = fc.similar ? "" : similarCards(isSealedRead && read?.kind !== "sealed" ? { ...read, kind: "sealed" } : read, peers);
   const have = new Set((fc.cards.join("").match(/<h3>[^<]+<\/h3>/g) || []));
   const peerCards = (cards.match(/<article class="rd-card">[\s\S]*?<\/article>/g) || []).filter((a) => !have.has((a.match(/<h3>[^<]+<\/h3>/) || [""])[0])).join("");
   const bodyCards = fc.ordered || (fc.range + fc.cards.join("") + (fc.similar || ""));
-  const all = bodyCards + peerCards + (!fc.similar && sims ? `<article class="rd-card"><h3>Similar cards</h3><div class="rd-sims">${sims}</div></article>` : "");
+  const all = bodyCards + peerCards + (!fc.similar && sims ? `<article class="rd-card"><h3>${isSealedRead ? "Similar products" : "Similar cards"}</h3><div class="rd-sims">${sims}</div></article>` : "");
   const context = all ? `<div class="rd-cards">${all}</div>` : "";
   if (!hero && !bdHtml && !chips && !patternHtml && !context) return "";
-  return `<section class="read-sheet" id="read-sheet" aria-label="Read details">${SHEET_CSS}${hero}${bdHtml}${chips}${patternHtml}${context}</section>`;
+  return `<section class="read-sheet" id="read-sheet" aria-label="Read details">${SHEET_CSS}${hero}${bdHtml}${chips}${patternHtml}${context}${READ_FOOT}</section>`;
 }

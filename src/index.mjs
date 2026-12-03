@@ -60,7 +60,7 @@ import { patternSentence, priceBits } from "./read-sheet.mjs";
 import { renderLegal, LEGAL_PATHS } from "./legal.mjs";
 import { addError, topErrors } from "./client-log.mjs";
 import {
-  clockLabel, feedReads, readYearChart, priceBannerLine, readStaleAgainstCard, renderAll, renderArtist, renderArtists, renderCard, renderDive, renderFeed, renderMethod, renderMine, renderMovers,
+  clockLabel, feedReads, readYearChart, priceBannerLine, readStaleAgainstCard, renderAll, renderArtist, renderArtists, renderCard, renderDive, renderFeed, renderMethod, renderDefinitions, renderMine, renderMovers,
   renderPokemon, renderPost, renderPostClosed, renderPremium, renderPremiumResult, renderRetired, renderSearch, renderSetShell, renderSets, renderSetValue, renderSupply, renderToday, todayStrip, heroToday, renderTrackRecord, renderTrackRecordHidden, trackRecordIsOpen, setTrackRecordOpen, setPostOfficeOpen, setOpenAccess, renderCompare, renderStatus, renderRotation, renderReleases, renderSetValuePage, renderPractice, renderNotFound, renderWatch, setPriceBanner, quickView, cardPriceSeries,
 } from "./ui.mjs";
 import { postOfficeOn, paintHomePostOffice } from "./post-office-flag.mjs";
@@ -177,6 +177,7 @@ export function pageKind(pathname) {
   if (path === "/explore") return "explore";
   if (path === "/receipts") return "receipts";
   if (path === "/methodology") return "method";
+  if (path === "/definitions") return "definitions";
   if (path === "/rotation") return "rotation";
   if (path === "/ir-watchlist") return "ir-watchlist";
   if (path === "/indexes") return "indexes";
@@ -1217,6 +1218,7 @@ export async function renderPath(pathname, fetchImpl = fetch, opts = {}) {
   }
   if (kind === "watch") return html(renderWatch(stamp, pageOpts));
   if (kind === "receipts") return home302();
+  if (kind === "definitions") return html(renderDefinitions(stamp, pageOpts));
   if (kind === "method") return html(renderMethod(await loadJson("counts.json", fetchImpl).catch(() => null), stamp, pageOpts));
   if (kind === "rotation") return html(renderRotation(stamp, pageOpts));
   if (kind === "legal") return html(renderLegal(LEGAL_PATHS[path], stamp, pageOpts));
@@ -1942,7 +1944,7 @@ export async function withoutPostOfficeInSitemap(res, open) {
 // already ship in later shards. /promos is omitted while that route 404s.
 // Tool and trust pages are listed too, so a launch crawl finds them without a
 // card link. Each one answers 200 on the live site.
-export const CORE_SITEMAP_PATHS = ["/", "/releases", "/weekly", "/scanner", "/heatmap", "/indexes", "/explore", "/rip", "/sets", "/methodology", "/terms", "/privacy", "/disclaimer"];
+export const CORE_SITEMAP_PATHS = ["/", "/releases", "/weekly", "/scanner", "/heatmap", "/indexes", "/explore", "/rip", "/sets", "/methodology", "/definitions", "/terms", "/privacy", "/disclaimer"];
 
 export async function withReleasesInSitemap(res) {
   if (!res || !res.ok) return res;

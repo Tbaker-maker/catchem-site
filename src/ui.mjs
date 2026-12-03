@@ -3077,15 +3077,17 @@ function productCopyFact({ card, opts, endDay, series, held, price, listings }) 
 
 function feedFactPool(rows) {
   const bits = [];
+  const seenIds = new Set();
   for (const row of rows || []) {
     const html = copyFactHtml(readFactInput(row));
     if (!html) continue;
     const id = String(row?.id || "");
-    if (!id || /["'<>]/.test(id)) continue;
+    if (!id || /["'<>]/.test(id) || seenIds.has(id)) continue;
+    seenIds.add(id);
     bits.push(html.replace('class="copy-fact"', `class="copy-fact" data-fact-for="${esc(id)}"`));
   }
   if (!bits.length) return "";
-  return `<style>${COPY_FACT_CSS}</style><div id="copy-fact-pool">${bits.join("")}</div><script>${COPY_FACT_JS}</script><script>(function(){var pool=document.getElementById("copy-fact-pool");var host=document.getElementById("feed-one");if(!pool||!host)return;function place(){var cards=host.querySelectorAll("article.feed-card");for(var c=0;c<cards.length;c++){var card=cards[c];if(card.querySelector(".copy-fact"))continue;var id=card.id&&card.id.indexOf("r-")===0?card.id.slice(2):"";if(!id)continue;var nodes=pool.querySelectorAll("[data-fact-for]");for(var i=0;i<nodes.length;i++){if(nodes[i].getAttribute("data-fact-for")===id){card.appendChild(nodes[i]);break;}}}}place();if(window.MutationObserver)new MutationObserver(place).observe(host,{childList:true,subtree:true});})();</script>`;
+  return `<style>${COPY_FACT_CSS}</style><div id="copy-fact-pool" hidden style="display:none">${bits.join("")}</div><script>${COPY_FACT_JS}</script><script>(function(){var pool=document.getElementById("copy-fact-pool");var host=document.getElementById("feed-one");if(!pool||!host)return;function place(){var cards=host.querySelectorAll("article.feed-card");for(var c=0;c<cards.length;c++){var card=cards[c];if(card.querySelector(".copy-fact"))continue;var id=card.id&&card.id.indexOf("r-")===0?card.id.slice(2):"";if(!id)continue;var nodes=pool.querySelectorAll("[data-fact-for]");for(var i=0;i<nodes.length;i++){if(nodes[i].getAttribute("data-fact-for")===id){card.appendChild(nodes[i]);break;}}}}place();if(window.MutationObserver)new MutationObserver(place).observe(host,{childList:true,subtree:true});})();</script>`;
 }
 
 function renderSingleCard({ card, opts, price, endDay, hist, priceSeries, rangeRow, img, setBit, held = false }) {
@@ -3330,7 +3332,7 @@ export function premiumFlagLine(card) {
   if (!word) return "";
   const bg = card.premiumFlag === "below" ? "var(--up-bg)" : "var(--veil)";
   const fg = card.premiumFlag === "below" ? "var(--up)" : "var(--ink)";
-  return `<p class="prem-flag" style="display:inline-block;margin:8px 0;border-radius:999px;padding:3px 10px;background:${bg};color:${fg};border:1px solid var(--line);font:600 13px/1.4 var(--sans)">${esc(word)}</p>`;
+  return `<p class="prem-flag" style="display:inline-block;margin:8px 0;border-radius:999px;padding:3px 10px;background:${bg};color:${fg};border:1px solid var(--line);font:600 13px/1.4 var(--sans)">${esc(word)}</p><p class="prem-legend muted" style="margin:0 0 8px;font-size:13px">Latest price compared with its own usual price. <a href="/definitions#usual-premium">What this means</a></p>`;
 }
 
 export function heldPanels(opts = {}) {
@@ -4592,6 +4594,31 @@ export function renderMethod(counts, stamp, opts = {}) {
   return chrome("", body, "Methodology", stamp, "", feedNav(opts));
 }
 
+export const DEFINITIONS = [
+  ["Listings counted", "The number of active eBay listings we counted for a product on the date shown. Each night we ask eBay for listings that match the product's category, condition and title rules, look at a sample of them, and scale the total by the share that matched. It is a count of listings for sale, not sales. The 7-day change on this line is the change in that count, not in price."],
+  ["High and low on file", "The highest and lowest TCGplayer market price in the days we have on file for that product, from the start date shown in the heading to the date shown. If the same price appears on several days, the low is dated the first day it was reached and the high the most recent day it was reached."],
+  ["Set index", "A line that shows how the priced cards or products of one set moved together. Singles and sealed products are never mixed in one index. The level on the chart is the index level on that day, not a price in dollars."],
+  ["Chain-linked", "Each day's index level is the day before multiplied by that day's move across the products that have a price on both days. A product that joins or leaves does not cause a jump, and a day without a price is left as a gap."],
+  ["Usual premium", "A flag that compares a product's latest price with its own usual price, the middle of its earlier daily prices. Below its usual premium means it sits under that usual level by more than a set margin. Above means over it by more than a set margin. For a card, the flag is the one for its set's booster box. The margins are not published."],
+  ["Usual move", "The middle price change of all products over the same window, for example 7 days. A product has moved more than the usual move when its own change is higher than that middle change."],
+  ["Pattern track record", "A look back at past windows that shared a trait, for example sets under 90 days old. A past case counts when the price rose 3% or more and by more than the usual move. The bars compare how often that happened in the group with how often it happened across all products. It describes a group, not one product, and windows overlap."],
+  ["Cooling", "A momentum word meaning the price has been falling over the recent weeks and the latest nightly closes do not show it turning back up. It describes the recent past and says nothing about what comes next."],
+  ["Data on file bars", "Bars out of 5 that show how much history we hold for a product. The count is the lower of two scores, how long the product has been on file and how many prices we have. More bars mean more data behind the read."],
+  ["Fees gross and net", "Gross is the move in price before any costs. Net is the move after an assumed 13% selling fee taken from the sale price. The fee is an example: real fees depend on where and how a card is sold."],
+  ["TCGplayer market price dates", "TCGplayer market prices are published the day before the date shown, so a price dated Dec 2 reflects the data published on Dec 1."],
+  ["Community poll", "The Where's it heading? buttons are a reader poll. The count shown next to it is the number of votes cast. A poll shows what readers think, not what will happen."],
+];
+
+export function renderDefinitions(stamp, opts = {}) {
+  const items = DEFINITIONS.map(([term, text]) => `<div class="def"><dt id="${esc(term.toLowerCase().replace(/[^a-z0-9]+/g, "-"))}">${esc(term)}</dt><dd>${esc(text)}</dd></div>`).join("");
+  const body = `<main id="main" tabindex="-1" class="wrap"><style>.defs{margin:16px 0;max-width:44em}.def{padding:14px 0;border-bottom:1px solid var(--line)}.def dt{font:600 18px/1.3 var(--serif);margin:0 0 6px}.def dd{margin:0;font-size:16px;line-height:1.5}</style><h1>Definitions</h1>
+<p>Plain words for the terms on a read. A read is our look at the numbers, not advice.</p>
+<dl class="defs">${items}</dl>
+<p><a href="/methodology">How the numbers are made</a></p>
+</main>`;
+  return chrome("", body, "Definitions", stamp, "", feedNav(opts));
+}
+
 export function renderRotation(stamp, opts = {}) {
   const paras = GUIDE_PARAS.map((p) => `<p class="copy">${esc(p)}</p>`).join("");
   const sources = ROTATION_SOURCES.map((src) => `<li><a href="${esc(src.href)}">${esc(src.label)}</a></li>`).join("");
@@ -5236,7 +5263,6 @@ let filterGen=0;
 let urlIntent="replace";
 let openRead="";
 let moveBusy=false;
-let wheelAt=0;
 function isFact(card){
   if(!card) return false;
   if(card.readKind!=="pokemon" && card.kind!=="pokemon") return false;
@@ -5401,7 +5427,7 @@ function priceRow(card){
   const year=String(card.asOf||"").slice(0,4);
   const stamp=day && /^[0-9]{4}$/.test(year)?'<span class="muted">'+day+", "+year+"</span>":"";
   const src=String(card.source||"").replace(/,? *[0-9]{4}-[0-9]{2}-[0-9]{2}( to)?/g,"").replace(/ *via +tcgcsv/i,"").replace(/[ ,;]+$/,"").trim();
-  const srcBit=src?'<span class="muted"> · '+html(src)+"</span>":"";
+  const srcBit=src && pageMode!=="read"?'<span class="muted"> · '+html(src)+"</span>":"";
   return '<p class="px"><span class="price">'+money(card.price)+"</span>"+stamp+srcBit+winChip("7D", card.change7)+winChip("30D", card.change30)+winChip("90D", card.change90)+"</p>";
 }
 function checkedLine(iso){
@@ -5427,8 +5453,8 @@ function voteLine(choice, counts){
   if(total>=10){
     const best=[{k:"Up",n:up},{k:"Sideways",n:side},{k:"Down",n:down}].sort(function(a,b){return b.n-a.n})[0];
     const share=Math.round((best.n/total)*100);
-    if(share>0) bits.push("Community: "+share+"% "+best.k);
-  }
+    if(share>0) bits.push("Community: "+share+"% "+best.k+", "+total.toLocaleString("en-US")+" votes");
+  } else if(total>0) bits.push(total+(total===1?" vote":" votes")+" so far");
   return bits.join(". ");
 }
 function supplyPreset(card){
@@ -5830,6 +5856,34 @@ function readChartHtml(card){
 function scrubMethodC(t){
   return String(t||"").split(". ").filter(function(x){ return x && !/(need|at least|or more|or less|threshold|cutoff|counted by|matched by|nearest|rule|weight|scor|must |only if|is set at)/i.test(x); }).join(". ").trim();
 }
+const DAY_NAMES=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function dayWords(iso){
+  const s=isoDayOf(iso);
+  if(!s) return "";
+  return DAY_NAMES[Number(s.slice(5,7))-1]+" "+Number(s.slice(8,10))+", "+s.slice(0,4);
+}
+function plainSources(list, raw){
+  const all=(list||[]).concat([raw||""]).join(" ").toLowerCase();
+  const out=[];
+  if(all.indexOf("tcgplayer")>=0 || all.indexOf("tcgcsv")>=0) out.push("TCGplayer market prices");
+  if(all.indexOf("ebay")>=0) out.push("eBay asks");
+  for(let i=0;i<(list||[]).length;i++){
+    const one=String(list[i]||"").toLowerCase();
+    if(one && one.indexOf("tcgplayer")<0 && one.indexOf("tcgcsv")<0 && one.indexOf("ebay")<0 && out.indexOf(list[i])<0) out.push(list[i]);
+  }
+  return out;
+}
+const FEE_RATE=0.13;
+function signedOne(x){
+  const r=Math.round(x*10)/10;
+  return (r>0?"+":"")+r.toLocaleString("en-US",{minimumFractionDigits:1,maximumFractionDigits:1})+"%";
+}
+function feeNote(start, end){
+  if(!(start>0) || !(end>0)) return "";
+  const gross=((end-start)/start)*100;
+  const net=((end*(1-FEE_RATE)-start)/start)*100;
+  return "Example at a 13% selling fee: the move is "+signedOne(gross)+" gross and "+signedOne(net)+" net. Fees vary by where a card is sold.";
+}
 function numbersBlock(card){
   if(!card || typeof card!=="object") return "";
   const rec=card.receipt&&typeof card.receipt==="object"?card.receipt:{};
@@ -5839,9 +5893,13 @@ function numbersBlock(card){
     const s=String(name||"").trim();
     if(s && sources.indexOf(s)<0) sources.push(s);
   }
+  let feeStart=0;
+  let feeEnd=0;
   function addMoney(label, value, date, source){
     const cash=cashOf(value);
     if(!cash) return;
+    if(label==="Start price" || label==="Ask, start") feeStart=Number(value);
+    if(label==="End price" || label==="Ask, end") feeEnd=Number(value);
     rows.push({label:label, value:cash, date:isoDayOf(date)});
     addSource(source);
   }
@@ -5856,7 +5914,7 @@ function numbersBlock(card){
     addMoney("Ask low", rec.low, askDate, "eBay asks");
     addMoney("Ask high", rec.high, askDate, "eBay asks");
     addMoney("Ask median", rec.median, askDate, "eBay asks");
-    addCount("Listing count", rec.count, askDate, "eBay asks");
+    addCount("Listings counted", rec.count, askDate, "eBay asks");
     if(rec.basis) rows.push({label:"Basis", value:String(rec.basis), date:askDate});
   }
   if(rec.askFrom!=null||rec.askTo!=null){
@@ -5877,8 +5935,10 @@ function numbersBlock(card){
   if(!rows.some(function(row){ return row.label==="End price"||row.label==="Market price"||row.label==="Ask, end"; })){
     addMoney("Price", card.price, card.asOf||card.endDate, card.source||"");
   }
-  if(isoDayOf(card.startDate)) rows.push({label:"Start date", value:isoDayOf(card.startDate), date:""});
-  if(isoDayOf(card.endDate)) rows.push({label:"End date", value:isoDayOf(card.endDate), date:""});
+  const hasStart=rows.some(function(row){ return row.label==="Start price"||row.label==="Ask, start"; });
+  const hasEnd=rows.some(function(row){ return row.label==="End price"||row.label==="Ask, end"||row.label==="Market price"; });
+  if(isoDayOf(card.startDate) && !hasStart) rows.push({label:"Start date", value:dayWords(card.startDate), date:""});
+  if(isoDayOf(card.endDate) && !hasEnd) rows.push({label:"End date", value:dayWords(card.endDate), date:""});
   if(card.source) addSource(card.source);
   const kind=String(card.readKind||card.kind||card.signal||"");
   const series=kind==="streak"?(Array.isArray(card.run)&&card.run.length?card.run:(Array.isArray(card.days)?card.days:[])):[];
@@ -5893,19 +5953,20 @@ function numbersBlock(card){
   const why=whyRaw && whyRaw!==path?whyRaw:"";
   const wrong=scrubMethodC(String(card["whatWouldMakeThisWrong"]||"").trim());
   const take=TAKE_WORDS[String(card.take||"")]||"";
-  const line=String(card.sourceLine||"").trim();
+  const plain=plainSources(sources, card.source);
+  const fee=feeNote(feeStart, feeEnd);
+  const hasTcg=plain.indexOf("TCGplayer market prices")>=0;
+  const line=!plain.length?"":(hasTcg&&plain.length===1?"Source: TCGplayer market prices, published the day before the date shown.":"Source: "+plain.join(" and ")+"."+(hasTcg?" TCGplayer market prices are published the day before the date shown.":""));
   const chart=readChartHtml(card);
   if(!rows.length && !days.length && !why && !wrong && !take && !line && !chart && !sources.length) return "";
   let list="";
   for(let i=0;i<rows.length;i++){
     const row=rows[i];
-    list+="<li><b>"+attr(row.label)+"</b> "+attr(row.value)+(row.date?' <span class="muted">'+attr(row.date)+"</span>":"")+"</li>";
+    list+="<li><b>"+attr(row.label)+"</b> "+attr(row.value)+(row.date?' <span class="muted">'+attr(dayWords(row.date))+"</span>":"")+"</li>";
   }
   let dayList="";
-  for(let i=0;i<days.length;i++) dayList+="<li>"+attr(days[i].date)+" "+attr(days[i].cash)+"</li>";
-  let sourceHtml="";
-  for(let i=0;i<sources.length;i++) sourceHtml+="<p>"+attr(sources[i])+"</p>";
-  return '<section class="numbers-block">'+(take?'<p class="take-label">'+attr(take)+'</p><p class="take-foot">'+attr(TAKE_NOTE)+"</p>":"")+'<h4>The numbers</h4>'+(list?'<ul class="numbers">'+list+"</ul>":"")+sourceHtml+(line?'<p class="source-line">'+attr(line)+"</p>":"")+(why?"<p><b>Why.</b> "+attr(why)+"</p>":"")+(wrong?"<p><b>What would make this wrong.</b> "+attr(wrong)+"</p>":"")+(dayList?'<p><b>Every day in the run</b></p><ul class="streak-days">'+dayList+"</ul>":"")+chart+"</section>";
+  for(let i=0;i<days.length;i++) dayList+="<li>"+attr(dayWords(days[i].date))+" "+attr(days[i].cash)+"</li>";
+  return '<section class="numbers-block">'+(take?'<p class="take-label">'+attr(take)+'</p><p class="take-foot">'+attr(TAKE_NOTE)+"</p>":"")+'<h4>The numbers</h4>'+(list?'<ul class="numbers">'+list+"</ul>":"")+(fee?'<p class="fee-note muted">'+attr(fee)+"</p>":"")+(line?'<p class="source-line">'+attr(line)+"</p>":"")+'<p class="defs-link"><a href="/definitions">What these terms mean</a></p>'+(why?"<p><b>Why.</b> "+attr(why)+"</p>":"")+(wrong?"<p><b>What would make this wrong.</b> "+attr(wrong)+"</p>":"")+(dayList?'<p><b>Every day in the run</b></p><ul class="streak-days">'+dayList+"</ul>":"")+chart+"</section>";
 }
 function moreBlock(card){
   if(!card) return "";
@@ -6168,7 +6229,6 @@ function cardEl(card, facts){
   if(flagged && checked) bits.push("<p>"+flagged+" "+html(checked)+"</p>");
   else if(flagged) bits.push("<p>"+flagged+"</p>");
   else if(checked) bits.push('<p class="muted">'+html(checked)+"</p>");
-  bits.push('<p class="muted">'+html(src)+"</p>");
   const extra=shortFor(card);
   const supplyBox=supply?'<label><input type="checkbox" data-opt="listings" checked> Listings move 20% either way, below '+supply.low+" or above "+supply.high+"</label>":"";
   const supplyFields=supply?'<input name="listingsBelow" inputmode="numeric" aria-label="Listings below" value="'+supply.low+'"><input name="listingsAbove" inputmode="numeric" aria-label="Listings above" value="'+supply.high+'">':"";
@@ -7801,17 +7861,6 @@ async function boot(){
       ev.preventDefault();
       stepRead(ev.key==="ArrowRight"?1:-1);
     });
-    document.addEventListener("wheel", function(ev){
-      const box=nodeOf(ev);
-      const card=box && box.closest && box.closest("#feed-one article.feed-card");
-      if(!card) return;
-      ev.preventDefault();
-      const now=Date.now();
-      if(now<wheelAt) return;
-      if(!ev.deltaY) return;
-      wheelAt=now+300;
-      stepRead(ev.deltaY>0?1:-1);
-    }, {passive:false});
     const startQ=new URLSearchParams(location.search);
     openRead=startQ.get("r")||"";
     urlIntent="replace";

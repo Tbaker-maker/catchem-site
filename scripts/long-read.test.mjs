@@ -88,9 +88,9 @@ for (const card of [spread, askmove, mover, streak, mktmove]) {
   t(`${card.readKind} renders the numbers block`, html.includes("<h4>The numbers</h4>"));
   t(`${card.readKind} shows why`, html.includes("<b>Why.</b>"));
   t(`${card.readKind} shows what would make this wrong`, html.includes("<b>What would make this wrong.</b>"));
-  t(`${card.readKind} shows sourceLine`, html.includes(`class="source-line">${card.sourceLine}`));
+  t(`${card.readKind} shows one plain source line, not the internal id`, (html.match(/class="source-line"/g) || []).length === 1 && /class="source-line">Source: (TCGplayer market prices|eBay asks)/.test(html) && !html.includes(`class="source-line">${card.sourceLine}`) && html.includes('href="/definitions"'));
 }
-t("spread shows ask low, high, median, and listing count", numbersBlock(spread).includes("$230.00") && numbersBlock(spread).includes("$484.32") && numbersBlock(spread).includes("$275.65") && numbersBlock(spread).includes("Listing count") && numbersBlock(spread).includes(">55<") === false && numbersBlock(spread).includes("55"));
+t("spread shows ask low, high, median, and listing count", numbersBlock(spread).includes("$230.00") && numbersBlock(spread).includes("$484.32") && numbersBlock(spread).includes("$275.65") && numbersBlock(spread).includes("Listings counted") && numbersBlock(spread).includes(">55<") === false && numbersBlock(spread).includes("55"));
 t("spread names eBay asks", numbersBlock(spread).includes("eBay asks"));
 t("spread has no chart", readChartHtml(spread) === "");
 t("askmove shows both ask dates and the market price", numbersBlock(askmove).includes("$333.00") && numbersBlock(askmove).includes("$334.99") && numbersBlock(askmove).includes("$320.44") && numbersBlock(askmove).includes("2026-10-10") && numbersBlock(askmove).includes("TCGplayer market"));
