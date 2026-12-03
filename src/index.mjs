@@ -65,6 +65,7 @@ import {
 import { postOfficeOn, paintHomePostOffice } from "./post-office-flag.mjs";
 import { paintHomeBriefStrip } from "./home-brief-strip.mjs";
 import { paintHomePulse } from "./home-pulse.mjs";
+import { paintHomeWall } from "./home-wall.mjs";
 import { flagForItem } from "./premium-ratio.mjs";
 import { gaugeHtml, renderMeterPage } from "./market-meter.mjs";
 import { paintPublicHtml, premiumMode } from "./premium-mode.mjs";
@@ -262,12 +263,11 @@ export function addFeedEntry(html) {
     '<nav class="dock" aria-label="Primary">\n  <a href="/" aria-current="page"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-5h-6v5H5a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>',
     '<nav class="dock" aria-label="Primary">\n  <a href="/feed"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="5" rx="2"/><rect x="4" y="13" width="16" height="6" rx="2"/></svg><span>Feed</span></a>',
   );
-  out = out.replace(
-    '<div class="actions">\n      <a class="btn btn-primary" href="/sets">Browse sets</a>',
-    '<div class="actions">\n      <a class="btn btn-primary" href="/feed">Open the Feed</a>',
-  );
   return out;
 }
+
+// The hero stays search and products only. The meter and the latest read sit under the heatmap.
+const BELOW_HERO = '<section id="since-visit"';
 
 async function withMeter(html, fetchImpl) {
   try {
@@ -275,11 +275,7 @@ async function withMeter(html, fetchImpl) {
     const block = gaugeHtml(doc?.market, { href: "/meter", asOf: doc?.asOf, published: doc?.published !== false });
     if (!block || String(html).includes('id="market-meter"')) return html;
     let out = String(html);
-    const anchor = '<p class="beta" id="fresh">';
-    if (out.includes(anchor)) {
-      const at = out.indexOf("</p>", out.indexOf(anchor));
-      if (at > 0) return out.slice(0, at + 4) + block + out.slice(at + 4);
-    }
+    if (out.includes(BELOW_HERO)) return out.replace(BELOW_HERO, () => block + BELOW_HERO);
     if (out.includes("<footer>")) return out.replace("<footer>", block + "<footer>");
     return out;
   } catch {
@@ -293,11 +289,7 @@ async function withToday(html, fetchImpl) {
     const block = todayStrip(doc);
     let out = String(html);
     const hero = heroToday(doc);
-    const anchor = '<p class="beta" id="fresh">';
-    if (hero && !out.includes('id="hero-today"') && out.includes(anchor)) {
-      const at = out.indexOf("</p>", out.indexOf(anchor));
-      if (at > 0) out = out.slice(0, at + 4) + hero + out.slice(at + 4);
-    }
+    if (hero && !out.includes('id="hero-today"') && out.includes(BELOW_HERO)) out = out.replace(BELOW_HERO, () => hero + BELOW_HERO);
     if (!block || out.includes('class="today-strip"') || !out.includes("<footer>")) return out;
     return out.replace("<footer>", block + "<footer>");
   } catch {
@@ -1752,7 +1744,7 @@ const worker = {
         headers.set("cache-control", "no-store");
         headers.set("cdn-cache-control", "no-store");
         const office = paintHomePostOffice(addFeedEntry(paintPublicHtml(await asset.text(), url.pathname, env)), postOfficeOn(env));
-        const pulsed = await paintHomePulse(paintHomeBriefStrip(office), fetchImpl);
+        const pulsed = await paintHomeWall(await paintHomePulse(paintHomeBriefStrip(office), fetchImpl), fetchImpl);
         return new Response(ensureAffiliation(withChartKit(await withToday(await withMeter(pulsed, fetchImpl), fetchImpl))), { status: asset.status, headers });
       }
       return new Response(asset.body, { status: asset.status, statusText: asset.statusText, headers });
@@ -1778,7 +1770,7 @@ const worker = {
       headers.set("cache-control", "no-store");
       headers.set("cdn-cache-control", "no-store");
       const raw = paintPublicHtml(await asset.text(), url.pathname, env);
-      const homed = norm(url.pathname) === "/" ? await paintHomePulse(paintHomeBriefStrip(paintHomePostOffice(raw, postOfficeOn(env))), fetchImpl) : raw;
+      const homed = norm(url.pathname) === "/" ? await paintHomeWall(await paintHomePulse(paintHomeBriefStrip(paintHomePostOffice(raw, postOfficeOn(env))), fetchImpl), fetchImpl) : raw;
       const body = norm(url.pathname) === "/" ? withChartKit(await withToday(await withMeter(homed, fetchImpl), fetchImpl)) : homed;
       return new Response(ensureAffiliation(body), { status: asset.status, statusText: asset.statusText, headers });
     }

@@ -113,7 +113,7 @@ export function gaugeHtml(slice, { href = "/meter", asOf = "", published = true,
   if (!adviceFree(label) || (why && !adviceFree(why))) return "";
   const ink = moodInk(slice.moodBand);
   const explain = meterPlainExplain(when);
-  return `${CSS}<a class="ce-meter" id="market-meter" href="${esc(href)}" aria-label="${esc(label)}" style="display:block;min-height:188px;margin:14px 0;padding:14px 16px 12px;border-radius:22px;background:var(--surface);border:1px solid var(--line);color:var(--ink);text-decoration:none">
+  return `${CSS}<a class="ce-meter" id="market-meter" href="${esc(href)}" style="display:block;min-height:188px;margin:14px 0;padding:14px 16px 12px;border-radius:22px;background:var(--surface);border:1px solid var(--line);color:var(--ink);text-decoration:none">
 <div style="display:flex;align-items:flex-end;gap:12px">
 <div style="flex:1;min-width:0">
 <p style="margin:0 0 2px;font:600 12px/1.2 -apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)">Price breadth</p>
@@ -127,7 +127,7 @@ export function gaugeHtml(slice, { href = "/meter", asOf = "", published = true,
 </svg>
 <p style="margin:0;font:650 28px/1.1 -apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;color:${ink}">${mood} <span style="font-size:15px;font-weight:600;color:var(--ink)">${esc(shownBand)}</span></p>
 </div>
-<div style="flex:0 0 auto;margin-bottom:6px;border-radius:999px;padding:8px 12px;background:var(--raised);color:var(--accent);font:600 13px/1.2 -apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;white-space:nowrap"><svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M6 13c3 0 5-2.2 5-5.1C11 5.2 8.2 3 7.2 1.2 7 1 6.6.6 6.2 1.1 5.6 2.6 4 3.4 3.2 4.6 2.2 6.1 1 7.2 1 8.6 1 11 3.2 13 6 13z" fill="var(--accent)"/></svg>Heat ${esc(slice.heatBand)} ${heat}</div>
+<div style="flex:0 0 auto;margin-bottom:6px;border-radius:999px;padding:8px 12px;background:var(--raised);color:var(--ink);font:600 13px/1.2 -apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;white-space:nowrap"><svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M6 13c3 0 5-2.2 5-5.1C11 5.2 8.2 3 7.2 1.2 7 1 6.6.6 6.2 1.1 5.6 2.6 4 3.4 3.2 4.6 2.2 6.1 1 7.2 1 8.6 1 11 3.2 13 6 13z" fill="var(--accent)"/></svg>Heat ${esc(slice.heatBand)} ${heat}</div>
 </div>
 ${explain ? `<p id="market-meter-plain" style="margin:10px 0 0;font:400 15px/1.4 -apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;color:var(--ink)">${esc(explain)}</p>` : ""}
 ${why ? `<p id="market-meter-why" style="margin:10px 0 0;font:400 14px/1.45 -apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;color:${TOKENS.dim}">${esc(why)}</p>` : ""}
