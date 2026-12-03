@@ -1,6 +1,8 @@
 // Up next: one order per publish date, no adjacent name families, a reason on every tile.
+import vm from "node:vm";
 import { readFileSync } from "node:fs";
-import { dateSeed, familyKey, moveFace, nearName, orderUnranked, reasonLine, spaceReads, upNextPicks } from "../src/up-next.mjs";
+import { dateSeed, eraLabel, familyKey, moveFace, nearName, orderUnranked, periodLabel, priceBandLabel, reasonLine, setLabel, spaceReads, upNextPicks, windowDaysOf } from "../src/up-next.mjs";
+import { readMove } from "../src/feed-rank.mjs";
 
 let fail = 0;
 const t = (name, ok) => {
@@ -39,6 +41,8 @@ const spaced = spaceReads(rows);
 let adjacent = 0;
 for (let i = 1; i < spaced.length; i += 1) if (nearName(spaced[i - 1], spaced[i])) adjacent += 1;
 t("spaceReads splits Latios, Charizard GX and Pikachu", adjacent === 0 && familyKey(rows[1]) === "latios" && familyKey(rows[3]) === "charizard" && familyKey(rows[5]) === "pikachu");
+const locked = spaceReads(rows, 4).slice(0, 4).map((r) => r.id).join();
+t("a locked interest lead stays in front", locked === rows.slice(0, 4).map((r) => r.id).join());
 
 const face = moveFace(rows[1]);
 t("a tile shows the change, the period and the start price", !!face && face.text === "▼ 12.5% · 7d" && face.start === 45);
@@ -57,6 +61,11 @@ t("the client seeds Up next from the publish date and an empty seen map", ui.inc
 t("the client still pins the interest lead", ui.includes("pinIds(rows, leadOrder) || rankLead(rows)") && ui.includes("Interest leads the feed."));
 t("the read page and the feed share fillUpNext", ui.includes("async function fillUpNext(") && ui.includes("fillUpNext(list, spot") && ui.includes("<h3>Up next</h3>"));
 t("next tiles are static cards, not flip tiles", ui.includes('<div class="fl-bits">') && !ui.includes("signalLead(row)") && !ui.includes("signalLead(got"));
+t("the page script inlines readMove beside moveFace", ui.includes("${readMove.toString()}") && ui.indexOf("${readMove.toString()}") < ui.indexOf("${moveFace.toString()}"));
+const inline = [dateSeed, familyKey, nearName, spaceReads, priceBandLabel, windowDaysOf, periodLabel, setLabel, eraLabel, readMove, moveFace, reasonLine].map((fn) => fn.toString()).join("\n");
+const box = {};
+vm.runInNewContext(inline + "\nthis.familyKey=familyKey; this.moveFace=moveFace; this.reasonLine=reasonLine;", box);
+t("inlined helpers do not read module scope", box.familyKey(rows[1]) === "latios" && box.moveFace(rows[1]).text === "▼ 12.5% · 7d" && box.reasonLine(rows[1], rows[2]) === "Same set · Plasma Storm");
 const chips = readFileSync(new URL("../src/signal-chips.mjs", import.meta.url), "utf8");
 t("the flip hint is gone", !chips.includes("Tap a tile to flip it"));
 

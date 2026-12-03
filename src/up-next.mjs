@@ -15,16 +15,15 @@ export function dateSeed(day) {
   return (h >>> 0) || 1;
 }
 
-const STOP = {
-  the: 1, and: 1, of: 1, with: 1, from: 1, went: 1, days: 1, day: 1,
-  collection: 1, box: 1, case: 1, tin: 1, bundle: 1, pack: 1, booster: 1,
-  elite: 1, trainer: 1, display: 1, mini: 1, premium: 1, ultra: 1,
-  holo: 1, rare: 1, reverse: 1, full: 1, art: 1, secret: 1,
-  illustration: 1, special: 1, sealed: 1, product: 1, cards: 1, card: 1,
-  holiday: 1, calendar: 1,
-};
-
 export function familyKey(row) {
+  const STOP = {
+    the: 1, and: 1, of: 1, with: 1, from: 1, went: 1, days: 1, day: 1,
+    collection: 1, box: 1, case: 1, tin: 1, bundle: 1, pack: 1, booster: 1,
+    elite: 1, trainer: 1, display: 1, mini: 1, premium: 1, ultra: 1,
+    holo: 1, rare: 1, reverse: 1, full: 1, art: 1, secret: 1,
+    illustration: 1, special: 1, sealed: 1, product: 1, cards: 1, card: 1,
+    holiday: 1, calendar: 1,
+  };
   let n = String((row && (row.name || row.headline)) || "").toLowerCase();
   n = n.replace(/\([^)]*\)/g, " ");
   n = n.replace(/#[a-z0-9./-]+/g, " ");
@@ -40,9 +39,11 @@ export function nearName(a, b) {
   return !!(x && y && x === y);
 }
 
-export function spaceReads(rows) {
+export function spaceReads(rows, lockCount) {
   const list = (rows || []).filter(Boolean).slice();
+  const lock = Math.max(0, Number(lockCount) || 0);
   for (let i = 1; i < list.length; i += 1) {
+    if (i < lock) continue;
     if (!nearName(list[i - 1], list[i])) continue;
     let swap = -1;
     for (let j = i + 1; j < list.length; j += 1) {
@@ -167,5 +168,5 @@ export function orderUnranked(rows, day, leadIds) {
   const wordRnd = freshRandom((seed ^ 0x9e3779b9) >>> 0);
   const ordered = pinIds(rows, leadIds) || rankLead(rows);
   const tail = freshOrder(ordered.rest, { seed, seen: {} }).map((r) => pickWording(r, wordRnd));
-  return spaceReads(ordered.lead.concat(tail));
+  return spaceReads(ordered.lead.concat(tail), ordered.lead.length);
 }

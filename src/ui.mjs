@@ -5235,6 +5235,7 @@ ${windowDaysOf.toString()}
 ${periodLabel.toString()}
 ${setLabel.toString()}
 ${eraLabel.toString()}
+${readMove.toString()}
 ${moveFace.toString()}
 ${reasonLine.toString()}
 ${openDataHref.toString()}
@@ -7284,7 +7285,7 @@ function buildFlat(){
     const leadOrder=(function(){ try { return JSON.parse(document.getElementById("feed-lead-order").textContent)||[]; } catch(e){ return []; } })();
     const ordered=pinIds(rows, leadOrder) || rankLead(rows);
     const tail=freshOrder(ordered.rest,{seed:visitSeed,seen:{}}).map(function(r){ return pickWording(r, wordRnd); });
-    flat=spaceReads(ordered.lead.concat(tail));
+    flat=spaceReads(ordered.lead.concat(tail), ordered.lead.length);
     // Interest leads the feed. A tiny move does not open it.
     markSeen(window.localStorage, flat.slice(0,10).map(function(r){ return String(r.id||""); }));
     return;
