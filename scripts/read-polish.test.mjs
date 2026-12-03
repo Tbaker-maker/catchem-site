@@ -29,7 +29,7 @@ const sheet = readSheet({
   set: "Plasma Storm",
 }, { logo: "/img/pop5/logo.png", meta: { rarity: "Ultra Rare", artist: "Ken Sugimori" } });
 t("the hero image is the large face", sheet.includes('class="rd-face"') && sheet.includes('width="240"') && sheet.includes("box-shadow:var(--shadow)"));
-t("set facts are labelled", sheet.includes(">Number<") && sheet.includes("134/135") && sheet.includes(">Rarity<") && sheet.includes("Ultra Rare") && sheet.includes(">Illustrated by<") && sheet.includes("Ken Sugimori") && sheet.includes(">Set<"));
+t("set facts are labelled", sheet.includes(">Number<") && sheet.includes("134/135") && sheet.includes(">Rarity<") && sheet.includes("Ultra Rare") && sheet.includes("Illustrated by Ken Sugimori") && sheet.includes(">Set<"));
 t("similar cards span the row", sheet.includes('.rd-card[data-bd="similar"]{grid-column:1 / -1}') || readFileSync(new URL("../src/read-sheet.mjs", import.meta.url), "utf8").includes('.rd-card[data-bd="similar"]{grid-column:1 / -1}'));
 
 const banned = /[\u2014\u2013]/;
