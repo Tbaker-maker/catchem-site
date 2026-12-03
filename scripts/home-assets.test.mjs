@@ -37,5 +37,17 @@ const logo = await worker.fetch(new Request("https://catchemtcg.com/img/me55/log
 t("/img/{set}/logo.png still serves set logos", logo.status === 200 && logo.headers.get("content-type") === "image/png");
 globalThis.fetch = realFetch;
 
+// Workers have no Buffer. The icons must build without it (live /favicon.ico threw error 1101).
+const design = await import("../src/design.mjs?no-buffer");
+const realBuffer = globalThis.Buffer;
+globalThis.Buffer = undefined;
+let ico, png, iconErr = "";
+try { ico = design.faviconIco(); png = design.appleTouchPng(); } catch (e) { iconErr = e.message; }
+globalThis.Buffer = realBuffer;
+t("favicon.ico builds without Buffer" + (iconErr ? " (" + iconErr + ")" : ""), !!ico && ico.length > 100 && ico[2] === 1 && ico[22] === 137 && ico[23] === 80);
+t("apple-touch-icon.png builds without Buffer" + (iconErr ? " (" + iconErr + ")" : ""), !!png && png.length > 100 && png[0] === 137 && png[1] === 80 && png[2] === 78 && png[3] === 71);
+const r2 = await worker.fetch(new Request("https://catchemtcg.com/favicon.ico"), { ASSETS }, { waitUntil() {} });
+t("/favicon.ico is served (200, image/x-icon)", r2.status === 200 && r2.headers.get("content-type") === "image/x-icon");
+
 if (fail) { console.log(fail + " failed"); process.exit(1); }
 console.log("home assets ok");

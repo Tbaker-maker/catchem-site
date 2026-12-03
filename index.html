@@ -32,8 +32,8 @@
 :root{--r:12px}
 
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;overflow-x:clip}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+html{-webkit-text-size-adjust:100%;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 body{margin:0;background:var(--bg);color:var(--text);font:400 17px/1.6 var(--sans);
   -webkit-font-smoothing:antialiased;overflow-x:clip;padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px))}
 a{color:var(--accent)}
@@ -345,7 +345,7 @@ footer a{color:var(--accent);min-height:44px;min-width:44px;display:inline-flex;
     <h2>Daily reads, published each morning.</h2>
     <a class="go" href="/feed">Open the Feed</a>
   </div>
-  <div class="shot"><img src="/img/home/feed.jpg" alt="The Feed, with today's top read" width="1640" height="764" loading="lazy"></div>
+  <div class="shot"><img src="/img/home/feed.jpg" alt="The Feed, with today's top read" width="1640" height="764" style="aspect-ratio:1640/764" loading="lazy"></div>
 </section>
 
 <section class="home-feat" id="tool-explore">
@@ -354,7 +354,7 @@ footer a{color:var(--accent);min-height:44px;min-width:44px;display:inline-flex;
     <h2>Search the catalog by name, set or number.</h2>
     <a class="go" href="/explore">Explore the catalog</a>
   </div>
-  <div class="shot"><img src="/img/home/explore.jpg" alt="Explore, with a search field and a list of sets" width="1640" height="1430" loading="lazy"></div>
+  <div class="shot"><img src="/img/home/explore.jpg" alt="Explore, with a search field and a list of sets" width="1640" height="1430" style="aspect-ratio:1640/1430" loading="lazy"></div>
 </section>
 
 <section class="home-feat" id="tool-rip">
@@ -363,7 +363,7 @@ footer a{color:var(--accent);min-height:44px;min-width:44px;display:inline-flex;
     <h2>Dated pull rates for a pack or box, next to its price.</h2>
     <a class="go" href="/rip">Open Rip value</a>
   </div>
-  <div class="shot"><img src="/img/home/rip.jpg" alt="Rip value, with filters and a sealed product" width="1640" height="378" loading="lazy"></div>
+  <div class="shot"><img src="/img/home/rip.jpg" alt="Rip value, with filters and a sealed product" width="1640" height="378" style="aspect-ratio:1640/378" loading="lazy"></div>
 </section>
 
 <section class="home-feat" id="tool-heatmap">
@@ -372,7 +372,7 @@ footer a{color:var(--accent);min-height:44px;min-width:44px;display:inline-flex;
     <h2>Sealed prices, month by month, in one grid.</h2>
     <a class="go" href="/heatmap">Open the heatmap</a>
   </div>
-  <div class="shot"><img src="/img/home/heatmap.jpg" alt="The sealed heatmap, month by month" width="1576" height="1126" loading="lazy"></div>
+  <div class="shot"><img src="/img/home/heatmap.jpg" alt="The sealed heatmap, month by month" width="1576" height="1126" style="aspect-ratio:1576/1126" loading="lazy"></div>
 </section>
 
 <section class="home-feat" id="tool-collection">
@@ -381,7 +381,7 @@ footer a{color:var(--accent);min-height:44px;min-width:44px;display:inline-flex;
     <h2>Track your collection, on this device.</h2>
     <a class="go" href="/collection">Open Collection</a>
   </div>
-  <div class="shot"><img src="/img/home/collection.jpg" alt="Collection, with a search field to add cards and sealed products you own" width="1640" height="1180" loading="lazy"></div>
+  <div class="shot"><img src="/img/home/collection.jpg" alt="Collection, with a search field to add cards and sealed products you own" width="1640" height="1180" style="aspect-ratio:1640/1180" loading="lazy"></div>
 </section>
 
 <section class="home-discord" id="tool-discord">

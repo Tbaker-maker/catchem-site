@@ -1,0 +1,50 @@
+name: live smoke
+
+# After a push to main, wait for Workers Builds to deploy, then load the live site in
+# Chromium and WebKit (iPhone 13) and fail if a data section is empty, a request fails,
+# an image is broken, the console shows errors, or the home page cannot scroll to the top.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 15 * * *"   # daily, 7:17 AM Pacific, catches a data or edge change with no push
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  checks: read
+
+concurrency:
+  group: live-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Wait for the Workers Builds deploy of this commit
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 60); do
+            state=$(gh api "repos/${{ github.repository }}/commits/${{ github.sha }}/check-runs" --jq '[.check_runs[] | select(.name | startswith("Workers Builds"))] | map(.conclusion // .status) | first // "missing"')
+            echo "Workers Builds: $state"
+            case "$state" in
+              success) exit 0 ;;
+              failure|cancelled|timed_out) echo "Workers Builds did not succeed"; exit 1 ;;
+            esac
+            sleep 20
+          done
+          echo "Timed out waiting for Workers Builds"; exit 1
+      - name: Install browsers
+        run: |
+          npm install --no-save playwright@1.49.1
+          npx playwright install --with-deps chromium webkit
+      - name: Live smoke
+        run: node scripts/live-smoke.mjs
