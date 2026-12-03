@@ -7,6 +7,7 @@ import { handleFrame } from "./return-share.mjs";
 import { feedShareButton, handleReturnVisit } from "./return-visit.mjs";
 import { isFeedPath, loadLatestFeed, redirectPath } from "./feed.mjs";
 import { feedRedirect } from "./feed-views.mjs";
+import { buildFeedViews } from "./feed-rows.mjs";
 import { itemReadBlock } from "./item-read.mjs";
 import { msrpOf } from "./msrp.mjs";
 import { applySetSpark } from "./set-spark.mjs";
@@ -708,7 +709,14 @@ export async function renderPath(pathname, fetchImpl = fetch, opts = {}) {
     const reads = await omitStalePriceReads(bundle?.reads, fetchImpl, { staleIds: bundle?.priceStaleIds });
     let chipDoc = null;
     try { chipDoc = await loadJson("signal-chips.json", fetchImpl); } catch { chipDoc = null; }
-    const freshBundle = attachSignals(bundle && typeof bundle === "object" ? { ...bundle, reads } : { reads }, chipDoc);
+    const signed = attachSignals(bundle && typeof bundle === "object" ? { ...bundle, reads } : { reads }, chipDoc);
+    const [moversDoc, releasesDoc] = await Promise.all([
+      loadJson("movers.json", fetchImpl).catch(() => null),
+      loadJson("releases.json", fetchImpl).catch(() => null),
+    ]);
+    const viewData = buildFeedViews({ reads: signed.reads, movers: moversDoc, releases: releasesDoc, asOf: bundle?.asOf });
+    viewData.views.top.count = feedReads(signed).length;
+    const freshBundle = { ...signed, viewRows: viewData.rows, views: viewData.views };
     const diveMap = await loadDiveIndex(fetchImpl).catch(() => ({ ids: [], byTcgcsv: {} }));
     if (path === "/feed/lead.json") {
       return new Response(JSON.stringify(feedReads(freshBundle)), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=300" } });
@@ -1225,7 +1233,8 @@ export async function renderPath(pathname, fetchImpl = fetch, opts = {}) {
   if (kind === "releases") {
     const doc = await loadJson("releases.json", fetchImpl).catch(() => null);
     const setsDoc = await loadJson("sets.json", fetchImpl).catch(() => null);
-    return html(renderReleases(doc, stamp, { ...pageOpts, today: opts.today || vancouverDay(), sets: setsDoc?.sets || [] }));
+    const images = await catalogueMap(fetchImpl);
+    return html(renderReleases(doc, stamp, { ...pageOpts, today: opts.today || vancouverDay(), sets: setsDoc?.sets || [], images }));
   }
   if (kind === "tools") return html(renderToolsPage());
   if (kind === "accuracy") return home302();
@@ -1264,6 +1273,7 @@ export async function renderPath(pathname, fetchImpl = fetch, opts = {}) {
   if (kind === "rip") {
     const doc = await loadCatalogue("derived/rip-roi.json", fetchImpl).catch(() => null);
     const setsDoc = await loadJson("sets.json", fetchImpl).catch(() => null);
+    const redirects = await loadJson("redirects.json", fetchImpl).catch(() => null);
     const eras = {};
     const logos = {};
     for (const set of setsDoc?.sets || []) {
@@ -1271,7 +1281,7 @@ export async function renderPath(pathname, fetchImpl = fetch, opts = {}) {
       if (set.era) eras[set.slug] = set.era;
       if (set.logo) logos[set.slug] = set.logo;
     }
-    return html(pageChrome("Rip value", ripBody(doc, { eras, logos }), "Rip value", stamp, "", pageOpts.feed === true));
+    return html(pageChrome("Rip value", ripBody(doc, { eras, logos, products: redirects?.products }), "Rip value", stamp, "", pageOpts.feed === true));
   }
   if (kind === "index") {
     const key = decodeURIComponent(path.slice("/indexes/".length));
@@ -1348,9 +1358,8 @@ export async function renderPath(pathname, fetchImpl = fetch, opts = {}) {
   }
   if (kind === "status") {
     const status = await loadJson("feed/status.json", fetchImpl).catch(() => null);
-    const sources = await loadJson("feed/sources.json", fetchImpl).catch(() => null);
-    const gap = await loadJson("feed/image-gap.json", fetchImpl).catch(() => null);
-    return html(renderStatus({ status, sources, gap, errors: topErrors(await readClientLog()) }, stamp, pageOpts));
+    // Public summary only: no sources, picture gap or client log is read or printed.
+    return noindex(html(renderStatus({ status }, stamp, pageOpts)));
   }
   return null;
 }
@@ -1575,15 +1584,25 @@ const worker = {
       const pid = Math.trunc(Number(url.searchParams.get("pid")));
       if (!(pid > 0)) return new Response(request.method === "HEAD" ? null : "Bad", { status: 400, headers: { "cache-control": "no-store" } });
       if (!IMAGE_HOSTS.includes("tcgplayer-cdn.tcgplayer.com")) return new Response(request.method === "HEAD" ? null : "Not found", { status: 404, headers: { "cache-control": "no-store" } });
-      const img = await fetch("https://tcgplayer-cdn.tcgplayer.com/product/" + pid + "_in_400x400.jpg");
-      if (!img.ok) return new Response(request.method === "HEAD" ? null : "Not found", { status: 404, headers: { "cache-control": "no-store" } });
+      // A thumbnail is answered from the edge cache after its first request. Before, every visit went to the
+      // image host and hashed the bytes again, which kept thumbnails blank for seconds on a cold start.
+      const edge = typeof caches !== "undefined" && caches.default ? caches.default : null;
+      const cacheKey = new Request(url.origin + "/api/card-img?pid=" + pid);
+      const keep = (res) => { if (edge) { const job = edge.put(cacheKey, res.clone()).catch(() => {}); if (ctx && ctx.waitUntil) ctx.waitUntil(job); } return res; };
+      const asHead = (res) => (request.method === "HEAD" ? new Response(null, { status: res.status, headers: res.headers }) : res);
+      if (edge) {
+        const cached = await edge.match(cacheKey).catch(() => null);
+        if (cached) return asHead(cached);
+      }
+      const miss = () => asHead(keep(new Response("Not found", { status: 404, headers: { "cache-control": "public, max-age=3600" } })));
+      const img = await fetch("https://tcgplayer-cdn.tcgplayer.com/product/" + pid + "_in_400x400.jpg", { cf: { cacheTtl: 86400, cacheEverything: true } });
+      if (!img.ok) return miss();
       const bytes = new Uint8Array(await img.arrayBuffer());
       const digest = await crypto.subtle.digest("SHA-256", bytes);
       const hex = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
-      if (hex.startsWith("23c8d781")) return new Response(request.method === "HEAD" ? null : "Not found", { status: 404, headers: { "cache-control": "no-store" } });
-      const headers = { "content-type": img.headers.get("content-type") || "image/jpeg", "cache-control": "public, max-age=86400" };
-      if (request.method === "HEAD") return new Response(null, { status: 200, headers });
-      return new Response(bytes, { status: 200, headers });
+      if (hex.startsWith("23c8d781")) return miss();
+      const headers = { "content-type": img.headers.get("content-type") || "image/jpeg", "cache-control": "public, max-age=86400, stale-while-revalidate=604800" };
+      return asHead(keep(new Response(bytes, { status: 200, headers })));
     }
     if ((request.method === "GET" || request.method === "HEAD") && url.pathname === "/api/card-hero") {
       // Right-sized card hero (about 430px wide JPEG, ~70 KB) for phones and 1x screens.

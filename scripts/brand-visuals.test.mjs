@@ -247,6 +247,22 @@ export function runBrandVisualTests() {
 
   if (fail) console.log(`brand visuals: ${fail} failed`);
   else console.log("brand visuals: all passed");
+
+  // Dec 2 review: names were cut to "Phantas..." and the page header showed twice.
+  const longName = heatmapHtml([{ ...PULSE_SAMPLE[0], set: "Phantasmal Flames and a Very Long Product Name" }]);
+  t("the heatmap card has no second brand band", !heat.includes("bv-band") && !longName.includes("bv-band"));
+  t("the full page keeps exactly one brand band and one data date", (page.match(/<header class="bv-band"/g) || []).length === 1 && (page.match(/class="bv-asof"/g) || []).length === 1);
+  t("a product name is printed whole and carries a tooltip", longName.includes("<strong title=\"Phantasmal Flames and a Very Long Product Name\">Phantasmal Flames and a Very Long Product Name</strong>"));
+  const copyRule = (page.match(/\.bv-copy strong\{[^}]*\}/) || [""])[0];
+  t("a product name wraps, never ellipsis", copyRule.includes("white-space:normal") && !copyRule.includes("ellipsis") && !copyRule.includes("nowrap"));
+  t("the name column is wider on desktop and tablet than on a phone", page.includes("--name-w,224px") && page.includes("--name-w:196px") && page.includes("--name-w:148px"));
+
+  // Dec 2 review: thumbnails stayed blank about 5 seconds. 50+ cutouts of about 110 KB each were all eager.
+  const many = Array.from({ length: 20 }, () => PULSE_SAMPLE[0]);
+  const manyHeat = heatmapHtml(many, { cutouts: cutDoc });
+  const imgTags = manyHeat.match(/<img [^>]*bv-?[^>]*>|<img alt="" style="[^>]*>/g) || [];
+  t("only the first 8 heatmap rows fetch right away", imgTags.filter((x) => x.includes('loading="eager"') && x.includes('fetchpriority="high"')).length === 8 && imgTags.filter((x) => x.includes('loading="lazy"')).length === imgTags.length - 8, String(imgTags.length));
+  t("a heatmap picture reserves its height", imgTags.every((x) => /style="height:\d+px"/.test(x)) && imgTags.length > 8);
   return fail;
 }
 

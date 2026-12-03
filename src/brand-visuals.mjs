@@ -370,11 +370,17 @@ function money(n) {
   return "$" + Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-function stage(row, cutDoc) {
+// Each cutout is about 110 KB and there are 50 or more rows. Only the rows on screen at load fetch right
+// away and ahead of the rest; the others wait until they scroll near, so the first rows are not queued
+// behind megabytes of images below the fold.
+const EAGER_ROWS = 8;
+
+function stage(row, cutDoc, index = 99) {
   const h = kindHeight(row.type);
   const src = productImage(row, cutDoc);
+  const load = index < EAGER_ROWS ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"';
   const inner = src
-    ? `<img alt="" style="height:${h}px" src="${esc(src)}">`
+    ? `<img alt="" style="height:${h}px" ${load} decoding="async" src="${esc(src)}">`
     : `<span class="bv-ph" style="height:${h}px" aria-hidden="true"></span>`;
   return `<span class="bv-stage" data-baseline="${BASELINE}" data-kind="${esc(row.type)}" data-h="${h}">${inner}</span>`;
 }
@@ -401,7 +407,7 @@ export function heatmapHtml(rows = PULSE_SAMPLE, opts = {}) {
     const mom = icons.length
       ? `<span class="bv-mom">${icons.map((icon) => `<span class="bv-chip">${esc(icon.label)}</span>`).join("")}</span>`
       : "";
-    const name = `<div class="bv-name">${stage(row, cutDoc)}<span class="bv-copy"><strong>${esc(row.set)}</strong><span>${esc(TYPE_LABEL[row.type] || "Sealed")}</span>${mom}</span></div>`;
+    const name = `<div class="bv-name">${stage(row, cutDoc, index)}<span class="bv-copy"><strong title="${esc(row.set)}">${esc(row.set)}</strong><span>${esc(TYPE_LABEL[row.type] || "Sealed")}</span>${mom}</span></div>`;
     const cells = months.map((month) => {
       const c = (row.cells || []).find((item) => item.month === month) || { month, pct: null };
       if (quietBlank(c, row.release)) {
@@ -472,7 +478,6 @@ export function heatmapHtml(rows = PULSE_SAMPLE, opts = {}) {
       <span class="bv-legend-lab">No reading</span>
     </div>`;
   return `<section class="bv-card" id="heat">
-    ${brandBand(asOf)}
     ${tools}
     <div class="bv-scroll">
       <div class="bv-heat" style="--m:${months.length}">${head}${body}</div>
@@ -487,9 +492,8 @@ export const BRAND_CSS = `
 .bv-mark{color:${TOKENS.accent};font:600 28px/1 ${BRAND.font};letter-spacing:-0.03em;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
 .bv-band{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;position:sticky;top:0;z-index:30;background:${BRAND.paper};padding:0 0 8px}
 .bv-band .bv-asof{margin:0}
-.bv-card .bv-band{position:static;background:transparent;padding:0 0 10px;z-index:1}
-@media (max-width:390px){.bv-band{display:flex;position:sticky;top:0;background:${BRAND.paper}}.bv-card .bv-band{position:static;background:transparent}}
-@media (min-width:1280px){.bv-band{display:flex;position:sticky;top:0;background:${BRAND.paper}}.bv-card .bv-band{position:static;background:transparent}}
+@media (max-width:390px){.bv-band{display:flex;position:sticky;top:0;background:${BRAND.paper}}}
+@media (min-width:1280px){.bv-band{display:flex;position:sticky;top:0;background:${BRAND.paper}}}
 .bv-nav{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
 .bv-nav a{min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;border:1px solid ${BRAND.line};color:${BRAND.ink};text-decoration:none;font:600 15px/1 ${BRAND.font}}
 .bv-nav a[aria-current="page"]{background:${BRAND.gold};color:var(--brand-ink);border-color:${BRAND.gold}}
@@ -500,8 +504,8 @@ export const BRAND_CSS = `
 .bv-asof span{color:${TOKENS.accent}}
 .bv-card{background:var(--surface);border:1px solid ${BRAND.line};border-radius:22px;padding:14px}
 .bv-scroll{overflow:auto;max-height:calc(100vh - 220px);border-radius:16px;-webkit-overflow-scrolling:touch}
-.bv-heat{display:flex;flex-direction:column;gap:6px;min-width:calc(168px + var(--m) * 102px)}
-.bv-head,.bv-row{display:grid;grid-template-columns:168px repeat(var(--m), minmax(96px, 1fr));gap:6px}
+.bv-heat{display:flex;flex-direction:column;gap:6px;min-width:calc(var(--name-w,224px) + var(--m) * 102px)}
+.bv-head,.bv-row{display:grid;grid-template-columns:var(--name-w,224px) repeat(var(--m), minmax(96px, 1fr));gap:6px}
 .bv-row[hidden]{display:none}
 .bv-head{position:sticky;top:0;z-index:3;background:var(--surface);padding-bottom:2px}
 .bv-hh{min-height:44px;display:flex;align-items:flex-end;color:${BRAND.dim};font:600 13px/1.2 ${BRAND.font}}
@@ -520,7 +524,7 @@ export const BRAND_CSS = `
 .bv-stage img,.bv-ph{width:auto;max-width:64px;display:block;object-fit:contain;object-position:center bottom;border-radius:8px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.65)) drop-shadow(0 0 1px rgba(0,0,0,.4))}
 .bv-ph{width:62%;min-width:28px;border-radius:10px;background:var(--paper)}
 .bv-copy{display:flex;flex-direction:column;min-width:0;padding-bottom:4px;overflow:hidden}
-.bv-copy strong{font-weight:600;font-size:14px;line-height:1.2;font-family:${BRAND.font};letter-spacing:-0.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bv-copy strong{font-weight:600;font-size:14px;line-height:1.2;font-family:${BRAND.font};letter-spacing:-0.02em;white-space:normal;overflow-wrap:anywhere;hyphens:auto}
 .bv-copy > span:not(.bv-mom){color:${BRAND.dim};font:12px/1.3 ${BRAND.font}}
 .bv-mom{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
 .bv-chip{border:1px solid ${BRAND.line};border-radius:999px;padding:3px 8px;color:${BRAND.ink};font:600 11px/1.2 ${BRAND.font}}
@@ -541,7 +545,9 @@ export const BRAND_CSS = `
 .bv-note{margin:12px 0 0;color:${BRAND.dim};font:14px/1.4 ${BRAND.font}}
 .bv-foot{margin:28px 0 0;padding-top:14px;border-top:1px solid ${BRAND.line};color:${BRAND.dim};font:13px/1.4 ${BRAND.font}}
 .bv-shares{display:grid;gap:14px;margin-top:22px}
+@media (max-width:1023px){.bv-heat{--name-w:196px}}
 @media (max-width:520px){
+.bv-heat{--name-w:148px}
 .bv-scroll{overflow:auto;overflow-x:auto;-webkit-overflow-scrolling:touch}
 .bv-heat{min-width:calc(148px + var(--m) * 78px)}
 .bv-head,.bv-row{grid-template-columns:148px repeat(var(--m),minmax(72px,1fr))}

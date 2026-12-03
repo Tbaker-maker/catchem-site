@@ -99,8 +99,8 @@ t("the open Post Office iframe is prefilled from the page query",
 
 setPostOfficeOpen(false);
 const closed = renderPostClosed({});
-t("coming soon still renders when the flag is off, even with a query",
-  closed.includes("Coming soon") && !closed.includes("Post Office editor"));
+t("the closed beta page still renders when the flag is off, even with a query",
+  closed.includes("Closed Beta") && !closed.includes("Coming soon") && !closed.includes("Post Office editor"));
 setPostOfficeOpen(true);
 
 const baked = '<a class="po-beta-link" href="/post-office" data-po="closed">Post Office <span class="po-beta">Closed Beta</span></a>';

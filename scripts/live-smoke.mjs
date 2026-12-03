@@ -21,14 +21,32 @@ const pw = loadPlaywright();
 export const PAGES = [
   { path: "/", checks: [{ sel: ".hero h1", min: 1 }, { sel: ".home-feat img", min: 5 }, { sel: ".hero-search input", min: 1 }], scrollTop: true },
   { path: "/feed", checks: [{ sel: ".fv-link", min: 3 }] },
-  { path: "/heatmap", checks: [{ sel: ".bv-cell", min: 100 }, { sel: ".bv-row", min: 10 }] },
-  { path: "/rip", checks: [{ sel: ".rip-row", min: 10 }] },
+  // Every Feed tab must draw rows and never the empty line.
+  ...["facts", "movers", "reads", "releases", "news"].map((v) => ({
+    path: "/feed?v=" + v,
+    checks: [{ sel: ".fv-list .fv-card, .fv-list .fv-mover", min: 1 }, { sel: ".fv-empty", max: 0 }],
+  })),
+  // Heatmap: one header, names wrap instead of ellipsis, only the first rows fetch their picture right away.
+  { path: "/heatmap", checks: [{ sel: ".bv-cell", min: 100 }, { sel: ".bv-row", min: 10 }, { sel: ".bv-band", min: 1, max: 1 }, { sel: ".bv-copy strong", min: 10, style: ["text-overflow", "ellipsis"] }, { sel: ".bv-stage img:not([loading=lazy])", max: 8, early: true }] },
+  // Rip value: each name opens its product page.
+  { path: "/rip", checks: [{ sel: ".rip-row", min: 10 }, { sel: '.rip-row a.rip-id[href^="/p/"]', min: 10 }, { sel: ".rip-row img:not([loading=lazy])", max: 6, early: true }] },
   { path: "/explore", checks: [{ sel: ".ex-row", min: 5 }] },
   { path: "/collection", checks: [{ sel: ".empty-cta, .rowcard", min: 1 }] },
+  // A set page names the set in its h1.
+  { path: "/sets/sv-shrouded-fable", checks: [{ sel: "h1#title", min: 1, textNot: ["Set", ""] }] },
+  // Releases: a photo or a labeled box on every release, never a set-logo placeholder tile.
+  { path: "/releases", checks: [{ sel: ".rel", min: 1 }, { sel: ".rel-pic", min: 1 }, { sel: '.rel img[src$="/logo.png"]', max: 0 }] },
+  // Status: public summary only, and noindex.
+  { path: "/status", checks: [{ sel: ".lights li", min: 1 }, { sel: 'meta[name="robots"][content*="noindex"]', min: 1 }], bodyNot: [/PPT/, /Missing price days/, /catchem-data-private/, /Client errors/, /\.jsonl?\b/, /Pictures with the TCGplayer photo/] },
+  // Post Office stays a Closed Beta page, not a working tool.
+  { path: "/post-office", checks: [{ sel: "main .po-beta", min: 1 }], bodyNot: [/Coming soon/], bodyHas: [/Closed Beta/, /not open to the public/] },
+  // Sealed product page: the premium pill is readable.
+  { path: "/p/tcgcsv-709035", checks: [{ sel: "h1", min: 1 }, { sel: ".prem-flag", min: 1, contrast: 4.5 }] },
 ];
 const ENVS = [
   { name: "chromium-desktop-1280", browser: "chromium", ctx: { viewport: { width: 1280, height: 800 } } },
   { name: "webkit-iphone13", browser: "webkit", device: "iPhone 13" },
+  { name: "webkit-ipad-820", browser: "webkit", device: "iPad (gen 7)", viewport: { width: 820, height: 1180 } },
 ];
 
 async function scanPage(ctx, spec) {
@@ -55,6 +73,11 @@ async function scanPage(ctx, spec) {
   page.on("pageerror", (e) => add(`page error: ${String(e).slice(0, 200)}`));
   try {
     await page.goto(BASE + spec.path, { waitUntil: "load", timeout: 30000 });
+    // Checks that must run before the walk below turns every lazy image eager.
+    for (const c of spec.checks.filter((x) => x.early)) {
+      const n = await page.evaluate((sl) => document.querySelectorAll(sl).length, c.sel);
+      if (c.max != null && n > c.max) add(`unexpected: ${c.sel} has ${n}, needs at most ${c.max}`);
+    }
     // Walk the whole page so lazy images and lazy sections load.
     const height = await page.evaluate(() => document.documentElement.scrollHeight);
     for (let y = 0; y < Math.min(height, 150000); y += 700) { await page.evaluate((v) => window.scrollTo({ top: v, behavior: "instant" }), y); await page.waitForTimeout(60); }
@@ -71,10 +94,40 @@ async function scanPage(ctx, spec) {
       broken: [...document.images].filter((i) => i.getAttribute("src") && (!i.complete || i.naturalWidth === 0)).map((i) => (i.currentSrc || i.src).slice(0, 150)),
     }));
     for (const b of info.broken) if (!isNoPhoto(b)) add(`image did not load: ${b}`);
-    for (const c of spec.checks) {
+    for (const c of spec.checks.filter((x) => !x.early)) {
       const n = await page.evaluate((s) => document.querySelectorAll(s).length, c.sel);
-      if (n < c.min) add(`empty section: ${c.sel} has ${n}, needs at least ${c.min}`);
+      if (c.min != null && n < c.min) add(`empty section: ${c.sel} has ${n}, needs at least ${c.min}`);
+      if (c.max != null && n > c.max) add(`unexpected: ${c.sel} has ${n}, needs at most ${c.max}`);
+      if (c.textNot && n) {
+        const text = await page.evaluate((sl) => (document.querySelector(sl).textContent || "").trim(), c.sel);
+        if (c.textNot.includes(text)) add(`${c.sel} reads "${text}"`);
+      }
+      if (c.style && n) {
+        const bad = await page.evaluate(([sl, prop, val]) => [...document.querySelectorAll(sl)].filter((e) => getComputedStyle(e).getPropertyValue(prop) === val).length, [c.sel, c.style[0], c.style[1]]);
+        if (bad) add(`${bad} of ${n} ${c.sel} have ${c.style[0]}: ${c.style[1]}`);
+      }
+      if (c.contrast && n) {
+        const ratio = await page.evaluate((sl) => {
+          const parse = (v) => (v.match(/[\d.]+/g) || []).map(Number);
+          const over = (fg, bg) => [0, 1, 2].map((i) => fg[i] * fg[3] + bg[i] * (1 - fg[3]));
+          const bgOf = (el) => { let stack = []; for (let e = el; e; e = e.parentElement) { const c = parse(getComputedStyle(e).backgroundColor); if (c.length >= 3) { if (c.length === 3) c.push(1); stack.push(c); if (c[3] === 1) break; } } let base = [255, 255, 255]; for (const c of stack.reverse()) base = over(c, base); return base; };
+          const lum = (c) => { const l = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]; };
+          const el = document.querySelector(sl);
+          const fgc = parse(getComputedStyle(el).color); if (fgc.length === 3) fgc.push(1);
+          const bg = bgOf(el); const fg = over(fgc, bg);
+          const [hi, lo] = [lum(fg), lum(bg)].sort((a, b) => b - a);
+          return (hi + 0.05) / (lo + 0.05);
+        }, c.sel);
+        if (ratio < c.contrast) add(`${c.sel} text contrast is ${ratio.toFixed(2)}, needs ${c.contrast}`);
+      }
     }
+    // Words must not run together where a number or a date meets a word, on any page.
+    // innerText follows the layout (block and flex items break lines), so it matches what a reader sees.
+    const bodyText = await page.evaluate(() => document.body.innerText || "");
+    const glued = bodyText.match(/\d%since\b|\$\d[\d,.]*on [A-Z]|·[+\-]\d|Market\$\d/);
+    if (glued) add(`words run together: "${glued[0]}"`);
+    for (const re of spec.bodyNot || []) if (re.test(bodyText)) add(`page text must not match ${re}`);
+    for (const re of spec.bodyHas || []) if (!re.test(bodyText)) add(`page text must match ${re}`);
     if (spec.scrollTop) {
       await page.evaluate(() => window.scrollTo({ top: 1e6, behavior: "instant" }));
       await page.waitForTimeout(800);
@@ -101,8 +154,8 @@ export async function run() {
     const exe = env.browser === "chromium" ? process.env.CHROMIUM_PATH : process.env.WEBKIT_PATH; // optional, for machines with a browser already installed
     if (exe) opts.executablePath = exe;
     const browser = await pw[env.browser].launch(opts);
-    const ctx = await browser.newContext(env.device ? { ...pw.devices[env.device] } : env.ctx);
-    for (const spec of PAGES) {
+    const ctx = await browser.newContext(env.device ? { ...pw.devices[env.device], ...(env.viewport ? { viewport: env.viewport } : {}) } : env.ctx);
+    for (const spec of PAGES.filter((p) => !process.env.ONLY || process.env.ONLY.split(",").some((o) => p.path.includes(o)))) {
       const problems = await scanPage(ctx, spec);
       failures += problems.length;
       console.log(`${problems.length ? "FAIL" : "ok  "} ${env.name} ${spec.path}`);

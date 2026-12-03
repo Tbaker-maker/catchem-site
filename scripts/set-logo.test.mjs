@@ -32,7 +32,8 @@ const rel = releasesBody({ releases: [
   { name: "ME: 30th Celebration", logo: "/img/me55/logo.png" },
   { name: "Celebrations", logo: "/img/cel25/logo.png" },
 ]);
-assert.equal(rel.includes('src="/img/me6/logo.png"'), true);
-assert.equal(rel.includes('src="/img/me55/logo.png"'), true);
+// A release never shows a set-logo placeholder tile (Dec 2 review: black "ME: 30th Celebration" box).
+assert.equal(rel.includes("/img/me6/logo.png"), false);
+assert.equal(rel.includes("/img/me55/logo.png"), false);
 assert.equal(rel.includes("/img/cel25/logo.png"), false);
 console.log("set-logo ok");

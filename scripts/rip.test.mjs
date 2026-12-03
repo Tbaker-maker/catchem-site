@@ -105,5 +105,36 @@ t("top nav lists Rip value and Heatmap", (() => {
 })());
 t("route copy stays clean", !/[\u2014\u2013]/.test(visible(html)) && !BANNED.test(visible(html).replace(/support@catchemtcg\.com/g, "")) && !/No data/i.test(html));
 
+// Names open the product page, not the set page. The rip id maps to /p/tcgcsv-N through redirects.json.
+{
+  const products = { "pack-a": "/p/tcgcsv-111", "box-b": "/p/tcgcsv-222" };
+  const linked = ripBody(doc, { eras: {}, logos: {}, products });
+  const rowOf = (name) => { const i = linked.indexOf(name); return linked.slice(linked.lastIndexOf('<article class="rip-row"', i), linked.indexOf("</a>", i)); };
+  t("a rip row name links to its product page", rowOf("Journey Together Booster Box").includes('href="/p/tcgcsv-111"') && rowOf("Prismatic Pack").includes('href="/p/tcgcsv-222"'));
+  t("a product page link replaces the set link on that row", !rowOf("Journey Together Booster Box").includes('href="/sets/sv09"'));
+  t("a row with no product page still has a working link", rowOf("Thin Product").includes('href="/sets/sw-lost"'));
+  t("a tcgcsv id links straight to /p", ripBody({ rows: [{ id: "tcgcsv-641117", name: "A Pack", setSlug: "s", subtype: "booster-pack", price: 4 }] }, {}).includes('href="/p/tcgcsv-641117"'));
+  t("an unsafe mapping is ignored", !ripBody(doc, { products: { "pack-a": "https://evil.example/x" } }).includes("evil.example"));
+  const withRedirects = async (url) => {
+    const u = String(url);
+    if (u.endsWith("/research/assets/public/redirects.json")) return new Response(JSON.stringify({ products: products }), { status: 200 });
+    return fetchImpl(url);
+  };
+  resetJsonCache();
+  const live = await (await renderPath("/rip", withRedirects, {})).text();
+  t("the route reads redirects.json and links the product", live.includes('href="/p/tcgcsv-111"'));
+}
+
+// Thumbnails: the rows on screen at load fetch first, the rest wait. Every image reserves its size.
+{
+  const many = { rows: Array.from({ length: 12 }, (_, i) => ({ id: "r" + i, name: "Product " + i, set: "S", setSlug: "s", subtype: "booster-box", price: 10 + i })) };
+  const html = ripBody(many, { logos: { s: "/img/s/logo.png" } });
+  const tags = html.match(/<img [^>]*>/g) || [];
+  t("12 rows give 12 logos", tags.length === 12);
+  t("the first 6 rip logos are eager and high priority", tags.slice(0, 6).every((x) => x.includes('loading="eager"') && x.includes('fetchpriority="high"')));
+  t("the rest are lazy", tags.slice(6).every((x) => x.includes('loading="lazy"') && !x.includes("fetchpriority")));
+  t("every rip logo has width and height", tags.every((x) => x.includes('width="88"') && x.includes('height="56"')));
+}
+
 if (fail) { console.log(`rip: ${fail} failed`); process.exit(1); }
 console.log("rip ok");
