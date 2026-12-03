@@ -7327,8 +7327,9 @@ let pendingStep=0;
 async function stepRead(dir){
   if(!dir) return;
   if(moveBusy){ pendingStep=dir; return; }
-  if(!document.getElementById("feed-loop-form")) return;
+  if(!document.querySelector("[data-feed-switch]")) return;
   const host=document.getElementById("feed-one");
+  if(!host || host.getAttribute("data-view-lock")) return;
   const card=host && (host.querySelector("article.feed-card:not(.is-leave-next):not(.is-leave-prev)") || host.querySelector("article.feed-card"));
   if(!card) return;
   buildFlat();
