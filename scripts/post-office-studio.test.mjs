@@ -15,6 +15,8 @@ import { plateSvg, blueHits } from "../src/post-office/plate.mjs";
 import { xCount, intentUrl, copyState } from "../src/post-office/copy.mjs";
 import { memoryStore, saveDraft, listDrafts, exportDrafts, importDrafts, recentDrafts, DRAFT_KEY, recordResult, templateSummary } from "../src/post-office/drafts.mjs";
 import { buildSchedule } from "../src/post-office/schedule.mjs";
+import { checkCopy, copyGate } from "../src/post-office/copy-check.mjs";
+import { withoutPostOfficeInSitemap } from "../src/index.mjs";
 
 let fail = 0;
 const t = (name, cond) => {
@@ -167,6 +169,35 @@ const posted = listDrafts(metrics).find((row) => row.id === "m1");
 t("posted metrics round trip", posted.status === "Posted" && posted.views === 10 && posted.likes === 2 && posted.reposts === 1 && posted.replies === 0 && posted.postUrl.includes("status/1"));
 t("median views use only typed numbers", priceStat.medianViews === 20 && priceStat.count === 2 && pcStat.medianViews === 8 && !summary.some((row) => row.template === "chases"));
 t("the studio has posted, skip, and the summary", tinyHtml.includes('id="po-posted"') && tinyHtml.includes('id="po-skip"') && tinyHtml.includes('id="po-summary"') && tinyHtml.includes("No typed views yet.") && tinyHtml.includes("function templateSummary"));
+
+const dash = "price \u2014 up";
+const endash = "price \u2013 up";
+t("listings called sold fail and listings counted pass", checkCopy("12 listings sold").some((f) => f.rule === "listings") && checkCopy("12 listings counted").every((f) => f.rule !== "listings"));
+t("sealed condition fails and a single condition passes", checkCopy("Near Mint", { kind: "sealed" }).some((f) => f.rule === "condition") && checkCopy("NM", { kind: "sealed" }).some((f) => f.rule === "condition") && checkCopy("NM", { kind: "single" }).every((f) => f.rule !== "condition") && checkCopy("Elite Trainer Box", { kind: "sealed" }).every((f) => f.rule !== "condition"));
+t("an em dash and an en dash fail", checkCopy(dash).some((f) => f.rule === "dash") && checkCopy(endash).some((f) => f.rule === "dash") && checkCopy("price, up").every((f) => f.rule !== "dash"));
+const adviceLine = "You should sell this now.";
+const shared = (await import("../src/advice-rules.mjs")).flagLine(adviceLine);
+t("advice uses the shared list", shared.length > 0 && checkCopy(adviceLine).some((f) => f.rule === shared[0].rule && f.reason === shared[0].reason) && checkCopy("Shop the listing.").length === 0);
+t("a promise fails and a price line passes", checkCopy("This is guaranteed.").length > 0 && checkCopy("To the moon.").length > 0 && checkCopy("Price: $82.51").length === 0);
+t("urgency, hidden gem, No data, null, NaN, and 0.0% fail", checkCopy("Last chance.").some((f) => f.rule === "urgency") && checkCopy("A calm price line.").every((f) => f.rule !== "urgency") && checkCopy("This is a hidden gem").some((f) => f.rule === "hidden-gem") && checkCopy("No data").some((f) => f.rule === "no-data") && checkCopy("null").some((f) => f.rule === "null") && checkCopy("NaN").some((f) => f.rule === "nan") && checkCopy("0.0%").some((f) => f.rule === "zero-pct"));
+const branded = copyGate({ generated: "You should sell this now.", personal: "Desk copy.", override: true });
+const personalOnly = copyGate({ generated: "Price: $1.25", personal: "You should sell this now.", override: false });
+const overridden = copyGate({ generated: "Price: $1.25", personal: "You should sell this now.", override: true });
+t("a personal line can pass after the flag and branded text cannot", branded.ok === false && personalOnly.ok === false && overridden.ok === true && personalOnly.flags[0].line.includes("sell"));
+t("a published price draft passes the copy check", copyGate({ generated: draftText(moved), kind: "single" }).ok === true);
+t("the studio shows the flag slot, the override, and the png control", tinyHtml.includes('id="po-flags"') && tinyHtml.includes("Use my line anyway") && tinyHtml.includes('id="po-png"') && tinyHtml.includes("canvas.width = 1200") && tinyHtml.includes("Picture not on file") && tinyHtml.includes("function makeChecker"));
+const provider = /xAI|OpenAI|Anthropic|ChatGPT|\bClaude\b|\bGrok\b/;
+t("studio html names no model provider and has no prompt field", !provider.test(tinyHtml) && !provider.test(off) && !provider.test(publicOffice) && !tinyHtml.includes('name="prompt"') && !tinyHtml.includes('id="prompts"') && !tinyHtml.includes("<textarea"));
+t("the studio palette stays off blue", blueHits(tinyHtml).length === 0);
+
+const mapXml = `<?xml version="1.0"?><urlset><url><loc>https://catchemtcg.com/</loc></url><url><loc>https://catchemtcg.com/post-office/studio</loc></url><url><loc>https://catchemtcg.com/post-office</loc></url></urlset>`;
+const stripped = await withoutPostOfficeInSitemap(new Response(mapXml, { status: 200, headers: { "content-type": "application/xml" } }), false);
+const strippedText = await stripped.text();
+t("the sitemap drops the studio path", !strippedText.includes("/post-office") && strippedText.includes("https://catchemtcg.com/</loc>"));
+const robotEnv = { PUBLIC_FETCH: fetchImpl, ASSETS: { fetch: async () => new Response("User-agent: *\nAllow: /\n", { status: 200, headers: { "content-type": "text/plain" } }) } };
+const robot = await worker.fetch(new Request("https://catchemtcg.com/robots.txt"), robotEnv);
+const robotText = await robot.text();
+t("robots names the studio", robotText.includes("Disallow: /post-office") && robotText.includes("Disallow: /post-office/studio"));
 
 if (fail) process.exit(1);
 console.log("post office studio ok");

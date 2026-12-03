@@ -1822,6 +1822,9 @@ const worker = {
         if (!/Disallow:\s*\/post-office/i.test(text)) {
           text = text.replace(/\s*$/, "\n") + "Disallow: /post-office\nDisallow: /build\n";
         }
+        if (!/Disallow:\s*\/post-office\/studio/i.test(text)) {
+          text = text.replace(/\s*$/, "\n") + "Disallow: /post-office/studio\n";
+        }
         const headers = new Headers(robot.headers);
         headers.set("content-type", "text/plain; charset=utf-8");
         headers.set("cache-control", "no-store");
@@ -1980,7 +1983,7 @@ export async function withTrackInSitemap(res, open, first) {
 export async function withoutPostOfficeInSitemap(res, open) {
   if (!res || !res.ok || open) return res;
   let text = await res.text();
-  text = text.replace(/<url>\s*<loc>https:\/\/catchemtcg\.com\/post-office\/?<\/loc>[\s\S]*?<\/url>\s*/g, "");
+  text = text.replace(/<url>\s*<loc>https:\/\/catchemtcg\.com\/post-office(?:\/[^<\s]*)?<\/loc>[\s\S]*?<\/url>\s*/g, "");
   text = text.replace(/<url>\s*<loc>https:\/\/catchemtcg\.com\/build\/?<\/loc>[\s\S]*?<\/url>\s*/g, "");
   return new Response(text, { status: res.status, headers: res.headers });
 }

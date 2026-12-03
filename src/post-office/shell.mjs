@@ -6,6 +6,7 @@ import { plateSvg } from "./plate.mjs";
 import { copyState } from "./copy.mjs";
 import { scheduleClientJs } from "./schedule.mjs";
 import { summaryClientJs } from "./drafts.mjs";
+import { checkerClientJs } from "./copy-check.mjs";
 
 const EMPTY = "Open any card and tap Make a post.";
 
@@ -41,11 +42,17 @@ export function studioBody({ item = null, secondary = null, template = "", line 
     ? `<p class="po-note">${esc(draft.note)}</p>`
     : draft.lines.map((row) => `<p class="po-field"><b>${esc(row[0])}</b> ${esc(row[1])}</p>`).join("");
   const text = draftText(draft);
+  const personal = String(line || "");
+  const brandText = (draft.lines || []).filter((row) => {
+    if (row[0] === "Your line") return false;
+    if (row[0] === "Why" && personal && row[1] === personal) return false;
+    return true;
+  }).map((row) => row[0] + ": " + row[1]).join("\n");
   const plate = draft.hidden ? "" : plateSvg({ draft, primary: item, secondary });
   const copy = copyState(text);
   const intent = copy.intent ? `<a id="po-intent" href="${esc(copy.intent)}">Open in X</a>` : "";
   const over = copy.blocked ? `<p id="po-over">${esc(copy.message)}</p>` : "";
-  return `<main id="main" tabindex="-1" class="wrap po-studio">
+  return `<main id="main" tabindex="-1" class="wrap po-studio" data-kind="${esc(item.kind || "")}">
 <style>
 .po-studio{background:#F7F5F0;color:#161616}
 .po-template{display:inline-flex;min-height:44px;align-items:center;margin:0 8px 8px 0;padding:0 14px;border-radius:999px;background:#FFD23F;color:#161616;text-decoration:none;font-weight:600}
@@ -60,8 +67,11 @@ ${plate}
 <label class="po-line">Your line <input id="po-line" name="line" maxlength="180" value="${esc(line)}"></label>
 <p id="po-count">${copy.count} characters</p>
 ${over}
-<p class="po-actions"><button type="button" id="po-copy-btn">Copy</button> ${intent} <button type="button" id="po-save">Save draft</button> <button type="button" id="po-schedule">Schedule for 9:00 AM Pacific</button></p>
+<p class="po-actions"><button type="button" id="po-copy-btn">Copy</button> ${intent} <button type="button" id="po-png">Download PNG</button> <button type="button" id="po-save">Save draft</button> <button type="button" id="po-schedule">Schedule for 9:00 AM Pacific</button></p>
+<div id="po-flags"></div>
+<label id="po-override-wrap" hidden><input id="po-override" type="checkbox"> Use my line anyway</label>
 <pre id="po-copy" hidden>${esc(text)}</pre>
+<pre id="po-brand" hidden>${esc(brandText)}</pre>
 <p class="po-io"><button type="button" id="po-export">Export drafts</button> <label>Import <input id="po-import" type="file" accept="application/json"></label></p>
 <p class="po-result"><button type="button" id="po-posted">Mark Posted</button> <button type="button" id="po-skip">Skip</button> <label>Post URL <input id="po-url" type="url"></label> <label>Views <input id="po-views" inputmode="numeric"></label> <label>Likes <input id="po-likes" inputmode="numeric"></label> <label>Reposts <input id="po-reposts" inputmode="numeric"></label> <label>Replies <input id="po-replies" inputmode="numeric"></label></p>
 <section id="po-summary"><h2>What worked</h2><p class="po-summary-empty">No typed views yet.</p></section>
@@ -69,6 +79,7 @@ ${over}
 <script>
 ${scheduleClientJs()}
 ${summaryClientJs()}
+${checkerClientJs().replace(/<\/script/gi, "<" + "/script").replace(/\$\{/g, "$" + "{")}
 (function(){
   var currentId = "";
   var btn = document.getElementById("po-copy-btn");
@@ -76,7 +87,9 @@ ${summaryClientJs()}
   if (!btn || !pre) return;
   btn.addEventListener("click", function(){
     if (document.getElementById("po-over")) return;
-    var text = pre.textContent || "";
+    var result = showFlags();
+    if (!result.ok) return;
+    var text = draftText();
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text);
   });
   var KEY = "catchem-po-drafts";
@@ -115,6 +128,27 @@ ${summaryClientJs()}
     var line = document.getElementById("po-line");
     return line && line.value ? line.value : "";
   }
+  function showFlags(){
+    var brandEl = document.getElementById("po-brand");
+    var generated = brandEl ? (brandEl.textContent || "") : "";
+    var personal = lineValue();
+    var root = document.querySelector(".po-studio");
+    var kind = root && root.getAttribute("data-kind") || "";
+    var box = document.getElementById("po-override");
+    var result = copyGate({ generated: generated, personal: personal, kind: kind, override: !!(box && box.checked) });
+    var flags = document.getElementById("po-flags");
+    var wrap = document.getElementById("po-override-wrap");
+    if (flags) {
+      flags.innerHTML = result.flags.map(function(flag){
+        return "<p>" + escHtml(flag.line) + ": " + escHtml(flag.reason) + "</p>";
+      }).join("");
+    }
+    if (wrap) wrap.hidden = !(result.personal.length && !result.brand.length);
+    return result;
+  }
+  function escHtml(s){
+    return String(s || "").replace(/&/g, "&" + "amp;").replace(/</g, "&" + "lt;").replace(/>/g, "&" + "gt;");
+  }
   var save = document.getElementById("po-save");
   if (save) save.addEventListener("click", function(){
     var rows = read();
@@ -126,6 +160,8 @@ ${summaryClientJs()}
   var sched = document.getElementById("po-schedule");
   if (sched) sched.addEventListener("click", function(){
     if (document.getElementById("po-over")) return;
+    var result = showFlags();
+    if (!result.ok) return;
     var text = draftText();
     var built = buildSchedule(text, new Date().toISOString());
     var blob = new Blob([built.ics], { type: "text/calendar" });
@@ -169,6 +205,58 @@ ${summaryClientJs()}
   if (posted) posted.addEventListener("click", function(){ mark("Posted"); });
   var skip = document.getElementById("po-skip");
   if (skip) skip.addEventListener("click", function(){ mark("Skip"); });
+  var pngBtn = document.getElementById("po-png");
+  if (pngBtn) pngBtn.addEventListener("click", function(){
+    var svg = document.querySelector(".po-studio svg");
+    if (!svg) return;
+    var canvas = document.createElement("canvas");
+    canvas.width = 1200;
+    canvas.height = 675;
+    var ctx = canvas.getContext("2d");
+    function drawText(){
+      svg.querySelectorAll("text").forEach(function(node){
+        ctx.fillStyle = node.getAttribute("fill") || "#161616";
+        ctx.font = (node.getAttribute("font-size") || "28") + "px Georgia, serif";
+        ctx.fillText(node.textContent || "", Number(node.getAttribute("x") || 0), Number(node.getAttribute("y") || 0));
+      });
+    }
+    function save(){
+      canvas.toBlob(function(out){
+        if (!out) return;
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(out);
+        a.download = "post-office.png";
+        a.click();
+      }, "image/png");
+    }
+    ctx.fillStyle = "#F7F5F0";
+    ctx.fillRect(0, 0, 1200, 675);
+    ctx.fillStyle = "#FFD23F";
+    ctx.fillRect(0, 0, 1200, 18);
+    var image = svg.querySelector("image");
+    var href = image ? (image.getAttribute("href") || "") : "";
+    if (!href || href.charAt(0) !== "/") {
+      drawText();
+      save();
+      return;
+    }
+    var pic = new Image();
+    pic.onload = function(){
+      var frameW = 300, frameH = 420, scale = Math.max(frameW / pic.width, frameH / pic.height);
+      var sw = frameW / scale, sh = frameH / scale;
+      ctx.drawImage(pic, (pic.width - sw) / 2, (pic.height - sh) / 2, sw, sh, 48, 72, frameW, frameH);
+      drawText();
+      save();
+    };
+    pic.onerror = function(){
+      ctx.fillStyle = "#5C5346";
+      ctx.font = "22px Georgia, serif";
+      ctx.fillText("Picture not on file", 48, 280);
+      drawText();
+      save();
+    };
+    pic.src = href;
+  });
   var exp = document.getElementById("po-export");
   if (exp) exp.addEventListener("click", function(){
     var blob = new Blob([localStorage.getItem(KEY) || '{"drafts":[]}'], { type: "application/json" });
