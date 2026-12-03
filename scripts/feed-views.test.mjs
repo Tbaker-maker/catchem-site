@@ -15,6 +15,7 @@ import {
   rowsForView,
   sparkForTile,
   switcherHtml,
+  thumbSrc,
   viewListHtml,
 } from "../src/feed-views.mjs";
 import { readFileSync } from "node:fs";
@@ -133,6 +134,19 @@ t("worker 301s an old filter", filtered.status === 301 && filtered.headers.get("
   ok("a sealed mover with no passed cutout keeps the labelled box, no card or studio photo", sealed.includes("ds-fall") && !sealed.includes("<img"));
   ok("an unknown path is still refused", !moverCard({ ...base, image: "/etc/passwd" }).includes("/etc/passwd"));
 }
+// Live smoke 47068403941: the browser asked images.pokemontcg.io for files it does not have
+// (seed/svp-27.png on facts, me2pt5/280_hires.png and 272_hires.png on reads). Fake ids below.
+const seedFact = factCard({ view: "facts", headline: "Back to a price.", href: "/c/tcgcsv-4242", sku: "tcgcsv-4242", image: "https://images.pokemontcg.io/seed/fake-27.png" });
+t("a fact single with a product id uses the card picture proxy, not a raw pokemontcg URL", seedFact.includes('src="/api/card-img?pid=4242"') && !seedFact.includes("images.pokemontcg.io"));
+const newSetRead = readCard({ view: "reads", headline: "A set climbs.", href: "/c/tcgcsv-4343", sku: "tcgcsv-4343", image: "https://images.pokemontcg.io/fake2pt5/280_hires.png" });
+t("a read single on a newer set uses the card picture proxy", newSetRead.includes('src="/api/card-img?pid=4343"') && !newSetRead.includes("images.pokemontcg.io"));
+t("a pokemontcg file with no product id goes through the site image proxy", thumbSrc({ href: "/sets/fake-set#chase", image: "https://images.pokemontcg.io/fake13/103_hires.png" }) === "/data/editor/tcg/fake13/103_hires.png");
+t("a sealed row never swaps in a card picture", thumbSrc({ href: "/p/tcgcsv-4444", kind: "sealed", image: "https://images.pokemontcg.io/fake1/1_hires.png" }) === "/data/editor/tcg/fake1/1_hires.png");
+t("a TCGplayer product photo is kept as is", thumbSrc({ href: "/p/fake-box", image: "https://tcgplayer-cdn.tcgplayer.com/product/4545_in_1000x1000.jpg" }) === "https://tcgplayer-cdn.tcgplayer.com/product/4545_in_1000x1000.jpg");
+t("this site's logo and brand tile are kept", thumbSrc({ image: "https://catchemtcg.com/img/fake1/logo.png" }) === "https://catchemtcg.com/img/fake1/logo.png" && thumbSrc({ image: "https://catchemtcg.com/og.png" }) === "https://catchemtcg.com/og.png");
+t("a picture on another host or over http is dropped", thumbSrc({ image: "https://example.com/a.png" }) === "" && thumbSrc({ image: "http://images.pokemontcg.io/fake1/1.png" }) === "" && !factCard({ view: "facts", headline: "Fact.", image: "https://example.com/a.png" }).includes("<img"));
+t("a site picture path is kept", thumbSrc({ image: "/data/editor/tcg/fake1/12_hires.png" }) === "/data/editor/tcg/fake1/12_hires.png" && thumbSrc({ image: "/img/a.png" }) === "/img/a.png");
+
 if (fail) {
   console.log(fail + " failed");
   process.exit(1);

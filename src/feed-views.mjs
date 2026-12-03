@@ -147,18 +147,40 @@ function oneLine(row, title) {
   return "";
 }
 
-function thumb(row) {
+// A fact or read picture never asks a host for a file it may not have.
+// images.pokemontcg.io has no files for me2pt5 and later sets, and a catalogue
+// path such as seed/svp-27 is not a pokemontcg set, so a raw URL from the row
+// can 404 in the browser. A single card with a TCGplayer product id uses the
+// card picture for that id (the same proxy as movers and the home wall). Any
+// other pokemontcg file goes through the site image proxy, which tries the
+// plain and low-res files and then the TCGplayer photo of the same id.
+// TCGplayer product photos, this site's own files and site paths stay as they are.
+export function thumbSrc(row) {
   const src = String((row && row.image) || "").trim();
-  let ok = "";
-  if (src.startsWith("/") && !src.startsWith("//")) ok = src;
-  else {
-    try {
-      const url = new URL(src);
-      if (url.protocol === "https:") ok = url.href;
-    } catch {
-      ok = "";
-    }
+  if (!src) return "";
+  const local = localImageUrl(src);
+  if (local) return local;
+  if (src.startsWith("/") && !src.startsWith("//")) return src;
+  let url;
+  try {
+    url = new URL(src);
+  } catch {
+    return "";
   }
+  if (url.protocol !== "https:") return "";
+  if (url.hostname === "catchemtcg.com") return url.href;
+  const allowed = allowedImageUrl(src);
+  if (!allowed) return "";
+  if (url.hostname !== "images.pokemontcg.io") return allowed;
+  const sealed = /^\/p\//.test(String(row.href || "")) || row.kind === "sealed";
+  const pid = tcgPid(row);
+  if (!sealed && pid > 0) return "/api/card-img?pid=" + pid;
+  const file = url.pathname.match(/^\/([a-z0-9]+)\/([A-Za-z0-9._-]+)$/);
+  return file ? "/data/editor/tcg/" + file[1] + "/" + file[2] : "";
+}
+
+function thumb(row) {
+  const ok = thumbSrc(row);
   if (!ok) return "";
   return `<img class="fv-thumb" alt="" width="84" height="116" src="${esc(ok)}">`;
 }
