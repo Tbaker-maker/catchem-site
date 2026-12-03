@@ -11,7 +11,7 @@ const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 const short = (iso) => (/^\d{4}-\d{2}-\d{2}/.test(iso || "") ? `${months[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}` : "");
 const pp = (n) => (Number(n) > 0 ? "+" : "") + Math.round(Number(n) * 10) / 10 + "%";
 
-export function itemReadBlock(f, { skipRip = false, skipRotation = false, skipWindows = false, kind = "" } = {}) {
+export function itemReadBlock(f, { skipRip = false, skipRotation = false, skipWindows = false, kind = "", read = null } = {}) {
   if (!f || typeof f !== "object") return "";
   const doc = { ...f, id: f.id || "item", asOf: f.asOf || f.item?.priceAsOf || "", kind: kind || f.kind || f.item?.kind || "" };
   if (skipRip) delete doc.rip;
@@ -30,7 +30,7 @@ export function itemReadBlock(f, { skipRip = false, skipRotation = false, skipWi
     .join("");
   const all = chips;
   const cardsHtml = fc.ordered || `${fc.range || ""}${fc.cards.join("")}${fc.similar || ""}`;
-  const body = `${lineHtml}${numbersTable(null, doc)}${detail}${all.length ? `<ul class="rd-chips">${all.join("")}</ul>` : ""}${fc.pattern}${cardsHtml ? `<div class="rd-cards">${cardsHtml}</div>` : ""}`;
+  const body = `${lineHtml}${numbersTable(read, doc)}${detail}${all.length ? `<ul class="rd-chips">${all.join("")}</ul>` : ""}${fc.pattern}${cardsHtml ? `<div class="rd-cards">${cardsHtml}</div>` : ""}`;
   if (!body) return "";
   return `<section class="item-read" aria-label="Our read"><style>${ROOT_CSS}${CSS}${TABLE_CSS}</style><h2>Our read</h2>${body}<p class="muted ir-src">${esc(`Source: TCGplayer market prices, eBay asks and listings counted. As of ${short(doc.asOf)}.`)}</p>${READ_FOOT}</section>`;
 }

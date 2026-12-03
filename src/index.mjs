@@ -9,6 +9,7 @@ import { isFeedPath, loadLatestFeed, redirectPath } from "./feed.mjs";
 import { feedRedirect } from "./feed-views.mjs";
 import { buildFeedViews } from "./feed-rows.mjs";
 import { itemReadBlock } from "./item-read.mjs";
+import { applyLeadWindow, pricedChange } from "./read-sheet.mjs";
 import { msrpOf } from "./msrp.mjs";
 import { applySetSpark } from "./set-spark.mjs";
 import { bucketRow, bucketRows, bucketRowsKvFirst, bucketOf, longHistOf, loadJson, loadReadFacts, loadItemRead, loadSetIndexes, loadCatalogue, loadDive, loadDiveIndex, loadPokemonBundle, loadFeedNews, proxyPublic, fetchRepo, smallJson, idBucket, setRawKv, seedProdRowsFromBucket, warmBucket, publicDataVersion, setDataVersion, currentDataVersion } from "./data.mjs";
@@ -768,7 +769,16 @@ export async function renderPath(pathname, fetchImpl = fetch, opts = {}) {
       let facts = await factsP;
       if (facts && facts.setMomentum) facts = applySetSpark(facts, slug, sparkP ? await sparkP : null);
       if (!rotation && facts?.rotation && (facts.rotation.mark || facts.rotation.status)) rotation = { mark: facts.rotation.mark || "", status: facts.rotation.status || "", asOf: facts.rotation.asOf || "", until: "", daysLeft: null };
-      return feedPage(renderFeed(freshBundle, id, stamp, { ...withDive, page: "read", readYear, logo, rotation, facts }));
+      let pageBundle = freshBundle;
+      const opened = (freshBundle.reads || []).find((row) => row && String(row.id) === String(id));
+      if (opened && !(Number(opened.fromPrice) > 0)) {
+        const side = await loadJson("feed/read-synth.json", fetchImpl).catch(() => null);
+        const next = applyLeadWindow(opened, side?.receipts?.[id]);
+        if (next !== opened && Number(next.fromPrice) > 0) {
+          pageBundle = { ...freshBundle, reads: (freshBundle.reads || []).map((row) => (row && row.id === id ? next : row)) };
+        }
+      }
+      return feedPage(renderFeed(pageBundle, id, stamp, { ...withDive, page: "read", readYear, logo, rotation, facts }));
     }
     return feedPage(renderFeed(freshBundle, "", stamp, { ...withDive, view: opts.view || "" }));
   }
@@ -1138,7 +1148,18 @@ export async function renderPath(pathname, fetchImpl = fetch, opts = {}) {
     let itemReadHtml = "";
     if (card && card.setSlug) {
       const itemRead = itemRaw && itemRaw.setMomentum ? applySetSpark(itemRaw, card.setSlug, setIndexLoaded) : itemRaw;
-      const block = itemReadBlock(itemRead, { skipRip: !!rip, skipRotation: !!rotationFact, skipWindows: true, kind: card.kind });
+      let tableRead = null;
+      if (itemRead && !pricedChange(itemRead)) {
+        const seeds = (productReads || []).filter((row) => row && row.id && !(Number(row.fromPrice) > 0));
+        if (seeds.length) {
+          const side = await loadJson("feed/read-synth.json", fetchImpl).catch(() => null);
+          for (const seed of seeds) {
+            const next = applyLeadWindow(seed, side?.receipts?.[seed.id]);
+            if (Number(next?.fromPrice) > 0 && Number(next?.toPrice) > 0) { tableRead = next; break; }
+          }
+        }
+      }
+      const block = itemReadBlock(itemRead, { skipRip: !!rip, skipRotation: !!rotationFact, skipWindows: true, kind: card.kind, read: tableRead });
       if (block) itemReadHtml = block;
       // A product with no read block still says the price lag and links the definitions.
       else if (card.kind === "sealed" || card.kind === "single") itemReadHtml = `<section class="item-read-foot" aria-label="About these numbers">${READ_FOOT}</section>`;
