@@ -83,9 +83,16 @@ function arrow(trend){
   return '<span class="promo-trend '+dir+'">'+mark+" "+html(text)+" "+html(trend.label)+"</span>";
 }
 function priceLine(row){
-  var day="";
-  if(row&&row.priceDate) day=String(row.priceDate);
-  else if(row&&row.trend&&row.trend.to) day=String(row.trend.to);
+  function spoken(iso){
+    var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso||"").slice(0,10));
+    if(!m) return "";
+    var months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    return months[Number(m[2])-1]+" "+Number(m[3])+", "+m[1];
+  }
+  var raw="";
+  if(row&&row.priceDate) raw=String(row.priceDate);
+  else if(row&&row.trend&&row.trend.to) raw=String(row.trend.to);
+  var day=spoken(raw);
   if(!day) return "";
   var text=row.stale?("Price as of "+day):day;
   var cls=row.stale?"muted promo-old":"muted";
