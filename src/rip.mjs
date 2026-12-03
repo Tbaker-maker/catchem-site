@@ -1,4 +1,5 @@
 import { ROOT_CSS } from "./design.mjs";
+import { poSlot } from "./post-office/owner.mjs";
 // Rip value: history-based estimates from data/derived/rip-roi.json.
 // Every number on the page is a field from that file, with its date.
 import { esc } from "./ui.mjs";
@@ -161,9 +162,10 @@ export function ripBody(doc, ctx = {}) {
     // Only a product with no page falls back to its set page.
     const own = productHref(row, ctx.products);
     const href = own || (row.setSlug ? `/sets/${encodeURIComponent(row.setSlug)}` : "");
+    const poId = own.startsWith("/p/") ? own.slice(3) : "";
     const inner = `${face(row, logos[row.setSlug], rowIndex)}<span><b>${esc(row.name || "")}</b>${sub ? `<span class="rip-sub">${sub}</span>` : ""}</span>`;
     const id = href ? `<a class="rip-id" href="${esc(href)}">${inner}</a>` : `<div class="rip-id">${inner}</div>`;
-    return `<article class="rip-row" data-era="${esc(era)}" data-type="${esc(type ? row.subtype : "")}" data-band="${esc(bandOf(row.price))}" data-set="${esc(setKey(row))}">${id}${nums ? `<dl class="rip-nums">${nums}</dl>` : ""}${whenBits.length ? `<p class="rip-when muted">${esc(whenBits.join(". "))}</p>` : ""}</article>`;
+    return `<article class="rip-row" data-era="${esc(era)}" data-type="${esc(type ? row.subtype : "")}" data-band="${esc(bandOf(row.price))}" data-set="${esc(setKey(row))}">${poSlot(poId, "sealed")}${id}${nums ? `<dl class="rip-nums">${nums}</dl>` : ""}${whenBits.length ? `<p class="rip-when muted">${esc(whenBits.join(". "))}</p>` : ""}</article>`;
   }).join("");
   const eraNames = [...new Set(rows.map((row) => eras[row.setSlug]).filter(Boolean))];
   const types = [...new Set(rows.map((row) => row.subtype).filter((key) => TYPE_LABEL[key]))];

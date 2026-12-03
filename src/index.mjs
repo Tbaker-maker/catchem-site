@@ -66,6 +66,7 @@ import {
 import { postOfficeOn, paintHomePostOffice } from "./post-office-flag.mjs";
 import { renderStudio } from "./post-office/shell.mjs";
 import { serverShowsStudio } from "./post-office/owner.mjs";
+import { fieldsFromRow } from "./post-office/fields.mjs";
 import { paintHomeBriefStrip } from "./home-brief-strip.mjs";
 import { paintHomePulse } from "./home-pulse.mjs";
 import { paintHomeWall } from "./home-wall.mjs";
@@ -1249,7 +1250,13 @@ export async function renderPath(pathname, fetchImpl = fetch, opts = {}) {
   if (kind === "studio") {
     const search = String(opts.officeSearch || "");
     const owner = opts.owner === true || serverShowsStudio(search);
-    return noindex(html(renderStudio({ owner })));
+    return noindex(html(renderStudio({
+      owner,
+      item: opts.studioItem || null,
+      secondary: opts.studioSecondary || null,
+      template: opts.studioTemplate || "",
+      line: opts.studioLine || "",
+    })));
   }
   if (kind === "post" || kind === "build") {
     if (!pageOpts.postOffice) return noindex(html(renderPostClosed(pageOpts)));
@@ -1460,7 +1467,30 @@ const worker = {
     const studioPath = url.pathname === "/post-office/studio";
     if ((request.method === "GET" || request.method === "HEAD") && studioPath) {
       const owner = serverShowsStudio(url.search);
-      return noindex(html(renderStudio({ owner })));
+      let studioItem = null;
+      let studioSecondary = null;
+      if (owner) {
+        const id = String(url.searchParams.get("id") || "");
+        const id2 = String(url.searchParams.get("id2") || "");
+        if (id) {
+          try {
+            const row = await bucketRow(id, fetchImpl);
+            studioItem = row ? fieldsFromRow(row) : null;
+          } catch { studioItem = null; }
+        }
+        if (id2) {
+          try {
+            const row2 = await bucketRow(id2, fetchImpl);
+            studioSecondary = row2 ? fieldsFromRow(row2) : null;
+          } catch { studioSecondary = null; }
+        }
+      }
+      return noindex(html(renderStudio({
+        owner,
+        item: studioItem,
+        secondary: studioSecondary,
+        template: url.searchParams.get("template") || "",
+      })));
     }
     if (request.method === "GET" && url.pathname === OVERLAY_PATH) return handleOverlay(request, env, fetchImpl);
     // Closed (POST_OFFICE not on) shows the coming soon page to everyone. Open checks the allowlist.
@@ -1792,6 +1822,9 @@ const worker = {
         if (!/Disallow:\s*\/post-office/i.test(text)) {
           text = text.replace(/\s*$/, "\n") + "Disallow: /post-office\nDisallow: /build\n";
         }
+        if (!/Disallow:\s*\/post-office\/studio/i.test(text)) {
+          text = text.replace(/\s*$/, "\n") + "Disallow: /post-office/studio\n";
+        }
         const headers = new Headers(robot.headers);
         headers.set("content-type", "text/plain; charset=utf-8");
         headers.set("cache-control", "no-store");
@@ -1950,7 +1983,7 @@ export async function withTrackInSitemap(res, open, first) {
 export async function withoutPostOfficeInSitemap(res, open) {
   if (!res || !res.ok || open) return res;
   let text = await res.text();
-  text = text.replace(/<url>\s*<loc>https:\/\/catchemtcg\.com\/post-office\/?<\/loc>[\s\S]*?<\/url>\s*/g, "");
+  text = text.replace(/<url>\s*<loc>https:\/\/catchemtcg\.com\/post-office(?:\/[^<\s]*)?<\/loc>[\s\S]*?<\/url>\s*/g, "");
   text = text.replace(/<url>\s*<loc>https:\/\/catchemtcg\.com\/build\/?<\/loc>[\s\S]*?<\/url>\s*/g, "");
   return new Response(text, { status: res.status, headers: res.headers });
 }

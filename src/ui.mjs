@@ -34,6 +34,7 @@ import { GUIDE_PARAS, PRINT_RUN_LINE, ROTATION_SOURCES, isRotatedSet, rotatedSet
 import { SIGNAL_CSS, SIGNAL_CLIENT, TILE_JS, feedToolsHtml, signalRowHtml } from "./signal-chips.mjs";
 import { RETURN_CSS, RETURN_BOOT, returnActions, watchDocument, howWeKnow } from "./return-visit.mjs";
 import { officeAppQuery, makePostCss } from "./office-path.mjs";
+import { ownerBootTag, poSlot } from "./post-office/owner.mjs";
 
 const DISCORD = DISCORD_INVITE;
 
@@ -1777,7 +1778,7 @@ window.cropCardEdge=function(img){
 };
 </script>
 <script>${CHART_JS}\n${HISTORY_JS}</script>
-<script>window.addEventListener("error",function(e){var body=JSON.stringify({message:String(e.message||""),source:String(e.filename||""),line:e.lineno||0,at:new Date().toISOString()});try{navigator.sendBeacon("/api/client-log",new Blob([body],{type:"application/json"}))}catch(err){fetch("/api/client-log",{method:"POST",headers:{"content-type":"application/json"},body:body,keepalive:true})}});window.addEventListener("unhandledrejection",function(e){var reason=e.reason;var message=reason&&reason.message?String(reason.message):String(reason||"");var body=JSON.stringify({message:message,source:"",line:0,at:new Date().toISOString()});try{navigator.sendBeacon("/api/client-log",new Blob([body],{type:"application/json"}))}catch(err){fetch("/api/client-log",{method:"POST",headers:{"content-type":"application/json"},body:body,keepalive:true})}});</script><script>${RETURN_BOOT}</script></body></html>`;
+<script>window.addEventListener("error",function(e){var body=JSON.stringify({message:String(e.message||""),source:String(e.filename||""),line:e.lineno||0,at:new Date().toISOString()});try{navigator.sendBeacon("/api/client-log",new Blob([body],{type:"application/json"}))}catch(err){fetch("/api/client-log",{method:"POST",headers:{"content-type":"application/json"},body:body,keepalive:true})}});window.addEventListener("unhandledrejection",function(e){var reason=e.reason;var message=reason&&reason.message?String(reason.message):String(reason||"");var body=JSON.stringify({message:message,source:"",line:0,at:new Date().toISOString()});try{navigator.sendBeacon("/api/client-log",new Blob([body],{type:"application/json"}))}catch(err){fetch("/api/client-log",{method:"POST",headers:{"content-type":"application/json"},body:body,keepalive:true})}});</script><script>${RETURN_BOOT}</script>${ownerBootTag()}</body></html>`;
 }
 
 function spark(values) {
@@ -3164,6 +3165,7 @@ function renderSingleCard({ card, opts, price, endDay, hist, priceSeries, rangeR
 <div class="cp-id">
 <p class="cp-set">${setBit || esc(card.set || "")}${esc(numBit)}</p>
 <h1>${esc(card.name)}</h1>
+${poSlot(card.id, "single")}
 ${premiumFlagLine(card)}
 ${opts.signalCard ? signalRowHtml(opts.signalCard, { href: "" }) : ""}
 ${artType(card) ? `<p class="artchip-row"><span class="artchip">${esc(artType(card))}</span></p>` : ""}
@@ -3466,6 +3468,7 @@ export function renderCard(card, stamp, opts = {}) {
 <div>
 <p class="muted">${setBit} · ${esc(hrefKind)}</p>
 <h1>${esc(card.name)}</h1>
+${poSlot(card.id, "sealed")}
 ${premiumFlagLine(card)}
 ${card.exclusive === "Costco" ? `<p class="muted">Costco exclusive${card.region ? ` · ${esc(card.region)}` : ""}</p>` : ""}
 ${card.contents ? `<p>Inside: ${esc(card.contents)}</p>` : ""}

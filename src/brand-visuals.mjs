@@ -5,6 +5,7 @@ import { TOKENS } from "./design.mjs";
 
 import { ALLOWED_IMAGE_HOSTS, allowedImageUrl, BRAND } from "./brand.mjs";
 import { sealedCutoutSrc } from "./catalogue-image.mjs";
+import { ownerBootTag, poSlot } from "./post-office/owner.mjs";
 
 export const AS_OF = "2026-10-27";
 export const SOURCE = "TCGplayer market";
@@ -452,7 +453,7 @@ export function heatmapHtml(rows = PULSE_SAMPLE, opts = {}) {
     const mom = icons.length
       ? `<span class="bv-mom">${icons.map((icon) => `<span class="bv-chip">${esc(icon.label)}</span>`).join("")}</span>`
       : "";
-    const name = `<div class="bv-name">${stage(row, cutDoc, index)}<span class="bv-copy"><strong title="${esc(row.set)}">${esc(row.set)}</strong><span>${esc(TYPE_LABEL[row.type] || "Sealed")}</span>${mom}</span></div>`;
+    const name = `<div class="bv-name">${stage(row, cutDoc, index)}<span class="bv-copy"><strong title="${esc(row.set)}">${esc(row.set)}</strong><span>${esc(TYPE_LABEL[row.type] || "Sealed")}</span>${mom}</span>${poSlot(row.id, "sealed")}</div>`;
     const cells = months.map((month) => {
       const rowCells = row.cells || [];
       const c = rowCells.find((item) => item.month === month) || { month, pct: null };
@@ -878,6 +879,7 @@ ${heat}
   apply();
 })();
 </script>
+${ownerBootTag()}
 </body></html>`;
 }
 
