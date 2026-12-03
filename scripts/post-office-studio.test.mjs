@@ -8,6 +8,9 @@ import { readHtml } from "../src/reads-era.mjs";
 import { heatmapHtml } from "../src/brand-visuals.mjs";
 import { ripBody } from "../src/rip.mjs";
 import { renderCollection } from "../src/member.mjs";
+import { fieldsFromRow } from "../src/post-office/fields.mjs";
+import { buildTemplate, draftText, suggestOther } from "../src/post-office/templates.mjs";
+import { studioBody } from "../src/post-office/shell.mjs";
 
 let fail = 0;
 const t = (name, cond) => {
@@ -68,6 +71,22 @@ t("a rip row passes the product id", rip.includes('data-po-id="tcgcsv-593355"') 
 const collection = renderCollection("");
 t("collection items get a slot from the saved id", collection.includes("data-po-slot") && collection.includes("data-kind") && !collection.includes('class="po-make"'));
 t("owner mode off leaves every slot without a button", !withOwnerButtons(cardHtml + heat + rip, false).includes('class="po-make"'));
+
+const base = fieldsFromRow({ id: "tcgcsv-42408", name: "Squirtle", set: "Base Set", num: "063/102", artist: "Mitsuhiro Arita", kind: "single", release: "1999-01-09", price: null, source: "TCGplayer market", pid: 42408, hist: [] });
+const chase = fieldsFromRow({ id: "tcgcsv-502549", name: "Squirtle", set: "SV: Scarlet & Violet 151", num: "170/165", artist: "Mitsuhiro Arita", kind: "single", release: "2023-09-22", price: 82.51, asOf: "2026-12-02", source: "TCGplayer market", pid: 502549, hist: [["2026-11-02", 70], ["2026-12-02", 82.51]] });
+const noArtist = fieldsFromRow({ id: "tcgcsv-1", name: "Box", kind: "sealed", set: "Prismatic", num: "", price: 10, asOf: "2026-12-02", source: "TCGplayer market", pid: 1, hist: [["2026-11-02", 10], ["2026-12-02", 10]] });
+const artistDraft = buildTemplate({ template: "artist", primary: base, secondary: chase });
+const artistText = draftText(artistDraft);
+t("same artist shows both cards and the years", !artistDraft.hidden && artistText.includes("Squirtle") && artistText.includes("Base Set") && artistText.includes("063/102") && artistText.includes("1999") && artistText.includes("Mitsuhiro Arita") && artistText.includes("170/165") && artistText.includes("24 years apart"));
+t("template 1 is hidden when the artist is missing", buildTemplate({ template: "artist", primary: noArtist }).hidden === true);
+t("empty fields are omitted", !artistText.includes("No data") && !artistText.includes("null") && !artistText.includes("NaN") && !/\bNumber:\s*$/m.test(artistText) && !artistText.includes("0.0%"));
+const flat = buildTemplate({ template: "price", primary: noArtist });
+t("a flat price does not print 0.0% or a condition", !draftText(flat).includes("0.0%") && !/\bNM\b/.test(draftText(flat)) && draftText(flat).includes("$10.00"));
+const moved = buildTemplate({ template: "price", primary: chase });
+t("price and date keep the move that is on file", draftText(moved).includes("$82.51") && draftText(moved).includes("Dec 2, 2026") && draftText(moved).includes("TCGplayer market") && /%\n|%/.test(draftText(moved)));
+t("the other card suggestion stays inside the list", suggestOther(chase, [base, chase], "artist")?.id === "tcgcsv-42408");
+const body = studioBody({ item: chase, secondary: base, template: "artist" });
+t("the studio renders the artist draft from the fixture", body.includes("24 years apart") && body.includes("Squirtle") && !body.includes("No data") && !body.includes("null"));
 
 if (fail) process.exit(1);
 console.log("post office studio ok");
