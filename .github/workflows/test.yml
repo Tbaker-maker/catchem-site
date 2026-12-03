@@ -61,6 +61,7 @@ jobs:
       - run: node scripts/home-brief-strip.test.mjs
       - run: node scripts/index-history.test.mjs
       - run: node scripts/search-recent.test.mjs
+      - run: node scripts/search-direct.test.mjs
       - run: node scripts/search-open.test.mjs
       - run: node scripts/search-full-index.test.mjs
       - run: node scripts/search-relevance.test.mjs
