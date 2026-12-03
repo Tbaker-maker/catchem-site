@@ -398,7 +398,7 @@ a.rd-mom:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
 </style>`;
 
 // Said once on every read: the one-line price lag, the take note and the link to the definitions page.
-export const READ_FOOT = `<p class="rd-foot muted">${esc("TCGplayer market prices are published the day before the date shown. A take is our read of the numbers, not advice.")} <a href="/definitions">What these terms mean</a></p>`;
+export const READ_FOOT = `<p class="rd-foot muted" style="margin:12px 0;font-size:13px;line-height:1.45">${esc("TCGplayer market prices are published the day before the date shown. A take is our read of the numbers, not advice.")} <a href="/definitions">What these terms mean</a></p>`;
 
 export function readSheet(read, ctx = {}) {
   if (!read || typeof read !== "object") return "";

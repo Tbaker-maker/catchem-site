@@ -1,3 +1,5 @@
+const MONTHS_W = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const dayW = (iso) => (/^\d{4}-\d{2}-\d{2}/.test(String(iso)) ? `${MONTHS_W[Number(String(iso).slice(5, 7)) - 1]} ${Number(String(iso).slice(8, 10))}, ${String(iso).slice(0, 4)}` : String(iso));
 // Price history chart: one smooth line, soft gradient fill, light gridlines,
 // range pills, hover or tap tooltip. A missing day carries the last real price forward;
 // the tooltip names the last real date. The line starts at the first real price.
@@ -106,8 +108,8 @@ export function historyChart(points, { asOf = "", color = "var(--accent)", ownLa
   const first = real[0];
   const last = real[real.length - 1];
   const summary = count
-    ? `Listings counted from ${esc(first[0])} (${esc(String(first[1]))}) to ${esc(last[0])} (${esc(String(last[1]))}).`
-    : `Price from ${esc(first[0])} to ${esc(last[0])}.`;
+    ? `Listings counted from ${esc(dayW(first[0]))} (${esc(String(first[1]))}) to ${esc(dayW(last[0]))} (${esc(String(last[1]))}).`
+    : `Price from ${esc(dayW(first[0]))} to ${esc(dayW(last[0]))}.`;
   return `<figure class="hc" data-unit="${esc(unit)}" data-snap="${esc(count ? "real" : snap)}" data-pts="${esc(JSON.stringify(pts))}" data-color="${esc(color)}">
 <p class="hc-sum">${summary}</p>
 <div class="hc-top"><div class="hc-read"><span class="hc-price"></span><span class="hc-date muted"></span></div><div class="hc-pills" role="group" aria-label="Chart range">${pills}</div></div>

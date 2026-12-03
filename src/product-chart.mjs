@@ -10,6 +10,8 @@ import { ROOT_CSS } from "./design.mjs";
 //            only. This is the one view that may say "sold": it is actual sold data.
 //            Listings stay "listings counted" everywhere.
 import { fillDaily, historySources } from "./history-chart.mjs";
+const MONTHS_W = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const dayW = (iso) => (/^\d{4}-\d{2}-\d{2}/.test(String(iso)) ? `${MONTHS_W[Number(String(iso).slice(5, 7)) - 1]} ${Number(String(iso).slice(8, 10))}, ${String(iso).slice(0, 4)}` : String(iso));
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const DAY = 86400000;
@@ -142,8 +144,8 @@ export function productChart({ price = [], listings = [], sold = [], soldSource 
   const camHtml = camLine ? `<p class="md-cam">${esc(camLine)}</p>` : "";
   const camMeta = cameraMetaHtml(cameraDate || asOf, cameraSource);
   const sum = priceReal.length >= 2
-    ? `Price from ${esc(priceReal[0][0])} to ${esc(priceReal.at(-1)[0])}.${list.length >= 2 ? ` eBay listings counted from ${esc(list[0][0])} (${list[0][1]}) to ${esc(list.at(-1)[0])} (${list.at(-1)[1]}).` : ""}`
-    : `eBay listings counted from ${esc(list[0][0])} (${list[0][1]}) to ${esc(list.at(-1)[0])} (${list.at(-1)[1]}).`;
+    ? `Price from ${esc(dayW(priceReal[0][0]))} to ${esc(dayW(priceReal.at(-1)[0]))}.${list.length >= 2 ? ` eBay listings counted from ${esc(dayW(list[0][0]))} (${list[0][1]}) to ${esc(dayW(list.at(-1)[0]))} (${list.at(-1)[1]}).` : ""}`
+    : `eBay listings counted from ${esc(dayW(list[0][0]))} (${list[0][1]}) to ${esc(dayW(list.at(-1)[0]))} (${list.at(-1)[1]}).`;
   return `<style>${ROOT_CSS}${PRODUCT_CHART_CSS}</style><figure class="hc pc" id="chart" data-view="${start}" data-p="${esc(JSON.stringify(filled))}" data-l="${esc(JSON.stringify(list))}"${soldPts.length >= 2 ? ` data-s="${esc(JSON.stringify(soldPts))}"` : ""}>
 <p class="hc-sum">${sum}</p>
 ${tabs}
