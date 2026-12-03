@@ -5,6 +5,7 @@ import { buildTemplate, TEMPLATE_IDS, TEMPLATE_LABELS, draftText } from "./templ
 import { plateSvg } from "./plate.mjs";
 import { copyState } from "./copy.mjs";
 import { scheduleClientJs } from "./schedule.mjs";
+import { summaryClientJs } from "./drafts.mjs";
 
 const EMPTY = "Open any card and tap Make a post.";
 
@@ -62,9 +63,12 @@ ${over}
 <p class="po-actions"><button type="button" id="po-copy-btn">Copy</button> ${intent} <button type="button" id="po-save">Save draft</button> <button type="button" id="po-schedule">Schedule for 9:00 AM Pacific</button></p>
 <pre id="po-copy" hidden>${esc(text)}</pre>
 <p class="po-io"><button type="button" id="po-export">Export drafts</button> <label>Import <input id="po-import" type="file" accept="application/json"></label></p>
+<p class="po-result"><button type="button" id="po-posted">Mark Posted</button> <button type="button" id="po-skip">Skip</button> <label>Post URL <input id="po-url" type="url"></label> <label>Views <input id="po-views" inputmode="numeric"></label> <label>Likes <input id="po-likes" inputmode="numeric"></label> <label>Reposts <input id="po-reposts" inputmode="numeric"></label> <label>Replies <input id="po-replies" inputmode="numeric"></label></p>
+<section id="po-summary"><h2>What worked</h2><p class="po-summary-empty">No typed views yet.</p></section>
 <section id="po-recent"><h2>Recent drafts</h2><p class="po-recent-empty">No drafts saved in this browser yet.</p></section>
 <script>
 ${scheduleClientJs()}
+${summaryClientJs()}
 (function(){
   var currentId = "";
   var btn = document.getElementById("po-copy-btn");
@@ -83,12 +87,23 @@ ${scheduleClientJs()}
   function write(rows){ localStorage.setItem(KEY, JSON.stringify({ drafts: rows })); }
   function paint(){
     var box = document.getElementById("po-recent");
-    if (!box) return;
-    var rows = read().slice().sort(function(a, b){ return String(b.at).localeCompare(String(a.at)); }).slice(0, 3);
-    if (!rows.length) { box.innerHTML = "<h2>Recent drafts</h2><p class=\\"po-recent-empty\\">No drafts saved in this browser yet.</p>"; return; }
-    box.innerHTML = "<h2>Recent drafts</h2>" + rows.map(function(row){
-      return "<p>" + (row.card || "Card") + " · " + (row.template || "") + " · " + (row.status || "Draft") + "</p>";
-    }).join("");
+    var rows = read().slice().sort(function(a, b){ return String(b.at).localeCompare(String(a.at)); });
+    if (box) {
+      var recent = rows.slice(0, 3);
+      if (!recent.length) box.innerHTML = "<h2>Recent drafts</h2><p class=\\"po-recent-empty\\">No drafts saved in this browser yet.</p>";
+      else box.innerHTML = "<h2>Recent drafts</h2>" + recent.map(function(row){
+        var views = row.views == null ? "" : " · " + row.views + " views";
+        return "<p>" + (row.card || "Card") + " · " + (row.template || "") + " · " + (row.status || "Draft") + views + "</p>";
+      }).join("");
+    }
+    var sum = document.getElementById("po-summary");
+    if (sum) {
+      var stats = templateSummary(rows);
+      if (!stats.length) sum.innerHTML = "<h2>What worked</h2><p class=\\"po-summary-empty\\">No typed views yet.</p>";
+      else sum.innerHTML = "<h2>What worked</h2>" + stats.map(function(row){
+        return "<p>" + row.template + " · median views " + row.medianViews + "</p>";
+      }).join("");
+    }
   }
   function draftText(){
     var text = pre ? (pre.textContent || "") : "";
@@ -128,6 +143,32 @@ ${scheduleClientJs()}
     write(rows);
     paint();
   });
+  function metric(id){
+    var el = document.getElementById(id);
+    if (!el || el.value === "") return null;
+    var n = Number(el.value);
+    return Number.isFinite(n) ? n : null;
+  }
+  function mark(status){
+    var rows = read();
+    var text = draftText();
+    if (!currentId) currentId = "d" + Date.now();
+    var found = false;
+    var url = document.getElementById("po-url");
+    var next = { id: currentId, at: new Date().toISOString(), card: ${JSON.stringify(item?.name || "")}, cardId: ${JSON.stringify(item?.id || "")}, template: ${JSON.stringify(picked)}, status: status, text: text, postUrl: url && url.value ? url.value : "", views: metric("po-views"), likes: metric("po-likes"), reposts: metric("po-reposts"), replies: metric("po-replies") };
+    rows = rows.map(function(row){
+      if (row.id !== currentId) return row;
+      found = true;
+      return Object.assign({}, row, next);
+    });
+    if (!found) rows.unshift(next);
+    write(rows);
+    paint();
+  }
+  var posted = document.getElementById("po-posted");
+  if (posted) posted.addEventListener("click", function(){ mark("Posted"); });
+  var skip = document.getElementById("po-skip");
+  if (skip) skip.addEventListener("click", function(){ mark("Skip"); });
   var exp = document.getElementById("po-export");
   if (exp) exp.addEventListener("click", function(){
     var blob = new Blob([localStorage.getItem(KEY) || '{"drafts":[]}'], { type: "application/json" });

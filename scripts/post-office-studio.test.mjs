@@ -13,7 +13,7 @@ import { buildTemplate, draftText, suggestOther } from "../src/post-office/templ
 import { studioBody } from "../src/post-office/shell.mjs";
 import { plateSvg, blueHits } from "../src/post-office/plate.mjs";
 import { xCount, intentUrl, copyState } from "../src/post-office/copy.mjs";
-import { memoryStore, saveDraft, listDrafts, exportDrafts, importDrafts, recentDrafts, DRAFT_KEY } from "../src/post-office/drafts.mjs";
+import { memoryStore, saveDraft, listDrafts, exportDrafts, importDrafts, recentDrafts, DRAFT_KEY, recordResult, templateSummary } from "../src/post-office/drafts.mjs";
 import { buildSchedule } from "../src/post-office/schedule.mjs";
 
 let fail = 0;
@@ -90,7 +90,8 @@ const moved = buildTemplate({ template: "price", primary: chase });
 t("price and date keep the move that is on file", draftText(moved).includes("$82.51") && draftText(moved).includes("Dec 2, 2026") && draftText(moved).includes("TCGplayer market") && /%\n|%/.test(draftText(moved)));
 t("the other card suggestion stays inside the list", suggestOther(chase, [base, chase], "artist")?.id === "tcgcsv-42408");
 const body = studioBody({ item: chase, secondary: base, template: "artist" });
-t("the studio renders the artist draft from the fixture", body.includes("24 years apart") && body.includes("Squirtle") && !body.includes("No data") && !body.includes("null"));
+const copyBlock = (body.match(/<pre id="po-copy"[^>]*>([\s\S]*?)<\/pre>/) || [])[1] || "";
+t("the studio renders the artist draft from the fixture", body.includes("24 years apart") && body.includes("Squirtle") && !copyBlock.includes("No data") && !copyBlock.includes("null") && !copyBlock.includes("NaN"));
 
 const shots = {
   artist: plateSvg({ draft: artistDraft, primary: base, secondary: chase }),
@@ -151,6 +152,21 @@ t("November 2026 does not fall back and still lands on 9 AM", fall.start === "20
 t("the 2025 fall back still lands on 9 AM standard time", oldFall.start === "20251102T170000Z" && oldFall.local === "2025-11-02 09:00");
 t("a late Pacific evening still schedules the next local morning", late.start === "20261204T160000Z" && late.local === "2026-12-04 09:00");
 t("the studio offers the calendar download", tinyHtml.includes('id="po-schedule"') && tinyHtml.includes("function buildSchedule") && tinyHtml.includes("America/Vancouver"));
+
+const metrics = memoryStore();
+saveDraft(metrics, { id: "m1", at: "2026-12-01T00:00:00Z", card: "A", template: "price", status: "Draft", text: "A" });
+t("a blank draft does not invent zero views", listDrafts(metrics)[0].views == null);
+recordResult(metrics, "m1", { status: "Posted", postUrl: "https://x.com/LongedEth/status/1", views: 10, likes: 2, reposts: 1, replies: 0 });
+saveDraft(metrics, { id: "m2", at: "2026-12-02T00:00:00Z", card: "B", template: "price", status: "Posted", text: "B", views: 30, likes: 1, reposts: 0, replies: 1 });
+saveDraft(metrics, { id: "m3", at: "2026-12-03T00:00:00Z", card: "C", template: "pc", status: "Posted", text: "C", views: 8 });
+saveDraft(metrics, { id: "m4", at: "2026-12-03T01:00:00Z", card: "D", template: "chases", status: "Skip", text: "D" });
+const summary = templateSummary(listDrafts(metrics));
+const priceStat = summary.find((row) => row.template === "price");
+const pcStat = summary.find((row) => row.template === "pc");
+const posted = listDrafts(metrics).find((row) => row.id === "m1");
+t("posted metrics round trip", posted.status === "Posted" && posted.views === 10 && posted.likes === 2 && posted.reposts === 1 && posted.replies === 0 && posted.postUrl.includes("status/1"));
+t("median views use only typed numbers", priceStat.medianViews === 20 && priceStat.count === 2 && pcStat.medianViews === 8 && !summary.some((row) => row.template === "chases"));
+t("the studio has posted, skip, and the summary", tinyHtml.includes('id="po-posted"') && tinyHtml.includes('id="po-skip"') && tinyHtml.includes('id="po-summary"') && tinyHtml.includes("No typed views yet.") && tinyHtml.includes("function templateSummary"));
 
 if (fail) process.exit(1);
 console.log("post office studio ok");

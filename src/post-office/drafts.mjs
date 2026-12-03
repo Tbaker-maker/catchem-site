@@ -28,6 +28,12 @@ function write(store, drafts) {
   store.setItem(DRAFT_KEY, JSON.stringify({ drafts }));
 }
 
+function numOrNull(value) {
+  if (value == null || value === "") return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
 export function saveDraft(store, draft) {
   const rows = read(store);
   const id = String(draft?.id || ("d" + Date.now()));
@@ -40,10 +46,10 @@ export function saveDraft(store, draft) {
     status: draft?.status || "Draft",
     text: String(draft?.text || ""),
     postUrl: String(draft?.postUrl || ""),
-    views: Number.isFinite(Number(draft?.views)) ? Number(draft.views) : null,
-    likes: Number.isFinite(Number(draft?.likes)) ? Number(draft.likes) : null,
-    reposts: Number.isFinite(Number(draft?.reposts)) ? Number(draft.reposts) : null,
-    replies: Number.isFinite(Number(draft?.replies)) ? Number(draft.replies) : null,
+    views: numOrNull(draft?.views),
+    likes: numOrNull(draft?.likes),
+    reposts: numOrNull(draft?.reposts),
+    replies: numOrNull(draft?.replies),
   };
   const at = rows.findIndex((row) => row.id === id);
   if (at >= 0) rows[at] = { ...rows[at], ...next };
@@ -85,4 +91,43 @@ export function setStatus(store, id, status, extra = {}) {
   rows[at] = { ...rows[at], ...extra, status };
   write(store, rows);
   return rows[at];
+}
+
+export function recordResult(store, id, fields = {}) {
+  const extra = {};
+  if ("postUrl" in fields) extra.postUrl = String(fields.postUrl || "");
+  for (const key of ["views", "likes", "reposts", "replies"]) {
+    if (!(key in fields)) continue;
+    extra[key] = numOrNull(fields[key]);
+  }
+  return setStatus(store, id, fields.status || "Posted", extra);
+}
+
+export function medianNumber(nums) {
+  const xs = (Array.isArray(nums) ? nums : []).filter((n) => Number.isFinite(n)).slice().sort((a, b) => a - b);
+  if (!xs.length) return null;
+  const mid = Math.floor(xs.length / 2);
+  if (xs.length % 2) return xs[mid];
+  return (xs[mid - 1] + xs[mid]) / 2;
+}
+
+export function templateSummary(drafts) {
+  const rows = Array.isArray(drafts) ? drafts : [];
+  const buckets = new Map();
+  for (const row of rows) {
+    const views = numOrNull(row?.views);
+    const template = String(row?.template || "");
+    if (views == null || !template) continue;
+    if (!buckets.has(template)) buckets.set(template, []);
+    buckets.get(template).push(views);
+  }
+  return [...buckets.entries()].map(([template, views]) => ({
+    template,
+    medianViews: medianNumber(views),
+    count: views.length,
+  }));
+}
+
+export function summaryClientJs() {
+  return medianNumber.toString() + "\n" + numOrNull.toString() + "\n" + templateSummary.toString();
 }
