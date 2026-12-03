@@ -417,7 +417,7 @@ ${deliveryHtml("emailDigest")}
 <button type="button" id="csv-preview">Preview import</button>
 <p id="csv-note" class="muted"></p>
 <div id="csv-preview-box"></div>
-<button type="button" id="csv-confirm" hidden>Save previewed rows</button>
+<button type="button" id="csv-confirm" hidden disabled>Save previewed rows</button>
 </details>
 <div id="skel" class="skel" aria-hidden="true"></div>
 <p id="total" aria-live="polite"></p>
@@ -451,7 +451,8 @@ ${deliveryHtml("discordDm")}
 <label>Quiet from<input id="q0" type="time" value=""></label>
 <label>Quiet until<input id="q1" type="time" value=""></label>
 </div>
-<button type="submit">Save settings</button>
+<p id="quiet-zone" class="muted">Times are America/Los_Angeles.</p>
+<button type="submit" id="pref-save" disabled>Save settings</button>
 <p id="pref-note" class="muted"></p>
 </form>
 <p>Alert notes save on this device. Discord is optional, and it is not a paid plan.</p>
@@ -939,6 +940,7 @@ function paintImportPreview(preview){
     note.textContent=(preview&&preview.error)||"Preview failed.";
     box.innerHTML="";
     confirm.hidden=true;
+    confirm.disabled=true;
     return;
   }
   note.textContent="Matched "+preview.accepted+" · skipped "+preview.rejected+(preview.truncated?" · first 500 rows only":"")+". "+(preview.note||"");
@@ -950,6 +952,7 @@ function paintImportPreview(preview){
     return "<p class=\\"muted\\">Skip: "+esc((row.input&& (row.input.name||row.input.id))||"?")+" ("+esc(row.reason)+")</p>";
   }).join("")+(preview.rows.length>40?"<p class=\\"muted\\">Showing first 40 preview lines.</p>":"");
   confirm.hidden=!(preview.accepted>0);
+  confirm.disabled=!(preview.accepted>0);
 }
 
 document.getElementById("csv-template").onclick=function(){
@@ -981,7 +984,12 @@ document.getElementById("csv-preview").onclick=function(){
   }).then(function(r){ return r.json(); }).then(paintImportPreview).catch(function(){ paintImportPreview({ ok:false, error:"Preview failed." }); });
 };
 document.getElementById("csv-confirm").onclick=function(){
-  if(!importPreview||!(importPreview.accepted>0)) return;
+  if(!importPreview||!(importPreview.accepted>0)){
+    document.getElementById("csv-note").textContent="Preview the rows before saving.";
+    var box=document.getElementById("csv-text");
+    if(box) box.focus();
+    return;
+  }
   fetch("/api/collection/import",{
     method:"POST",
     headers:{"content-type":"application/json"},
@@ -1448,9 +1456,29 @@ fetch("/api/me").then(function(r){ return r.ok?r.json():null; }).then(function(m
   applyPrefs(localPrefs());
   paint(localAlerts(), false);
 });
+function quietLabel(){
+  var zone="America/Los_Angeles";
+  try { var found=Intl.DateTimeFormat().resolvedOptions().timeZone; if(found) zone=found; } catch(err) {}
+  var el=document.getElementById("quiet-zone");
+  if(el) el.textContent="Times are "+zone+".";
+}
+function prefsReady(){
+  var start=document.getElementById("q0").value;
+  var end=document.getElementById("q1").value;
+  document.getElementById("pref-save").disabled=!(start&&end);
+}
+document.getElementById("q0").addEventListener("input", prefsReady);
+document.getElementById("q1").addEventListener("input", prefsReady);
+quietLabel();
+prefsReady();
 document.getElementById("prefs").onsubmit=function(ev){
   ev.preventDefault();
-  var body={ action:"prefs", pauseAll:document.getElementById("pause").checked, quietStart:document.getElementById("q0").value, quietEnd:document.getElementById("q1").value };
+  var start=document.getElementById("q0").value;
+  var end=document.getElementById("q1").value;
+  var note=document.getElementById("pref-note");
+  if(!start){ note.textContent="Quiet from is empty."; document.getElementById("q0").focus(); return; }
+  if(!end){ note.textContent="Quiet until is empty."; document.getElementById("q1").focus(); return; }
+  var body={ action:"prefs", pauseAll:document.getElementById("pause").checked, quietStart:start, quietEnd:end, zone:document.getElementById("quiet-zone").textContent };
   saveLocalPrefs(body);
   fetch("/api/me",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)})
     .then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); })

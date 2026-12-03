@@ -656,7 +656,7 @@ ${keep ? group("Your watchlist", "keep", (shown.watch || []).length, `<div class
 ${group("How often", "frequency", 1, `<div class="rd-chips">${radio("frequency", "daily", "Daily", shown.frequency === "daily", !premium)}${radio("frequency", "weekly", "Weekly", (shown.frequency || "weekly") === "weekly", false)}${radio("frequency", "monthly", "Monthly", shown.frequency === "monthly", !premium)}${radio("frequency", "quarterly", "Quarterly", shown.frequency === "quarterly", !premium)}</div>`)}
 ${whereItGoes(shown, state)}
 ${group("Add-ons", "addons", ["news", "games", "all"].filter((key) => shown.addons?.[key] === true).length, `<div class="rd-chips">${choice("news", "1", "Pokemon news", shown.addons?.news === true)}${choice("games", "1", "Video games", shown.addons?.games === true)}${choice("all", "1", "All in one", shown.addons?.all === true)}</div><p class="rd-note">Off unless you turn one on. All in one turns on every add-on.</p>`)}
-<button type="submit">Save</button>
+<button type="submit" id="rd-save" disabled>Save</button>
 <p class="rd-note" id="rd-save-note"></p>
 </form>
 <script>
@@ -718,6 +718,8 @@ ${group("Add-ons", "addons", ["news", "games", "all"].filter((key) => shown.addo
     if (nameEl && nameInput) {
       var titled = String(nameInput.value || "").replace(/\\s+/g, " ").trim();
       nameEl.textContent = titled || "Untitled letter";
+      var saveBtn = document.getElementById("rd-save");
+      if (saveBtn) saveBtn.disabled = !titled;
     }
   }
   form.addEventListener("change", paint);
@@ -824,6 +826,16 @@ ${group("Add-ons", "addons", ["news", "games", "all"].filter((key) => shown.addo
     var el = document.getElementById("rd-save-note");
     if (el) el.textContent = msg;
   }
+  form.addEventListener("submit", function(ev){
+    var name = form.querySelector('[name="letter_name"]');
+    var titled = String((name && name.value) || "").replace(/\\s+/g, " ").trim();
+    if (!titled) {
+      ev.preventDefault();
+      if (name) name.focus();
+      saveNote("Name is empty.");
+      ev.stopImmediatePropagation();
+    }
+  }, true);
   if (form.getAttribute("data-signed-in") !== "1") {
     try {
       var stored = JSON.parse(localStorage.getItem("catchem-reads") || "null");
