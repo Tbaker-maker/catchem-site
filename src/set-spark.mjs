@@ -44,6 +44,15 @@ export function sparkMove(series, from, to) {
   };
 }
 
+// Scale labels for the sparkline: the lowest and highest real level in the window, and the two end levels.
+export function sparkScale(series, from, to) {
+  const move = sparkMove(series, from, to);
+  if (!move || move.n < SPARK_MIN) return null;
+  const real = move.rows.filter((p) => p.v != null);
+  const vals = real.map((p) => p.v);
+  return { min: Math.min(...vals), max: Math.max(...vals), start: real[0].v, end: real[real.length - 1].v, from: move.from, to: move.to };
+}
+
 function smooth(xy) {
   if (xy.length < 2) return "";
   let d = `M${xy[0][0].toFixed(1)},${xy[0][1].toFixed(1)}`;

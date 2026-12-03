@@ -37,7 +37,12 @@ export function fillDaily(points, opts = {}) {
     const last = out.at(-1);
     if (last) {
       const real = last[3] || last[0];
-      for (let t = Date.parse(last[0]) + DAY; t < Date.parse(p[0]); t += DAY) out.push([new Date(t).toISOString().slice(0, 10), last[1], last[2], real]);
+      // The long archive is run-compressed (a price that did not change is stored once), so days between two archive
+      // points are a real, unchanged price and stay solid. A night with no price file between two nightly days is a gap,
+      // and so is a hole of more than 7 days where the archive hands over to our nightly days.
+      const step = Math.round((Date.parse(p[0]) - Date.parse(real)) / DAY);
+      const gap = !opts.noGaps && ((last[2] === "n" && p[2] === "n" && step > 1) || (last[2] === "a" && p[2] === "n" && step > 7));
+      for (let t = Date.parse(last[0]) + DAY; t < Date.parse(p[0]); t += DAY) out.push([new Date(t).toISOString().slice(0, 10), last[1], gap ? "g" : last[2], real]);
     }
     out.push([p[0], p[1], p[2]]);
   }
@@ -108,6 +113,7 @@ export function historyChart(points, { asOf = "", color = "var(--accent)", ownLa
 <div class="hc-top"><div class="hc-read"><span class="hc-price"></span><span class="hc-date muted"></span></div><div class="hc-pills" role="group" aria-label="Chart range">${pills}</div></div>
 <div class="hc-plot"><svg class="hc-svg" viewBox="0 0 600 220" preserveAspectRatio="none" role="img" aria-label="${esc(label)}"></svg><div class="hc-gls" aria-hidden="true"></div><div class="hc-tip" hidden></div></div>
 <div class="hc-axis muted"></div>
+${pts.some((p) => p[2] === "g") ? `<p class="hc-gapnote muted">Dashed stretches are days with no price on file. The last price on file is carried across them.</p>` : ""}
 </figure>`;
 }
 
@@ -119,8 +125,9 @@ export const HISTORY_CSS = `.hc{margin:16px 0;padding:16px 16px 12px;border-radi
 .hc-pill[aria-pressed="true"]{background:var(--veil);opacity:1}.hc-pill:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .hc-plot{position:relative;height:220px;touch-action:pan-y}.hc-svg{width:100%;height:100%;display:block;overflow:visible}
 .hc-tip{position:absolute;top:6px;transform:translateX(-50%);pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 12px;border-radius:14px;background:rgba(24,22,20,.94);border:1px solid var(--veil);font-size:12px;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.35);z-index:2}.hc-tip[hidden]{display:none}.hc-tip b{font-size:14px;font-weight:650}.hc-tip span{opacity:.7}
-.hc-gls{position:absolute;inset:0;pointer-events:none}.hc-gl{position:absolute;right:2px;transform:translateY(-120%);font-size:10px;opacity:.38}
-.hc-axis{display:flex;justify-content:space-between;font-size:11px;margin-top:2px}
+.hc-gls{position:absolute;inset:0;pointer-events:none;overflow:hidden}.hc-gl{position:absolute;left:4px;right:auto;transform:translateY(-120%);font-size:11px;line-height:1.2;padding:1px 5px;border-radius:6px;background:var(--surface);color:var(--dim);border:1px solid var(--veil);max-width:45%;white-space:nowrap}
+.hc-tag{position:absolute;transform:translate(-50%,-135%);font-size:11px;font-weight:600;line-height:1.2;padding:2px 7px;border-radius:999px;background:var(--surface);color:var(--ink);border:1px solid var(--line);white-space:nowrap}
+.hc-axis{display:flex;justify-content:space-between;font-size:12px;margin-top:4px}.hc-gapnote{font-size:12px;margin:6px 0 0}
 .hc-gaps{}
 @media(max-width:600px){.hc{padding:14px 12px 10px;border-radius:18px}.hc-plot{height:180px}.hc-pill{padding:6px 10px}}
 .hc-sum{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
@@ -130,7 +137,7 @@ export const HISTORY_JS = `(function(){
 function money(v){return "$"+Number(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});}
 var M=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 function nice(d){var p=d.split("-");return M[+p[1]-1]+" "+(+p[2])+", "+p[0];}
-function ms(d){return Date.parse(d+"T00:00:00Z");}function iso(t){return new Date(t).toISOString().slice(0,10);}function short(d){var p=d.split("-");return M[+p[1]-1]+" "+(+p[2])+(+p[0]===new Date().getUTCFullYear()?"":", "+p[0]);}
+function ms(d){return Date.parse(d+"T00:00:00Z");}function iso(t){return new Date(t).toISOString().slice(0,10);}function short(d){var p=d.split("-");return M[+p[1]-1]+" "+(+p[2])+", "+p[0];}
 function smooth(xy){if(xy.length<2)return "M"+xy[0][0]+","+xy[0][1];var d="M"+xy[0][0].toFixed(1)+","+xy[0][1].toFixed(1);for(var i=0;i<xy.length-1;i++){var p0=xy[i-1]||xy[i],p1=xy[i],p2=xy[i+1],p3=xy[i+2]||p2;var c1x=p1[0]+(p2[0]-p0[0])/6,c1y=p1[1]+(p2[1]-p0[1])/6,c2x=p2[0]-(p3[0]-p1[0])/6,c2y=p2[1]-(p3[1]-p1[1])/6;var lo=Math.min(p1[1],p2[1]),hi=Math.max(p1[1],p2[1]);c1y=Math.max(lo,Math.min(hi,c1y));c2y=Math.max(lo,Math.min(hi,c2y));d+=" C"+c1x.toFixed(1)+","+c1y.toFixed(1)+" "+c2x.toFixed(1)+","+c2y.toFixed(1)+" "+p2[0].toFixed(1)+","+p2[1].toFixed(1);}return d;}
 function mount(fig){if(fig.dataset.ready)return;fig.dataset.ready="1";
 var all=JSON.parse(fig.getAttribute("data-pts")||"[]"),color=fig.getAttribute("data-color")||"var(--accent)",unit=fig.getAttribute("data-unit")||"price",snap=fig.getAttribute("data-snap")||"all";
@@ -145,11 +152,11 @@ var t0=ms(view[0][0]),t1=ms(view[view.length-1][0])||t0+1;
 function X(d){return t1===t0?W/2:((ms(d)-t0)/(t1-t0))*W;}function Y(v){return PT+(1-(v-mn)/(mx-mn))*(H-PT-PB);}
 var segs=[],run=null;
 view.forEach(function(p){
-  var fade=p[2]==="f"||p[2]==="g";
+  var gap=p[2]==="g",fade=p[2]==="f"||gap;
   var xy=[X(p[0]),Y(p[1])];
-  if(!run||run.fade!==fade){
+  if(!run||run.fade!==fade||run.gap!==gap){
     if(run&&run.pts.length) run.pts.push(xy);
-    run={fade:fade,pts:[xy]};
+    run={fade:fade,gap:gap,pts:[xy]};
     segs.push(run);
   }else run.pts.push(xy);
 });
@@ -159,17 +166,18 @@ segs.forEach(function(seg){
   if(s.length<2){body+='<circle cx="'+s[0][0].toFixed(1)+'" cy="'+s[0][1].toFixed(1)+'" r="2.5" fill="'+color+'" fill-opacity="'+op+'"/>';return;}
   var d=smooth(s);
   body+='<path d="'+d+" L"+s[s.length-1][0].toFixed(1)+","+(H-PB)+" L"+s[0][0].toFixed(1)+","+(H-PB)+' Z" fill="url(#'+gid+')"'+(seg.fade?' fill-opacity=".4"':'')+' stroke="none"/>';
-  body+='<path d="'+d+'" fill="none" stroke="'+color+'" stroke-opacity="'+op+'" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>';
+  body+='<path d="'+d+'" fill="none" stroke="'+color+'" stroke-opacity="'+op+'" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"'+(seg.gap?' stroke-dasharray="4 5"':'')+' vector-effect="non-scaling-stroke"/>';
 });
+var hiP=null,loP=null;
 if(unit!=="count"){
-  var hiP=null,loP=null;
   view.forEach(function(p){if(p[3])return;if(!hiP||p[1]>hiP[1])hiP=p;if(!loP||p[1]<loP[1])loP=p;});
   if(hiP) body+='<circle cx="'+X(hiP[0]).toFixed(1)+'" cy="'+Y(hiP[1]).toFixed(1)+'" r="3.5" fill="none" stroke="var(--ink)" stroke-width="1.5"/>';
   if(loP&&loP!==hiP) body+='<circle cx="'+X(loP[0]).toFixed(1)+'" cy="'+Y(loP[1]).toFixed(1)+'" r="3.5" fill="var(--surface)"/>';
 }
 var g="",gl="";for(var k=1;k<=3;k++){var yy=PT+(H-PT-PB)*k/4,y=yy.toFixed(1);g+='<line x1="0" x2="'+W+'" y1="'+y+'" y2="'+y+'" stroke="var(--veil)" stroke-width="1" vector-effect="non-scaling-stroke"/>';var gv=mn+(1-(yy-PT)/(H-PT-PB))*(mx-mn);gl+='<span class="hc-gl" style="top:'+(yy/H*100).toFixed(2)+'%">'+gridVal(gv)+'</span>';}
+if(unit!=="count"&&hiP){var hx=Math.max(18,Math.min(82,X(hiP[0])/W*100)),hy=Y(hiP[1])/H*100;gl+='<span class="hc-tag" style="left:'+hx.toFixed(1)+'%;top:'+Math.max(hy,9).toFixed(2)+'%">High '+showVal(hiP[1])+'</span>';}
 var glBox=fig.querySelector(".hc-gls");if(glBox)glBox.innerHTML=gl;
-var lab="";var ax=fig.querySelector(".hc-axis");if(ax)ax.innerHTML="<span>"+short(view[0][0])+"</span><span>"+short(view[view.length-1][0])+"</span>";
+var lab="";var ax=fig.querySelector(".hc-axis");if(ax)ax.innerHTML="<span>"+short(view[0][0])+"</span><span>"+short(iso((t0+t1)/2))+"</span><span>"+short(view[view.length-1][0])+"</span>";
 svg.innerHTML='<defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+color+'" stop-opacity=".28"/><stop offset="1" stop-color="'+color+'" stop-opacity="0"/></linearGradient></defs>'+g+body+lab+'<line class="hc-x" x1="0" x2="0" y1="'+PT+'" y2="'+(H-PB)+'" stroke="var(--veil)" stroke-width="1" vector-effect="non-scaling-stroke" visibility="hidden"/><circle class="hc-dot" r="4" fill="'+color+'" stroke="var(--ink)" stroke-width="2" visibility="hidden"/>';
 svg._X=X;svg._Y=Y;head(view[view.length-1]);}
 function near(cx){var r=plot.getBoundingClientRect(),x=(cx-r.left)/r.width*W,pool=view;if(snap==="real"){var reals=view.filter(function(p){return !p[3];});if(reals.length)pool=reals;}var best=pool[0],bd=1e9;pool.forEach(function(p){var d=Math.abs(svg._X(p[0])-x);if(d<bd){bd=d;best=p;}});return best;}
