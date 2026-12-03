@@ -603,7 +603,7 @@ export async function handleEmailLink(request, env) {
     rec.updatedAt = new Date().toISOString();
     await store.put(key, JSON.stringify(rec));
     await setPlanEmail(store, id, false);
-    return htmlResponse(notePage("Email stopped", "You will not get Catch'em reads by email. Discord DMs are unchanged. You can turn email on again from your reads page."));
+    return htmlResponse(notePage("Email stopped", "You will not get Catch'em reads by email. Discord messages from Catch'em are not on yet. You can turn email on again from your reads page."));
   }
   rec.status = "confirmed";
   rec.confirmedAt = rec.confirmedAt || new Date().toISOString();

@@ -96,8 +96,8 @@ t("the form carries length and vintage focus", (() => { const f = new URLSearchP
 t("the length picker locks Deep dive for free", /value="deep"[^>]*disabled/.test(lengthPicker({}, false)) && !/value="deep"[^>]*disabled/.test(lengthPicker({}, true)));
 const offPage = renderReadsPage({ signedIn: true });
 const onPage = renderReadsPage({ signedIn: true, emailArmed: true, premium: true });
-t("while the key is unset /reads says coming soon and has no email field", offPage.includes("Email delivery is coming soon.") && !offPage.includes('type="email"') && !offPage.includes('type="radio" name="length"'));
-t("with the key set /reads shows email and the length choice", onPage.includes('type="email"') && onPage.includes('type="radio" name="length"') && !onPage.includes("coming soon"));
+t("while the digest is off /reads says so and has no email field", offPage.includes("Email digests are not on yet.") && !offPage.includes('type="email"') && !offPage.includes('type="radio" name="length"') && !offPage.includes("can go out"));
+t("with the key set, email stays off while the digest channel is off", onPage.includes("Email digests are not on yet.") && !onPage.includes('type="email"') && !onPage.includes("coming soon") && !onPage.includes("can go out"));
 t("five quick start presets as 44px rounded buttons", PRESETS.length === 5 && ["Sealed collector", "Chase card hunter", "Vintage fan", "Set completer", "Market breadth"].every((l) => offPage.includes(l)) && offPage.includes(".rd-preset{min-height:44px") && offPage.includes("Vintage, WOTC era"));
 t("the picker copy has no dashes", !/[\u2013\u2014]/.test(offPage + onPage));
 

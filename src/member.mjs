@@ -9,6 +9,7 @@ import { buildSmartPayload, defaultGoal, normalizeBriefPrefs, normalizeGoal } fr
 import { previewImport, holdingsFromPreview } from "./collection-import.mjs";
 import { morningBriefEmailArmed, readBriefEmailPrefs, saveBriefEmailPrefs, normalizeBriefEmailPrefs } from "./morning-brief-email.mjs";
 import { normalizePicks } from "./picks.mjs";
+import { deliveryHtml, EMAIL_OFF } from "./delivery-status.mjs";
 
 const CONDITIONS = ["NM", "LP", "MP", "HP", "DMG"];
 
@@ -401,11 +402,11 @@ ${check}
 </section>
 <details id="brief-email" class="rowcard brief-email">
 <summary>Email digest</summary>
-<p class="muted">Get the Morning Brief by email. Digests are not sending yet. Save your address and we will use it when they go live.</p>
-<label class="switch"><input id="brief-email-on" type="checkbox"> Email me the Morning Brief</label>
-<label>Email<input id="brief-email-addr" type="email" autocomplete="email" maxlength="120" placeholder="you@email.com"></label>
-<button type="button" id="brief-email-save">Save email preference</button>
-<p id="brief-email-note" class="muted"></p>
+${deliveryHtml("emailDigest")}
+<label class="switch"><input id="brief-email-on" type="checkbox" disabled> Email me the Morning Brief</label>
+<label>Email<input id="brief-email-addr" type="email" autocomplete="email" maxlength="120" placeholder="you@email.com" disabled></label>
+<button type="button" id="brief-email-save" disabled>Save email preference</button>
+<p id="brief-email-note" class="muted">${EMAIL_OFF}</p>
 </details>
 <details id="import" class="rowcard" aria-labelledby="import-h">
 <summary id="import-h">Import a CSV</summary>
@@ -442,7 +443,8 @@ ${CLIENT}
 
 export function renderAlerts(stamp) {
   const body = `<h1>Alert settings</h1>
-<p>Set the number to cross, and whether the note should fire above or below it. A Discord DM can go out when the number is crossed. You can save up to 25.</p>
+<p>Set the number to cross, and whether the note should fire above or below it. You can save up to 25.</p>
+${deliveryHtml("discordDm")}
 <form id="prefs" class="rowcard">
 <label class="switch"><input id="pause" type="checkbox"> Pause all alerts</label>
 <div class="grid2">
@@ -1019,10 +1021,22 @@ function paintBriefEmailForm(prefs, armed){
   if(!on||!addr) return;
   on.checked=!!(prefs&&prefs.optIn);
   if(prefs&&prefs.email) addr.value=prefs.email;
-  note.textContent=armed?"Digests can send when you are opted in.":"Digests are not sending yet. Your preference is saved for when they go live.";
+  note.textContent="${EMAIL_OFF}";
 }
 document.getElementById("brief-email-save").onclick=function(){
+  var digestOn=document.querySelector('[data-channel="emailDigest"][data-live="1"]');
+  if(!digestOn){
+    document.getElementById("brief-email-note").textContent="${EMAIL_OFF}";
+    var empty=document.getElementById("brief-email-addr");
+    if(empty) empty.focus();
+    return;
+  }
   var prefs={ optIn:document.getElementById("brief-email-on").checked, email:document.getElementById("brief-email-addr").value, goal:state.goal||"" };
+  if(!String(prefs.email||"").trim()){
+    document.getElementById("brief-email-note").textContent="Email is empty.";
+    document.getElementById("brief-email-addr").focus();
+    return;
+  }
   saveBriefEmailLocal(prefs);
   signedIn().then(function(view){
     if(!(view&&view.signedIn)){

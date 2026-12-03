@@ -10,6 +10,7 @@ import { clearEmailChoice, rememberEmail, validEmail } from "./reads-email.mjs";
 import { WEEKDAYS, WEEKDAY_NAMES, breadthSectionHtml, cleanLength, cleanLengthByDay, cleanPoints, PLAN_POINTS } from "./reads-article.mjs";
 import { entitled } from "./open-access.mjs";
 import { eraBoardHtml } from "./reads-era.mjs";
+import { DISCORD_OFF, channelLive, deliveryHtml, inviteWithBrowser } from "./delivery-status.mjs";
 // Shared advice-phrase rules (Catchem-data rules/advice-phrases.json). Flag, never rewrite.
 const READ_GUARD = banGuard("read");
 
@@ -293,7 +294,7 @@ export function lengthPicker(shown, premium) {
   const now = cleanLength(shown?.length, premium === true);
   return `<h2>Read length</h2>
 <div class="rd-chips">${LENGTH_CHOICES.map((row) => radio("length", row.id, row.label, now === row.id, row.id === "deep" && premium !== true)).join("")}</div>
-<p class="rd-note">${LENGTH_CHOICES.map((row) => `${row.label}: ${row.note}`).join(" ")} Length is for email reads. Discord DMs stay short for now.</p>
+<p class="rd-note">${LENGTH_CHOICES.map((row) => `${row.label}: ${row.note}`).join(" ")} Length is for email reads.</p>
 ${lengthByDayPicker(shown, premium)}`;
 }
 
@@ -313,17 +314,16 @@ ${rows}</details>`;
 // Email shows only once sending is switched on. Before that, one quiet line.
 export function whereItGoes(shown, state = {}) {
   const head = `<h2>Where it goes</h2>
-<input type="hidden" name="discord" value="1">
-<p class="rd-chip"><input type="checkbox" checked disabled aria-label="Discord DM"> <span>Discord DM</span></p>`;
-  if (state.emailArmed !== true) {
+${deliveryHtml("discordDm")}`;
+  if (state.emailArmed === true && channelLive("emailDigest")) {
     return `${head}
-<p class="rd-note" id="rd-mail-soon">Email delivery is coming soon.</p>`;
-  }
-  return `${head}
 <label class="rd-chip"><input type="checkbox" name="email_on" value="1"${shown.channels?.email === true ? " checked" : ""}> <span>Email</span></label>
 <label class="rd-mail">Email address<input type="email" name="email" inputmode="email" autocomplete="email" maxlength="120" value="${esc(state.emailValue || "")}"></label>
 <p class="rd-note">Email stays off until you open the confirm link. Every letter has a one click stop link.</p>
 ${lengthPicker(shown, entitled(state))}`;
+  }
+  return `${head}
+${deliveryHtml("emailDigest")}`;
 }
 
 export function preSend(text) {
@@ -493,13 +493,14 @@ export function saveLine(state = {}) {
   else if (state.email === "confirmed") emailBit = " Email is confirmed.";
   else if (state.email === "off") emailBit = " Your email is saved. Letters stay off until sending is switched on.";
   else if (state.email === "bad") emailBit = " Enter an email to turn Email on.";
+  if (!channelLive("discordDm")) return "Saved. " + DISCORD_OFF + emailBit;
   if (state.pipe === true) return "Saved. Your first read comes by Discord DM after the next nightly run." + emailBit;
-  return "Saved. Reads by Discord DM are not switched on yet, so none will arrive for now." + emailBit;
+  return "Saved. " + DISCORD_OFF + emailBit;
 }
 
 export function renderReadsPage(state = {}) {
   if (state.picker === false) {
-    return `<main id="main" tabindex="-1" class="rd-wrap"><h1>Your reads</h1><p>Reads are off.</p><p>Discord is the account link. <a href="https://discord.gg/fUSjxDX4Hy">Open Discord</a>.</p></main>`;
+    return `<main id="main" tabindex="-1" class="rd-wrap"><h1>Your reads</h1><p>Reads are off.</p><p>Discord is the account link. ${inviteWithBrowser("Open Discord")}.</p></main>`;
   }
   const signedIn = state.signedIn === true;
   const premium = entitled(state);

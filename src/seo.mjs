@@ -160,7 +160,7 @@ export function addShareMeta(html, pathname, kind) {
   const setName = pageSetName(s);
   const market = (kind === "card" || kind === "product") ? extractMarketPrice(s) : null;
   const pageTitle = (kind === "card" || kind === "product") ? productPageTitle(kind, name, market, setName) : fullTitle;
-  const desc = path === "/reads" ? "Pick the Pokémon cards, sets and sealed products you follow and get a dated read on them by email or Discord DM." : pageDescription(s, kind, name);
+  const desc = path === "/reads" ? "Pick the Pokémon cards, sets and sealed products you follow. Dated reads stay on the site." : pageDescription(s, kind, name);
   const hero = pageImage(s, kind);
   const itemId = (kind === "card" || kind === "product") ? (path.match(/^\/(?:p|c)\/([^/]+)$/) || [])[1] : "";
   const share = itemId ? productShareUrl(itemId) : "";
