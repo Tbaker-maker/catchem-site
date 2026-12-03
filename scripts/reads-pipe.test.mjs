@@ -68,10 +68,10 @@ t("a test follow can be removed", body.follows === 0);
 t("removeFollow takes the d: form too", removeFollow({ follows: [{ id: "5" }] }, "d:5").follows.length === 0);
 
 t("ready needs storage and a long token", readsPipeReady(env) && !readsPipeReady({ FEED_KV: store }) && !readsPipeReady({ CUSTOM_READS_TOKEN: TOKEN }) && !readsPipeReady({ FEED_KV: store, CUSTOM_READS_TOKEN: "short" }));
-t("Save only promises a DM when the pipe is ready", saveLine({ saved: true, pipe: true }).includes("after the next nightly") && !saveLine({ saved: true, pipe: false }).includes("after the next nightly"));
+t("Save does not promise a DM while Discord messages are off", !saveLine({ saved: true, pipe: true }).includes("after the next nightly") && saveLine({ saved: true, pipe: true }).includes("not on yet") && saveLine({ saved: true, pipe: false }).includes("not on yet"));
 t("Save says nothing was stored when storage is off", saveLine({ note: "closed" }).includes("nothing was stored"));
 const pageOff = renderReadsPage({ signedIn: true, saved: true, pipe: false });
-t("the page shows the honest line", pageOff.includes("not switched on yet") && !pageOff.includes("after the next nightly"));
+t("the page shows the honest line", pageOff.includes("not on yet") && !pageOff.includes("after the next nightly") && !pageOff.includes("can go out") && !pageOff.includes("will send"));
 t("no em or en dashes in Save copy", ![saveLine({ saved: true, pipe: true }), saveLine({ saved: true }), saveLine({ note: "closed" })].some((s) => /[\u2013\u2014]/.test(s)));
 
 if (worker && typeof worker.fetch === "function") {
