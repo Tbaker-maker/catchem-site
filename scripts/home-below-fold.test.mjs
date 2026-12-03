@@ -23,7 +23,7 @@ t("each tool has one heading, one benefit line, one preview and one button",
   tools.includes("Search the catalog by name, set or number.") &&
   tools.includes("Dated pull rates for a pack or box, next to its price.") &&
   tools.includes("Sealed prices, month by month, in one grid.") &&
-  tools.includes("Track the cards you have, on this device.") &&
+  tools.includes("Track your collection, on this device.") &&
   tools.includes('href="/feed">Open the Feed') &&
   tools.includes('href="/explore">Explore the catalog') &&
   tools.includes('href="/rip">Open Rip value') &&
@@ -32,7 +32,7 @@ t("each tool has one heading, one benefit line, one preview and one button",
   ["/img/home/feed.jpg","/img/home/explore.jpg","/img/home/rip.jpg","/img/home/heatmap.jpg","/img/home/collection.jpg"].every((src) => tools.includes(src)));
 
 t("Discord is public and has no plan pricing",
-  tools.includes("A public server for collectors.") &&
+  tools.includes("An inclusive community for collectors and investors alike.") &&
   tools.includes('href="https://discord.gg/fUSjxDX4Hy"') &&
   !tools.includes("$14.99") && !/premium/i.test(tools));
 
