@@ -87,7 +87,8 @@ async function scanPage(ctx, spec) {
     const deadline = Date.now() + 20000;
     let pending = 1;
     while (pending && Date.now() < deadline) {
-      pending = await page.evaluate(() => [...document.images].filter((i) => i.getAttribute("src") && !i.complete).length);
+      // The feed draws some sections after the walk, so their lazy images appear late: make each new one eager.
+      pending = await page.evaluate(() => { document.querySelectorAll("img[loading=lazy]").forEach((i) => { i.loading = "eager"; }); return [...document.images].filter((i) => i.getAttribute("src") && !i.complete).length; });
       if (pending) await page.waitForTimeout(250);
     }
     const info = await page.evaluate(() => ({
