@@ -246,17 +246,18 @@ function card(title, text, note) {
 }
 
 // Facts file (Catchem-data feed/facts/<id>.json). Every line keeps its date.
-export function factChips(f) {
+export function factChips(f, { table = false } = {}) {
   if (!f || typeof f !== "object") return [];
   const out = [];
   const l = f.listings;
-  if (l && Number.isInteger(l.n) && l.n > 0 && dayLabel(l.date)) {
+  // With the numbers table on the page, listings counted and the price windows live in the table, not in chips.
+  if (!table && l && Number.isInteger(l.n) && l.n > 0 && dayLabel(l.date)) {
     let tail = "";
     if (Number.isFinite(l.pct) && dayLabel(l.prevDate) && l.prev != null) tail = countTail(l.span, pp(l.pct), l.prev, shortDay(l.prevDate));
     out.push(chip(`${countedWords(l.n)} on ${shortDay(l.date)}${tail}`));
   }
   const c = f.change || {};
-  for (const [label, w] of [["7-day price", c.d7], ["30-day price", c.d30], ["90-day price", c.d90], ["1-year price", c.y1]]) {
+  for (const [label, w] of table ? [] : [["7-day price", c.d7], ["30-day price", c.d30], ["90-day price", c.d90], ["1-year price", c.y1]]) {
     if (w && Number.isFinite(Number(w.pct)) && dayLabel(w.from) && dayLabel(w.to)) out.push(chip(`${label} ${pp(w.pct)}, ${dayLabel(w.from)} to ${dayLabel(w.to)}`));
   }
   const g = f.gap;
@@ -400,28 +401,123 @@ a.rd-mom:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
 // Said once on every read: the one-line price lag, the take note and the link to the definitions page.
 export const READ_FOOT = `<p class="rd-foot muted" style="margin:12px 0;font-size:13px;line-height:1.45">${esc("TCGplayer market prices are published the day before the date shown. A take is our read of the numbers, not advice.")} <a href="/definitions">What these terms mean</a></p>`;
 
+// ---- The numbers table: one fixed set of rows, in one order, on every read. A row without a figure shows a hyphen.
+export const FEE_RATE = 0.13;
+export const NO_VALUE = "-";
+
+function r1(x) { return Math.round(Number(x) * 10) / 10; }
+function signedOne(x) { const v = r1(x); return `${v > 0 ? "+" : ""}${v.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`; }
+
+export function feeNoteText(start, end) {
+  const a = Number(start);
+  const b = Number(end);
+  if (!(a > 0) || !(b > 0)) return "";
+  const gross = ((b - a) / a) * 100;
+  const net = ((b * (1 - FEE_RATE) - a) / a) * 100;
+  return `At a ${Math.round(FEE_RATE * 100)}% selling fee the move is ${signedOne(gross)} gross and ${signedOne(net)} net. Fees vary by marketplace.`;
+}
+
+function daysBetween(a, b) {
+  const x = Date.parse(String(a || "").slice(0, 10));
+  const y = Date.parse(String(b || "").slice(0, 10));
+  return Number.isFinite(x) && Number.isFinite(y) && y > x ? Math.round((y - x) / 86400000) : 0;
+}
+
+// The one window the table is about: the read's own dates first, then the 30, 90, 7 day and 1 year windows on file.
+function pickWindow(read, f) {
+  const own = {
+    from: String(read?.startDate || "").slice(0, 10),
+    to: String(read?.endDate || "").slice(0, 10),
+  };
+  if (dayLabel(own.from) && dayLabel(own.to) && own.to > own.from) {
+    const p0 = Number(read?.fromPrice ?? read?.tiles?.price?.from);
+    const p1 = Number(read?.toPrice ?? read?.price);
+    const given = read?.changePct != null && read?.changePct !== "" ? Number(read.changePct) : NaN;
+    const fromPrice = p0 > 0 ? p0 : 0;
+    const toPrice = p1 > 0 ? p1 : 0;
+    const pct = Number.isFinite(given) ? given : (fromPrice && toPrice ? ((toPrice - fromPrice) / fromPrice) * 100 : null);
+    return { from: own.from, to: own.to, days: Number(read?.windowDays) > 0 ? Number(read.windowDays) : daysBetween(own.from, own.to), p0: fromPrice, p1: toPrice, pct };
+  }
+  const c = f?.change || {};
+  for (const key of ["d30", "d90", "d7", "y1"]) {
+    const w = c[key];
+    if (w && Number.isFinite(Number(w.pct)) && dayLabel(w.from) && dayLabel(w.to)) {
+      return { from: String(w.from).slice(0, 10), to: String(w.to).slice(0, 10), days: daysBetween(w.from, w.to), p0: Number(w.p0) > 0 ? Number(w.p0) : 0, p1: Number(w.p1) > 0 ? Number(w.p1) : 0, pct: Number(w.pct) };
+    }
+  }
+  return null;
+}
+
+export function numbersRows(read, f) {
+  const it = f?.item || {};
+  const sealed = read?.kind === "sealed" || it.kind === "sealed" || f?.kind === "sealed";
+  const price = Number(it.price) > 0 ? Number(it.price) : Number(read?.price);
+  const priceDay = dayLabel(it.priceAsOf) || dayLabel(read?.endDate) || dayLabel(read?.asOf) || dayLabel(f?.asOf);
+  const w = pickWindow(read, f);
+  const l = f?.listings;
+  let listings = "";
+  if (l && Number.isInteger(l.n) && l.n >= 0 && dayLabel(l.date)) {
+    listings = `${l.n.toLocaleString("en-US")} on ${dayLabel(l.date)}`;
+    if (Number.isFinite(l.pct) && l.prev != null && dayLabel(l.prevDate) && l.span > 0) listings += `. ${l.span}-day count change ${signedOne(l.pct)} (${Number(l.prev).toLocaleString("en-US")} on ${dayLabel(l.prevDate)})`;
+  } else if (Number.isInteger(Number(read?.listings)) && Number(read.listings) >= 0 && read?.listings !== "" && read?.listings != null && dayLabel(read?.listingsAsOf)) {
+    listings = `${Number(read.listings).toLocaleString("en-US")} on ${dayLabel(read.listingsAsOf)}`;
+  }
+  const g = f?.gap;
+  let median = "";
+  if (sealed && g && g.ebay > 0 && dayLabel(g.ebayDate)) {
+    const n = Number(g.ebayCount);
+    median = `${money(g.ebay)} median eBay ask on ${dayLabel(g.ebayDate)}${Number.isInteger(n) && n >= 1 ? `, middle price of ${n} listings counted` : ""}`;
+  }
+  const range = f?.range;
+  const chart = dayLabel(range?.from) && dayLabel(range?.now?.date) ? `Price history, TCGplayer market, ${dayLabel(range.from)} to ${dayLabel(range.now.date)}` : "";
+  const fee = w && w.p0 > 0 && w.p1 > 0 ? feeNoteText(w.p0, w.p1) : "";
+  const v = (x) => (x ? x : NO_VALUE);
+  return [
+    ["Price", v(money(price) ? `${money(price)}, TCGplayer market${priceDay ? `, ${priceDay}` : ""}` : "")],
+    ["Change", v(w && Number.isFinite(w.pct) ? signedOne(w.pct) : "")],
+    ["Period", v(w && w.days > 0 ? `${w.days} ${w.days === 1 ? "day" : "days"}` : "")],
+    ["Start price", v(w && w.p0 > 0 ? money(w.p0) : "")],
+    ["Start date", v(w ? dayLabel(w.from) : "")],
+    ["Listings counted", v(listings)],
+    ["Median", v(median)],
+    ["Fee note", v(fee)],
+    ["Chart", v(chart)],
+  ];
+}
+
+export function numbersTable(read, f, { always = false } = {}) {
+  const rows = numbersRows(read, f);
+  if (!always && rows.every(([, val]) => val === NO_VALUE)) return "";
+  return `<table class="rd-table" aria-label="The numbers"><tbody>${rows.map(([k, val]) => `<tr><th scope="row">${esc(k)}</th><td>${esc(val)}</td></tr>`).join("")}</tbody></table>`;
+}
+
+// The take is one plain sentence.
+export function oneSentence(text) {
+  const t = String(text || "").trim();
+  const m = /^(.+?[.!?])(?=\s+[A-Z]|\s*$)/.exec(t);
+  return (m ? m[1] : t).trim();
+}
+
+export const TABLE_CSS = `.rd-table{width:100%;border-collapse:collapse;margin:8px 0 12px}.rd-table th{text-align:left;font-weight:600;color:var(--dim);width:9em;padding:8px 12px 8px 0;vertical-align:top;border-top:1px solid var(--line)}.rd-table td{padding:8px 0;vertical-align:top;border-top:1px solid var(--line);overflow-wrap:anywhere}`;
+
 export function readSheet(read, ctx = {}) {
   if (!read || typeof read !== "object") return "";
   const meta = ctx.meta && typeof ctx.meta === "object" ? ctx.meta : {};
-  const face = safeSrc(read.image);
   const logo = safeSrc(ctx.logo);
   const facts = ctx.facts && typeof ctx.facts === "object" && ctx.facts.id === read.id ? ctx.facts : null;
   const it = facts?.item || {};
   const number = String(read.number || meta.num || it.number || "").trim();
   const rarity = String(meta.rarity || it.rarity || "").trim();
   const artist = String(meta.artist || it.artist || "").trim();
-  const prices = it.price > 0 && dayLabel(it.priceAsOf)
-    ? { line: `${it.condition === "NM" ? "NM " : ""}${money(it.price)} TCGplayer, ${dayLabel(it.priceAsOf)}`, gap: "" }
-    : priceBits(read);
-  const name = cleanTitle(String(read.name || meta.name || "").trim());
   const bits = [number, rarity, artist ? `Illustrated by ${artist}` : ""].filter(Boolean);
-  const hero = (face || logo || name || bits.length || prices.line)
-    ? `<div class="rd-hero">${face ? `<img class="rd-face" alt="" src="${esc(face)}" width="120" height="168" decoding="async" onerror="this.remove()">` : ""}<div>${name ? `<h2>${esc(name)}</h2>` : ""}<div class="rd-meta">${logo ? `<img class="rd-logo" alt="" src="${esc(logo)}" height="28">` : ""}${bits.map((bit) => `<span>${esc(bit)}</span>`).join("")}</div>${prices.line ? `<p>${esc(prices.line)}</p>` : ""}</div></div>`
+  // The card photo, name and price show once, in the card below. The sheet keeps the labelled facts and the numbers table.
+  const hero = (logo || bits.length)
+    ? `<div class="rd-hero"><div><div class="rd-meta">${logo ? `<img class="rd-logo" alt="" src="${esc(logo)}" height="28">` : ""}${bits.map((bit) => `<span>${esc(bit)}</span>`).join("")}</div></div></div>`
     : "";
   const fc = factCards(facts || {}, read);
-  const bdLine = String(facts?.line || facts?.breakdown?.sections?.[0]?.text || "").trim();
+  const bdLine = oneSentence(String(facts?.line || facts?.breakdown?.sections?.[0]?.text || "").trim());
   const bdHtml = bdLine && !/[\u2014\u2013]/.test(bdLine) ? `<p class="rd-line">${esc(bdLine)}</p>` : "";
-  const chipRow = facts ? [!facts.listings ? listingsChip(read) : "", ...factChips(facts), ...rotTagChips(read, ctx)].filter(Boolean).join("") : chipsFor(read, ctx);
+  const chipRow = [...(facts ? factChips(facts, { table: true }) : [priceBits(read).gap ? chip(priceBits(read).gap) : ""]), ...rotTagChips(read, ctx)].filter(Boolean).join("");
   const chips = chipRow ? `<ul class="rd-chips">${chipRow}</ul>` : "";
   const pattern = patternContradicts(read?.receipt?.gate?.dir ?? read?.receipt?.dir, readMove(read, facts)) ? null : patternSentence(read);
   const patternHtml = (!pattern && fc.pattern) ? fc.pattern : pattern
@@ -445,5 +541,5 @@ export function readSheet(read, ctx = {}) {
   const all = bodyCards + peerCards + (!fc.similar && sims ? `<article class="rd-card"><h3>${isSealedRead ? "Similar products" : "Similar cards"}</h3><div class="rd-sims">${sims}</div></article>` : "");
   const context = all ? `<div class="rd-cards">${all}</div>` : "";
   if (!hero && !bdHtml && !chips && !patternHtml && !context) return "";
-  return `<section class="read-sheet" id="read-sheet" aria-label="Read details">${SHEET_CSS}${hero}${bdHtml}${chips}${patternHtml}${context}${READ_FOOT}</section>`;
+  return `<section class="read-sheet" id="read-sheet" aria-label="Read details">${SHEET_CSS}<style>${TABLE_CSS}</style>${hero}${bdHtml}${numbersTable(read, facts, { always: true })}${chips}${patternHtml}${context}${READ_FOOT}</section>`;
 }

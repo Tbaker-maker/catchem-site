@@ -19,6 +19,10 @@ const { numbersBlock } = new Function("html", "money", code + "\nreturn { number
 const card = { id: "high-tcgcsv-1", readKind: "high", fromPrice: 449.54, toPrice: 3010.39, price: 3010.39, startDate: "2025-12-04", endDate: "2026-12-02", asOf: "2026-12-02",
   source: "TCGplayer market (tcgcsv daily archive and our nightly days), Dec 4, 2025 and Dec 2", sourceLine: "tcgcsv-1", take: "dip" };
 const nb = numbersBlock(card);
+const onReadPage = new Function("html", "money", 'const pageMode = "read";\n' + code + "\nreturn { numbersBlock: numbersBlock };")(html, money);
+const rb = onReadPage.numbersBlock(card);
+t("on a read page the client block leaves price, start, fee note and source to the numbers table", !rb.includes("Start price") && !rb.includes("End price") && !rb.includes("fee-note") && !rb.includes("source-line") && !rb.includes("The numbers"));
+t("on a read page the card does not repeat the price row", /function priceRow\(card\)\{\s*\/\/[^\n]*\n\s*if\(typeof pageMode!=="undefined" && pageMode==="read"\) return "";/.test(src));
 t("start price row is labelled with its date", nb.includes("<b>Start price</b> $449.54") && nb.includes("Dec 4, 2025") && nb.includes("<b>End price</b> $3,010.39") && nb.includes("Dec 2, 2026"));
 t("no ISO dates and no separate start or end date rows when both prices show", !/\d{4}-\d{2}-\d{2}/.test(nb.replace(/data-[a-z-]+="[^"]*"/g, "")) && !nb.includes("<b>Start date</b>") && !nb.includes("<b>End date</b>"));
 t("source shown once in plain words, with the price lag", (nb.match(/class="source-line"/g) || []).length === 1 && nb.includes("Source: TCGplayer market prices, published the day before the date shown.") && nb.includes("published the day before the date shown") && !/tcgcsv/i.test(nb));
@@ -61,8 +65,8 @@ t("a sealed read never borrows a single card as similar", !noPeers.includes("157
 // Card and sealed pages use the same chips, in the same order.
 const row = { item: { id: "tcgcsv-1", kind: "single", price: 10, priceAsOf: "2026-12-02" }, change: { d7: { pct: 1, from: "2026-11-25", to: "2026-12-02" }, d30: { pct: 2, from: "2026-11-02", to: "2026-12-02" } }, listings: { n: 1, date: "2026-12-01", prev: 2, prevDate: "2026-11-24", pct: -50, span: 7 }, rotation: { mark: "J", status: "Standard", asOf: "2026-12-01" } };
 const block = itemReadBlock(row);
-const order = ["1 listing counted on Dec 1", "7-day price", "30-day price", "Mark J"].map((x) => block.indexOf(x));
-t("card page: singular listing, count change labelled, price windows next, rotation last", order.every((x) => x >= 0) && order.every((x, i) => i === 0 || x > order[i - 1]) && block.includes("7-day count change -50% (2 on Nov 24)") && block.includes('href="/definitions"'));
+const order = ["Listings counted", "Mark J"].map((x) => block.indexOf(x));
+t("card page: listings counted in the table, count change labelled, rotation chip after it", order.every((x) => x >= 0) && order.every((x, i) => i === 0 || x > order[i - 1]) && block.includes("1 on Dec 1, 2026. 7-day count change -50.0% (2 on Nov 24, 2026)") && block.includes('href="/definitions"'));
 t("card page says the source once", (block.match(/Source: /g) || []).length === 1);
 
 // Data on file bars say how many bars out of how many, with a label.

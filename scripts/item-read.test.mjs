@@ -19,9 +19,13 @@ const row = { item: { id: "tcgcsv-1", kind: "single", price: 47.36, priceAsOf: "
 const shard = `{"asOf":"2026-10-14","items":{\n"tcgcsv-0":{"item":{}},\n"tcgcsv-1":${JSON.stringify(row)},\n"tcgcsv-10":{"item":{}}\n}}\n`;
 t("row sliced from shard text by exact id", itemLine(shard, "tcgcsv-1")?.rank?.rank === 8 && itemLine(shard, "tcgcsv-2") === null);
 const h = itemReadBlock(itemLine(shard, "tcgcsv-1"));
-t("7/30/90/1Y changes say price and carry full dates", ["7-day price -2.5%, Oct 7, 2026 to Oct 14, 2026", "30-day price -22.3%, Sep 14, 2026 to Oct 14, 2026", "90-day price -31.1%, Jul 16, 2026 to Oct 14, 2026", "1-year price -30.8%, Oct 9, 2025 to Oct 14, 2026"].every((x) => h.includes(x)));
+const cell = (html, label) => ((html.match(new RegExp('<th scope="row">' + label + '</th><td>([^<]*)</td>')) || [])[1] || "");
+t("one fixed numbers table, rows in the stated order", (h.match(/<th scope="row">([^<]+)<\/th>/g) || []).map((x) => x.replace(/<[^>]+>/g, "")).join("|") === "Price|Change|Period|Start price|Start date|Listings counted|Median|Fee note|Chart");
+t("table: price, change, period and start date come from the 30-day window on file", cell(h, "Price") === "$47.36, TCGplayer market, Oct 14, 2026" && cell(h, "Change") === "-22.3%" && cell(h, "Period") === "30 days" && cell(h, "Start date") === "Sep 14, 2026");
+t("table: a field with no data shows a hyphen, never No data", cell(h, "Start price") === "-" && cell(h, "Median") === "-" && cell(h, "Fee note") === "-" && !/No data/i.test(h));
+t("table: chart row names the price history range", cell(h, "Chart") === "Price history, TCGplayer market, May 29, 2025 to Oct 14, 2026");
 t("high/low, days since high, rank", h.includes("503 days since the last high") && h.includes("No. 8 of 244"));
-t("listings counted says count, with the earlier count and date", h.includes("12 listings counted on Oct 14, 1-day count change +20% (10 on Oct 13)"));
+t("table: listings counted says count, with the earlier count and date", cell(h, "Listings counted") === "12 on Oct 14, 2026. 1-day count change +20.0% (10 on Oct 13, 2026)");
 t("set momentum shows", h.includes("singles index -18.3%") && !/\bright\b/i.test(h.replace(/<[^>]+>/g, " ")));
 t("pattern that contradicts a falling item stays hidden", !h.includes("more likely than usual") && !h.includes("Pattern track record"));
 {

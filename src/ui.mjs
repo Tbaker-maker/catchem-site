@@ -5428,6 +5428,8 @@ function winChip(label, n){
   return '<span class="win '+cls+'">'+label+" "+pct(n)+"</span>";
 }
 function priceRow(card){
+  // On a read page the price, change and date are in the numbers table above, once.
+  if(typeof pageMode!=="undefined" && pageMode==="read") return "";
   if(!(Number(card.price)>0)) return "";
   const day=monthDay(card.asOf);
   const year=String(card.asOf||"").slice(0,4);
@@ -5961,19 +5963,20 @@ function numbersBlock(card){
   const wrong=scrubMethodC(String(card["whatWouldMakeThisWrong"]||"").trim());
   const take=TAKE_WORDS[String(card.take||"")]||"";
   const plain=plainSources(sources, card.source);
-  const fee=feeNote(feeStart, feeEnd);
+  const onRead=typeof pageMode!=="undefined" && pageMode==="read";
+  const fee=onRead?"":feeNote(feeStart, feeEnd);
   const hasTcg=plain.indexOf("TCGplayer market prices")>=0;
   const line=!plain.length?"":(hasTcg&&plain.length===1?"Source: TCGplayer market prices, published the day before the date shown.":"Source: "+plain.join(" and ")+"."+(hasTcg?" TCGplayer market prices are published the day before the date shown.":""));
   const chart=readChartHtml(card);
   if(!rows.length && !days.length && !why && !wrong && !take && !line && !chart && !sources.length) return "";
   let list="";
-  for(let i=0;i<rows.length;i++){
+  for(let i=0;i<(onRead?0:rows.length);i++){
     const row=rows[i];
     list+="<li><b>"+attr(row.label)+"</b> "+attr(row.value)+(row.date?' <span class="muted">'+attr(dayWords(row.date))+"</span>":"")+"</li>";
   }
   let dayList="";
   for(let i=0;i<days.length;i++) dayList+="<li>"+attr(dayWords(days[i].date))+" "+attr(days[i].cash)+"</li>";
-  return '<section class="numbers-block">'+(take?'<p class="take-label">'+attr(take)+'</p><p class="take-foot">'+attr(TAKE_NOTE)+"</p>":"")+'<h4>The numbers</h4>'+(list?'<ul class="numbers">'+list+"</ul>":"")+(fee?'<p class="fee-note muted">'+attr(fee)+"</p>":"")+(line?'<p class="source-line">'+attr(line)+"</p>":"")+'<p class="defs-link"><a href="/definitions">What these terms mean</a></p>'+(why?"<p><b>Why.</b> "+attr(why)+"</p>":"")+(wrong?"<p><b>What would make this wrong.</b> "+attr(wrong)+"</p>":"")+(dayList?'<p><b>Every day in the run</b></p><ul class="streak-days">'+dayList+"</ul>":"")+chart+"</section>";
+  return '<section class="numbers-block">'+(take?'<p class="take-label">'+attr(take)+'</p><p class="take-foot">'+attr(TAKE_NOTE)+"</p>":"")+(onRead?"":'<h4>The numbers</h4>')+(list?'<ul class="numbers">'+list+"</ul>":"")+(fee?'<p class="fee-note muted">'+attr(fee)+"</p>":"")+(line&&!onRead?'<p class="source-line">'+attr(line)+"</p>":"")+(onRead?"":'<p class="defs-link"><a href="/definitions">What these terms mean</a></p>')+(why?"<p><b>Why.</b> "+attr(why)+"</p>":"")+(wrong?"<p><b>What would make this wrong.</b> "+attr(wrong)+"</p>":"")+(dayList?'<p><b>Every day in the run</b></p><ul class="streak-days">'+dayList+"</ul>":"")+chart+"</section>";
 }
 function moreBlock(card){
   if(!card) return "";
