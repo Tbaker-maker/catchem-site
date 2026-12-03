@@ -11,6 +11,7 @@ import { renderCollection } from "../src/member.mjs";
 import { fieldsFromRow } from "../src/post-office/fields.mjs";
 import { buildTemplate, draftText, suggestOther } from "../src/post-office/templates.mjs";
 import { studioBody } from "../src/post-office/shell.mjs";
+import { plateSvg, blueHits } from "../src/post-office/plate.mjs";
 
 let fail = 0;
 const t = (name, cond) => {
@@ -87,6 +88,24 @@ t("price and date keep the move that is on file", draftText(moved).includes("$82
 t("the other card suggestion stays inside the list", suggestOther(chase, [base, chase], "artist")?.id === "tcgcsv-42408");
 const body = studioBody({ item: chase, secondary: base, template: "artist" });
 t("the studio renders the artist draft from the fixture", body.includes("24 years apart") && body.includes("Squirtle") && !body.includes("No data") && !body.includes("null"));
+
+const shots = {
+  artist: plateSvg({ draft: artistDraft, primary: base, secondary: chase }),
+  chases: plateSvg({ draft: buildTemplate({ template: "chases", primary: chase, secondary: base }), primary: chase, secondary: base }),
+  pc: plateSvg({ draft: buildTemplate({ template: "pc", primary: chase, why: "First partner." }), primary: chase }),
+  price: plateSvg({ draft: moved, primary: chase }),
+};
+for (const [name, svg] of Object.entries(shots)) {
+  t("snapshot " + name + " is a 1200x675 plate", svg.includes('width="1200"') && svg.includes('height="675"') && svg.includes("catchemtcg.com") && blueHits(svg).length === 0);
+}
+t("the price plate prints price, date, and source on one line", shots.price.includes("$82.51, Dec 2, 2026, TCGplayer market"));
+t("a chart is drawn only from the series on file", shots.price.includes("<path ") && !shots.artist.includes("<path "));
+t("a missing picture is named and draws no image", (() => {
+  const gap = fieldsFromRow({ id: "tcgcsv-9", name: "No pic", kind: "single", price: 2, asOf: "2026-12-02", source: "TCGplayer market", hist: [] });
+  const svg = plateSvg({ draft: buildTemplate({ template: "price", primary: gap }), primary: gap });
+  return svg.includes("Picture not on file") && !svg.includes("<image");
+})());
+t("palette check fails on blue", blueHits("#2D5BFF and blue and rgb(20,40,200) and hsl(220, 80%, 50%)").length >= 3 && blueHits(shots.price + shots.artist + shots.chases + shots.pc).length === 0);
 
 if (fail) process.exit(1);
 console.log("post office studio ok");

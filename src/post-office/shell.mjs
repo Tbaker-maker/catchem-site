@@ -2,6 +2,7 @@
 import { renderPostClosed, pageChrome } from "../ui.mjs";
 import { ownerBootTag, studioPath } from "./owner.mjs";
 import { buildTemplate, TEMPLATE_IDS, TEMPLATE_LABELS, draftText } from "./templates.mjs";
+import { plateSvg } from "./plate.mjs";
 
 const EMPTY = "Open any card and tap Make a post.";
 
@@ -37,10 +38,19 @@ export function studioBody({ item = null, secondary = null, template = "", line 
     ? `<p class="po-note">${esc(draft.note)}</p>`
     : draft.lines.map((row) => `<p class="po-field"><b>${esc(row[0])}</b> ${esc(row[1])}</p>`).join("");
   const text = draftText(draft);
+  const plate = draft.hidden ? "" : plateSvg({ draft, primary: item, secondary });
   return `<main id="main" tabindex="-1" class="wrap po-studio">
+<style>
+.po-studio{background:#F7F5F0;color:#161616}
+.po-template{display:inline-flex;min-height:44px;align-items:center;margin:0 8px 8px 0;padding:0 14px;border-radius:999px;background:#FFD23F;color:#161616;text-decoration:none;font-weight:600}
+.po-field{margin:4px 0}
+.po-line{display:block;margin:12px 0}
+.po-studio svg{display:block;max-width:100%;height:auto}
+</style>
 <h1>Post Office</h1>
 <nav class="po-templates" aria-label="Templates">${templateLinks(item, secondary, picked)}</nav>
 ${rows}
+${plate}
 <label class="po-line">Your line <input id="po-line" name="line" maxlength="180" value="${esc(line)}"></label>
 <pre id="po-copy" hidden>${esc(text)}</pre>
 </main>`;
