@@ -19,8 +19,8 @@ const pw = loadPlaywright();
 
 // min = how many of `sel` must exist, so an empty list or grid fails.
 export const PAGES = [
-  { path: "/", checks: [{ sel: ".hero h1", min: 1 }, { sel: ".home-feat img", min: 5 }, { sel: ".hero-search input", min: 1 }], scrollTop: true },
-  { path: "/feed", checks: [{ sel: ".fv-link", min: 3 }] },
+  { path: "/", checks: [{ sel: ".hero h1", min: 1 }, { sel: "#breadth-strip", min: 1 }, { sel: ".home-feat img", min: 5 }, { sel: ".hero-search input", min: 1 }], scrollTop: true },
+  { path: "/board", checks: [{ sel: "#breadth-strip", min: 1 }, { sel: "#movers-1d", min: 1 }, { sel: "#movers-7d", min: 1 }, { sel: "#movers-30d", min: 1 }] },
   // Every Feed tab must draw rows and never the empty line.
   ...["facts", "movers", "reads", "releases", "news"].map((v) => ({
     path: "/feed?v=" + v,

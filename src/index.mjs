@@ -67,6 +67,7 @@ import { postOfficeOn, paintHomePostOffice } from "./post-office-flag.mjs";
 import { paintHomeBriefStrip } from "./home-brief-strip.mjs";
 import { paintHomePulse } from "./home-pulse.mjs";
 import { paintHomeWall } from "./home-wall.mjs";
+import { marketBoardHtml, paintHomeBreadth } from "./breadth.mjs";
 import { flagForItem } from "./premium-ratio.mjs";
 import { gaugeHtml, renderMeterPage } from "./market-meter.mjs";
 import { paintPublicHtml, premiumMode } from "./premium-mode.mjs";
@@ -1211,7 +1212,20 @@ export async function renderPath(pathname, fetchImpl = fetch, opts = {}) {
         painted[key] = withCatalogue(rows, images);
       }
     }
-    return html(renderMovers(painted, stamp, pageOpts));
+    const indexes = await loadJson("indexes.json", fetchImpl).catch(() => null);
+    const board = marketBoardHtml({
+      movers: painted,
+      indexes,
+      win: opts.win || "",
+      sort: opts.sort || "",
+      dir: opts.dir || "",
+      page: opts.page || "",
+    });
+    const page = renderMovers(painted, stamp, pageOpts);
+    const marked = page.includes('<div id="index-charts"></div>')
+      ? page.replace('<div id="index-charts"></div>', board + '<div id="index-charts"></div>')
+      : page.replace("<h1>Movers</h1>", "<h1>Movers</h1>" + board);
+    return html(marked);
   }
   if (kind === "search") return html(renderSearch(pageOpts));
   if (kind === "explore") {
@@ -1680,7 +1694,11 @@ const worker = {
         const loc = !feed && (dest === "/feed" || dest.startsWith("/feed/")) ? "/" : dest;
         return Response.redirect(new URL(loc, url), 301);
       }
-      if (feed && norm(url.pathname) === "/movers") return Response.redirect(new URL("/board", url), 301);
+      if (feed && norm(url.pathname) === "/movers") {
+        const next = new URL(url);
+        next.pathname = "/board";
+        return Response.redirect(next, 301);
+      }
       if (feed && norm(url.pathname) === "/pulse") return Response.redirect(new URL("/feed", url), 301);
       if (feed && (request.method === "GET" || request.method === "HEAD")) {
         const jump = feedRedirect(norm(url.pathname), url.searchParams.get("f"));
@@ -1736,7 +1754,7 @@ const worker = {
           const prewarmParam = url.searchParams.get("prewarm") || "";
           const prewarm = prewarmParam === "1" || prewarmParam === "html";
           const prewarmHtml = prewarmParam === "html";
-          const page = await renderPath(url.pathname, fetchImpl, { waitUntil: ctx?.waitUntil ? (p) => ctx.waitUntil(p) : undefined, kv: env?.FEED_KV, anon, prewarm, prewarmHtml, video, feed, premium, reads, collectionCheck: env?.COLLECTION_CHECK === "on", sort: url.searchParams.get("sort") || "", range: url.searchParams.get("range") || "", a: url.searchParams.get("a") || "", b: url.searchParams.get("b") || "", c: url.searchParams.get("c") || "", d: url.searchParams.get("d") || "", set: url.searchParams.get("set") || "", page: url.searchParams.get("page") || "", q: url.searchParams.get("q") || "", kind: url.searchParams.get("kind") || "", era: url.searchParams.get("era") || "", view: url.searchParams.get("v") || "", feedFilter: url.searchParams.get("f") || "", premiumMode: premiumMode(env), postOffice: postOfficeOn(env), officeSearch: url.search || "", openAccess: openAccess(env) });
+          const page = await renderPath(url.pathname, fetchImpl, { waitUntil: ctx?.waitUntil ? (p) => ctx.waitUntil(p) : undefined, kv: env?.FEED_KV, anon, prewarm, prewarmHtml, video, feed, premium, reads, collectionCheck: env?.COLLECTION_CHECK === "on", sort: url.searchParams.get("sort") || "", dir: url.searchParams.get("dir") || "", win: url.searchParams.get("win") || "", range: url.searchParams.get("range") || "", a: url.searchParams.get("a") || "", b: url.searchParams.get("b") || "", c: url.searchParams.get("c") || "", d: url.searchParams.get("d") || "", set: url.searchParams.get("set") || "", page: url.searchParams.get("page") || "", q: url.searchParams.get("q") || "", kind: url.searchParams.get("kind") || "", era: url.searchParams.get("era") || "", view: url.searchParams.get("v") || "", feedFilter: url.searchParams.get("f") || "", premiumMode: premiumMode(env), postOffice: postOfficeOn(env), officeSearch: url.search || "", openAccess: openAccess(env) });
           if (page) return await withShareMeta(page, url.pathname, kind);
         } catch {
           // Fall through to the baked asset if the catalog did not load.
@@ -1768,7 +1786,8 @@ const worker = {
         headers.set("cdn-cache-control", "no-store");
         const office = paintHomePostOffice(addFeedEntry(paintPublicHtml(await asset.text(), url.pathname, env)), postOfficeOn(env));
         const pulsed = await paintHomeWall(await paintHomePulse(paintHomeBriefStrip(office), fetchImpl), fetchImpl);
-        return new Response(ensureAffiliation(withChartKit(await withToday(await withMeter(pulsed, fetchImpl), fetchImpl))), { status: asset.status, headers });
+        const broad = paintHomeBreadth(pulsed, await loadJson("indexes.json", fetchImpl).catch(() => null));
+        return new Response(ensureAffiliation(withChartKit(await withToday(await withMeter(broad, fetchImpl), fetchImpl))), { status: asset.status, headers });
       }
       return new Response(asset.body, { status: asset.status, statusText: asset.statusText, headers });
     }
@@ -1793,7 +1812,7 @@ const worker = {
       headers.set("cache-control", "no-store");
       headers.set("cdn-cache-control", "no-store");
       const raw = paintPublicHtml(await asset.text(), url.pathname, env);
-      const homed = norm(url.pathname) === "/" ? await paintHomeWall(await paintHomePulse(paintHomeBriefStrip(paintHomePostOffice(raw, postOfficeOn(env))), fetchImpl), fetchImpl) : raw;
+      const homed = norm(url.pathname) === "/" ? paintHomeBreadth(await paintHomeWall(await paintHomePulse(paintHomeBriefStrip(paintHomePostOffice(raw, postOfficeOn(env))), fetchImpl), fetchImpl), await loadJson("indexes.json", fetchImpl).catch(() => null)) : raw;
       const body = norm(url.pathname) === "/" ? withChartKit(await withToday(await withMeter(homed, fetchImpl), fetchImpl)) : homed;
       return new Response(ensureAffiliation(body), { status: asset.status, statusText: asset.statusText, headers });
     }

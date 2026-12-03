@@ -25,6 +25,7 @@ jobs:
       - run: node scripts/releases-images.test.mjs
       - run: npm install --no-save --no-package-lock playwright-core
       - run: node scripts/ranked-table.test.mjs
+      - run: node scripts/breadth.test.mjs
       - run: node scripts/feed-step.test.mjs
       - run: node scripts/reads.test.mjs
       - run: node scripts/letter-presets.test.mjs
