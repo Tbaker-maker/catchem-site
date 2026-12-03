@@ -315,15 +315,15 @@ ${rows}</details>`;
 export function whereItGoes(shown, state = {}) {
   const head = `<h2>Where it goes</h2>
 ${deliveryHtml("discordDm")}`;
-  if (state.emailArmed === true && channelLive("emailDigest")) {
+  if (state.emailArmed !== true) {
     return `${head}
+${deliveryHtml("emailDigest")}`;
+  }
+  return `${head}
 <label class="rd-chip"><input type="checkbox" name="email_on" value="1"${shown.channels?.email === true ? " checked" : ""}> <span>Email</span></label>
 <label class="rd-mail">Email address<input type="email" name="email" inputmode="email" autocomplete="email" maxlength="120" value="${esc(state.emailValue || "")}"></label>
 <p class="rd-note">Email stays off until you open the confirm link. Every letter has a one click stop link.</p>
 ${lengthPicker(shown, entitled(state))}`;
-  }
-  return `${head}
-${deliveryHtml("emailDigest")}`;
 }
 
 export function preSend(text) {
