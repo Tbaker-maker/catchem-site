@@ -1,6 +1,6 @@
 // Reads note, Dec 2, 2026: read page copy, source once, fees, definitions, feed scroll, copy-fact pool, sealed similar.
 import { readFileSync } from "node:fs";
-import { renderFeed, renderDefinitions, DEFINITIONS } from "../src/ui.mjs";
+import { renderFeed, renderDefinitions, DEFINITIONS, premiumFlagLine } from "../src/ui.mjs";
 import { readSheet, factCards, readMove, patternContradicts, scanSrc } from "../src/read-sheet.mjs";
 import { itemReadBlock } from "../src/item-read.mjs";
 import { signalRowHtml } from "../src/signal-chips.mjs";
@@ -67,6 +67,10 @@ t("card page says the source once", (block.match(/Source: /g) || []).length === 
 // Data on file bars say how many bars out of how many, with a label.
 const bars = signalRowHtml({ tiles: { data: { bars: 3, of: 5, prices: 118, recent: 27, since: "2024-02-08", through: "2026-12-02", span: "3 yrs", source: "TCGplayer market" } } });
 t("data on file bars are labelled N of 5", bars.includes("Data on file") && bars.includes("3 of 5 bars") && bars.includes("118 prices on file"));
+
+// The premium pill carries a plain legend and links to its definition.
+const pill = premiumFlagLine({ premiumFlag: "below" });
+t("premium pill has a legend and a definitions link", pill.includes("Below its usual premium") && pill.includes("compared with its own usual price") && pill.includes('href="/definitions#usual-premium"') && defs.includes('id="usual-premium"'));
 
 // Feed: no scroll-driven advance; copy-fact pool hidden and one fact per read.
 t("wheel scrolling no longer advances the feed", !src.includes('addEventListener("wheel"') && !src.includes("wheelAt"));

@@ -373,8 +373,8 @@ const SHEET_CSS = `<style>${ROOT_CSS}
 .rd-hero img.rd-face{width:120px;height:auto;border-radius:16px;background:var(--paper);object-fit:contain}
 .rd-logo{height:28px;width:auto;border-radius:8px;background:var(--surface)}
 .rd-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}
-.rd-chips{display:flex;gap:8px;overflow-x:auto;list-style:none;margin:0;padding:0 0 4px}
-.rd-chip{flex:none;min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;background:var(--veil);font:600 14px/1.2 var(--sans)}
+.rd-chips{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0 0 4px}
+.rd-chip{flex:0 1 auto;max-width:100%;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;padding:8px 14px;border-radius:22px;background:var(--veil);font:600 14px/1.3 var(--sans);overflow-wrap:anywhere}
 .rd-pattern h3,.rd-card h3{margin:0 0 6px;font-size:15px}.rd-pattern p,.rd-card p{margin:0 0 6px}
 .rd-pattern,.rd-card{padding:14px 16px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
 .rd-lead{font-weight:650;font-size:16px;line-height:1.35}

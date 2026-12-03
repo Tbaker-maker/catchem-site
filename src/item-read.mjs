@@ -38,7 +38,7 @@ export function itemReadBlock(f, { skipRip = false, skipRotation = false, skipWi
 const CSS = `.item-read{display:grid;gap:12px;margin:16px 0;padding:16px;border-radius:20px;background:var(--paper);border:1px solid var(--line)}
 .item-read h2{margin:0;font-size:18px}.ir-line{margin:0;font-size:16px;line-height:1.45}.ir-detail{margin:0;font-size:14px;line-height:1.45}.ir-detail strong{font-weight:650}.ir-src{margin:0;font-size:13px}
 .item-read .rd-chips{display:flex;gap:8px;flex-wrap:wrap;list-style:none;margin:0;padding:0}
-.item-read .rd-chip{min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;background:var(--veil);font:600 14px/1.2 var(--sans)}
+.item-read .rd-chip{min-height:44px;max-width:100%;box-sizing:border-box;display:inline-flex;align-items:center;padding:8px 14px;border-radius:22px;background:var(--veil);font:600 14px/1.3 var(--sans);overflow-wrap:anywhere}
 .item-read .rd-pattern,.item-read .rd-card{padding:14px 16px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
 .item-read .rd-card h3,.item-read .rd-pattern h3{margin:0 0 6px;font-size:15px}.item-read .rd-card p,.item-read .rd-pattern p{margin:0 0 6px}
 .item-read .rd-lead{font-weight:650;font-size:16px;line-height:1.35}

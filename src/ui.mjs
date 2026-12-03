@@ -3332,7 +3332,7 @@ export function premiumFlagLine(card) {
   if (!word) return "";
   const bg = card.premiumFlag === "below" ? "var(--up-bg)" : "var(--veil)";
   const fg = card.premiumFlag === "below" ? "var(--up)" : "var(--ink)";
-  return `<p class="prem-flag" style="display:inline-block;margin:8px 0;border-radius:999px;padding:3px 10px;background:${bg};color:${fg};border:1px solid var(--line);font:600 13px/1.4 var(--sans)">${esc(word)}</p>`;
+  return `<p class="prem-flag" style="display:inline-block;margin:8px 0;border-radius:999px;padding:3px 10px;background:${bg};color:${fg};border:1px solid var(--line);font:600 13px/1.4 var(--sans)">${esc(word)}</p><p class="prem-legend muted" style="margin:0 0 8px;font-size:13px">Latest price compared with its own usual price. <a href="/definitions#usual-premium">What this means</a></p>`;
 }
 
 export function heldPanels(opts = {}) {
