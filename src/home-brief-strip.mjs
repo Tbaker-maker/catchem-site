@@ -126,6 +126,8 @@ else boot();
 export function paintHomeBriefStrip(html) {
   const src = String(html || "");
   if (!src || src.includes(HOME_BRIEF_MARK)) return src;
+  // The feature-led home has no number strip below the collage.
+  if (src.includes('id="home-tools"')) return src;
   let out = src;
   if (!out.includes("home-brief-strip-css")) {
     out = out.includes("</head>")

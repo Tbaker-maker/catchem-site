@@ -79,11 +79,12 @@ const env = {
 resetJsonCache();
 const off = await worker.fetch(new Request("https://catchemtcg.com/"), env);
 const offHtml = await off.text();
-t("feed off home still paints the mini heatmap", off.status === 200 && offHtml.includes("Sealed, month by month") && offHtml.includes("TCGplayer market, Dec 2, 2026") && !offHtml.includes("No data"));
+t("feed off home no longer paints the mini heatmap", off.status === 200 && !offHtml.includes('id="home-pulse"') && !offHtml.includes("TCGplayer market, Dec 2, 2026") && offHtml.includes('id="home-tools"') && offHtml.includes('href="/heatmap"') && !offHtml.includes("No data"));
 resetJsonCache();
 const on = await worker.fetch(new Request("https://catchemtcg.com/"), { ...env, FEED_ENABLED: "true" });
 const onHtml = await on.text();
-t("feed on home still paints the mini heatmap", on.status === 200 && onHtml.includes("Sealed, month by month") && onHtml.includes('href="/heatmap"') && !onHtml.includes("No data"));
+t("feed on home no longer paints the mini heatmap", on.status === 200 && !onHtml.includes('id="home-pulse"') && onHtml.includes('id="home-tools"') && onHtml.includes('href="/heatmap"') && !onHtml.includes("No data"));
+t("paintHomePulse is a no-op on the feature home", (await paintHomePulse(page, async () => doc)) === page);
 
 if (fail) { console.error(fail + " failed"); process.exit(1); }
 console.log("home-pulse tests passed");
