@@ -99,6 +99,11 @@ export function logoHtml(href = "/") {
 }
 export const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="${T.paper}"/><g transform="rotate(-8 16 16)"><rect x="8" y="5" width="16" height="22" rx="3" fill="${T.brand}" stroke="${T.ink}" stroke-width="2"/><path d="M12 18 L16 13 L20 18" fill="none" stroke="${T.ink}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`;
 
+// Workers have no Buffer (no nodejs_compat), so the icons are built from plain Uint8Array.
+const be32 = (a, v, o) => { a[o] = (v >>> 24) & 255; a[o + 1] = (v >>> 16) & 255; a[o + 2] = (v >>> 8) & 255; a[o + 3] = v & 255; };
+const le16 = (a, v, o) => { a[o] = v & 255; a[o + 1] = (v >>> 8) & 255; };
+const le32 = (a, v, o) => { le16(a, v & 0xffff, o); le16(a, (v >>> 16) & 0xffff, o + 2); };
+const joinBytes = (parts) => { const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out; };
 function pngChunk(type, data) {
   const table = pngChunk.crc || (pngChunk.crc = (() => {
     const t = new Uint32Array(256);
@@ -110,13 +115,13 @@ function pngChunk(type, data) {
     return t;
   })());
   const len = data.length;
-  const out = Buffer.alloc(12 + len);
-  out.writeUInt32BE(len, 0);
-  out.write(type, 4, 4, "ascii");
-  Buffer.from(data).copy(out, 8);
+  const out = new Uint8Array(12 + len);
+  be32(out, len, 0);
+  for (let i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i);
+  out.set(data, 8);
   let c = 0xffffffff;
   for (let i = 4; i < 8 + len; i++) c = table[(c ^ out[i]) & 255] ^ (c >>> 8);
-  out.writeUInt32BE((c ^ 0xffffffff) >>> 0, 8 + len);
+  be32(out, (c ^ 0xffffffff) >>> 0, 8 + len);
   return out;
 }
 function hexRgb(hex) {
@@ -127,7 +132,7 @@ function drawMark(size) {
   const [pr, pg, pb] = hexRgb(T.paper);
   const [br, bgc, bb] = hexRgb(T.brand);
   const [ir, ig, ib] = hexRgb(T.ink);
-  const raw = Buffer.alloc(size * size * 3);
+  const raw = new Uint8Array(size * size * 3);
   const cx = size / 2, cy = size / 2;
   const ang = 8 * Math.PI / 180;
   const cos = Math.cos(ang), sin = Math.sin(ang);
@@ -175,38 +180,38 @@ function adler32(buf) {
   return ((b << 16) | a) >>> 0;
 }
 function zlibStore(data) {
-  const chunks = [Buffer.from([0x78, 0x01])];
+  const chunks = [new Uint8Array([0x78, 0x01])];
   const MAX = 65535;
   let off = 0;
   do {
     const n = Math.min(MAX, data.length - off);
     const last = off + n >= data.length;
-    const hdr = Buffer.alloc(5);
+    const hdr = new Uint8Array(5);
     hdr[0] = last ? 1 : 0;
-    hdr.writeUInt16LE(n, 1);
-    hdr.writeUInt16LE((n ^ 0xffff) & 0xffff, 3);
+    le16(hdr, n, 1);
+    le16(hdr, (n ^ 0xffff) & 0xffff, 3);
     chunks.push(hdr);
     if (n) chunks.push(data.subarray(off, off + n));
     off += n;
   } while (off < data.length);
-  const tail = Buffer.alloc(4);
-  tail.writeUInt32BE(adler32(data), 0);
+  const tail = new Uint8Array(4);
+  be32(tail, adler32(data), 0);
   chunks.push(tail);
-  return Buffer.concat(chunks);
+  return joinBytes(chunks);
 }
 function encodePng(size, rgb) {
-  const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(size, 0);
-  ihdr.writeUInt32BE(size, 4);
+  const ihdr = new Uint8Array(13);
+  be32(ihdr, size, 0);
+  be32(ihdr, size, 4);
   ihdr[8] = 8; ihdr[9] = 2;
-  const rows = Buffer.alloc(size * (1 + size * 3));
+  const rows = new Uint8Array(size * (1 + size * 3));
   for (let y = 0; y < size; y++) {
     const row = y * (1 + size * 3);
     rows[row] = 0;
-    rgb.copy(rows, row + 1, y * size * 3, (y + 1) * size * 3);
+    rows.set(rgb.subarray(y * size * 3, (y + 1) * size * 3), row + 1);
   }
-  const sig = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
-  return Buffer.concat([sig, pngChunk("IHDR", ihdr), pngChunk("IDAT", zlibStore(rows)), pngChunk("IEND", Buffer.alloc(0))]);
+  const sig = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+  return joinBytes([sig, pngChunk("IHDR", ihdr), pngChunk("IDAT", zlibStore(rows)), pngChunk("IEND", new Uint8Array(0))]);
 }
 let applePng, favIco;
 export function appleTouchPng() {
@@ -216,12 +221,12 @@ export function appleTouchPng() {
 export function faviconIco() {
   if (!favIco) {
     const png = encodePng(32, drawMark(32));
-    const hdr = Buffer.alloc(22);
-    hdr.writeUInt16LE(0, 0); hdr.writeUInt16LE(1, 2); hdr.writeUInt16LE(1, 4);
+    const hdr = new Uint8Array(22);
+    le16(hdr, 0, 0); le16(hdr, 1, 2); le16(hdr, 1, 4);
     hdr[6] = 32; hdr[7] = 32;
-    hdr.writeUInt16LE(1, 10); hdr.writeUInt16LE(32, 12);
-    hdr.writeUInt32LE(png.length, 14); hdr.writeUInt32LE(22, 18);
-    favIco = Buffer.concat([hdr, png]);
+    le16(hdr, 1, 10); le16(hdr, 32, 12);
+    le32(hdr, png.length, 14); le32(hdr, 22, 18);
+    favIco = joinBytes([hdr, png]);
   }
   return favIco;
 }

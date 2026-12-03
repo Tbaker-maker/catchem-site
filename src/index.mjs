@@ -1514,7 +1514,7 @@ const worker = {
     if ((request.method === "GET" || request.method === "HEAD") && url.pathname === "/og/card.svg") {
       return handleShareCard(request, url, (id) => bucketRow(id, fetchImpl));
     }
-    if ((request.method === "GET" || request.method === "HEAD") && url.pathname.startsWith("/img/")) {
+    if ((request.method === "GET" || request.method === "HEAD") && /^\/img\/[a-z0-9]+\/logo\.png$/.test(url.pathname)) {
       return handleSetLogo(request, url.pathname, fetchImpl);
     }
     if (request.method === "GET" && url.pathname.startsWith("/data/editor/tcg/")) {
