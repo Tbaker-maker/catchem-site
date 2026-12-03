@@ -58,6 +58,8 @@ async function scanPage(ctx, spec) {
     // Walk the whole page so lazy images and lazy sections load.
     const height = await page.evaluate(() => document.documentElement.scrollHeight);
     for (let y = 0; y < Math.min(height, 150000); y += 700) { await page.evaluate((v) => window.scrollTo({ top: v, behavior: "instant" }), y); await page.waitForTimeout(60); }
+    // Lazy images in sideways strips or hidden panels never get scrolled into view, so load them all.
+    await page.evaluate(() => document.querySelectorAll("img[loading=lazy]").forEach((i) => { i.loading = "eager"; }));
     await page.waitForTimeout(1200);
     const deadline = Date.now() + 8000;
     let pending = 1;
