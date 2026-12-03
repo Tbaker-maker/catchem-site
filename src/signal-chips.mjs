@@ -125,6 +125,14 @@ export function signalMarkup(card, escape, opts) {
     if (!m) return "";
     return MONTHS[Number(m[2]) - 1] + " " + Number(m[3]) + (year ? ", " + m[1] : "");
   }
+  function priceWindowLabel(price) {
+    const raw = String((price && (price.fromDate || price.since || price.startDate)) || "").slice(0, 10);
+    const hit = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (!hit) return "All time on file";
+    const mon = MONTHS[Number(hit[2]) - 1];
+    if (!mon) return "All time on file";
+    return "Since " + mon + " " + hit[1];
+  }
   function cash(n) {
     const v = Number(n);
     return v > 0 ? "$" + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "";
@@ -221,14 +229,15 @@ export function signalMarkup(card, escape, opts) {
       const arrow = dir === "up" ? "▲ " : dir === "down" ? "▼ " : "";
       const pct = dir === "flat" ? "Flat" : arrow + Number(price.pct) + "%";
       const days = Math.round(Number(price.days));
+      const windowLabel = priceWindowLabel(price);
       const from = cash(price.from) && day(price.fromDate) ? "from " + cash(price.from) + ", " + day(price.fromDate) : "";
       const src = String(price.source || "TCGplayer market") + ", " + day(price.asOf, true);
       const said = dir === "flat" ? "flat" : dir + " " + Number(price.pct) + " percent";
       const pst = stageOf(price.stage);
       out.push(tile(
         "Price " + days + " days: " + said + (from ? ", " + from : "") + ". " + (pst ? stageWords(pst, false) + " " : "Green is up, red is down, grey is flat. ") + src + ".",
-        '<span class="tl-k">Price ' + days + "D</span>" + '<span class="tl-v is-' + dir + '">' + e(pct) + "</span>" + spark(price.spark, null, color) + (from ? '<span class="tl-s">' + e(from) + "</span>" : "") + (pst ? '<span class="tl-tags">' + stagePill(pst) + "</span>" : ""),
-        '<span class="tl-k">Price ' + days + 'D</span>' + (pst ? '<span class="tl-p">' + boldLead(stageWords(pst, false)) + "</span>" : '<span class="tl-p">Green is up, red is down, grey is flat. The window is ' + days + " days.</span>") + '<span class="tl-s">' + e(src) + "</span>",
+        '<span class="tl-k">' + e(windowLabel) + '</span>' + '<span class="tl-v is-' + dir + '">' + e(pct) + "</span>" + spark(price.spark, null, color) + (from ? '<span class="tl-s">' + e(from) + "</span>" : "") + (pst ? '<span class="tl-tags">' + stagePill(pst) + "</span>" : ""),
+        '<span class="tl-k">' + e(windowLabel) + '</span>' + (pst ? '<span class="tl-p">' + boldLead(stageWords(pst, false)) + "</span>" : '<span class="tl-p">Green is up, red is down, grey is flat. The window is ' + days + " days.</span>") + '<span class="tl-s">' + e(src) + "</span>",
         false));
     }
     const listed = t && t.listings;

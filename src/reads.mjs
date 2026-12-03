@@ -589,11 +589,21 @@ export function renderReadsPage(state = {}) {
 .rd-group>summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:600;cursor:pointer}
 .rd-group:not([open]) > :not(summary){display:none}
 .rd-count{min-width:28px;text-align:center;border-radius:999px;background:var(--line);color:var(--ink);font:600 13px/28px var(--sans,system-ui);padding:0 8px}
+@media (min-width:768px){
+  .rd-wrap{max-width:720px}
+  .chart-sm .chart{height:220px!important;min-height:220px!important}
+}
+@media (min-width:1024px){
+  .rd-wrap{max-width:1100px;display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);align-items:start}
+  .rd-wrap>h1,.rd-wrap>.rd-note,#rd-era-board{grid-column:1 / -1}
+  #rd-form{order:0;grid-column:1;min-width:0}
+  #rd-preview{order:0;grid-column:2;position:sticky;top:12px;min-width:0}
+}
 @media (min-width:1280px){
   .rd-wrap{max-width:1100px;display:grid;grid-template-columns:minmax(0,1fr) 380px;align-items:start}
   .rd-wrap>h1,.rd-wrap>.rd-note,#rd-era-board{grid-column:1 / -1}
-  #rd-form{order:0;grid-column:1}
-  #rd-preview{order:0;grid-column:2;position:sticky;top:12px}
+  #rd-form{order:0;grid-column:1;min-width:0}
+  #rd-preview{order:0;grid-column:2;position:sticky;top:12px;min-width:0}
 }
 </style>
 <h1>Your reads</h1>

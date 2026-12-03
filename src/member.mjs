@@ -331,13 +331,13 @@ export function renderCollection(stamp, opts = {}) {
 <p class="muted">Pick one goal. Your score and Morning Brief follow it. Singles keep a condition. Sealed items do not. Totals use TCGplayer market price and the date on each line.</p>
 ${check}
 <section id="onboard" class="onboard" aria-labelledby="onboard-h" data-onboard="1" hidden>
-<h2 id="onboard-h">Add 3 cards you own</h2>
+<h2 id="onboard-h">Add 3 cards or sealed products you own</h2>
 <p class="muted">Under a minute. Skip any time. Prices use TCGplayer market on file.</p>
 <div class="guided-progress" aria-labelledby="guided-count">
 <p id="guided-count" class="count" role="status" aria-live="polite">0 of 3</p>
 <div class="progress-rail" aria-hidden="true"><div id="guided-fill" class="progress-fill" style="width:0%"></div></div>
 </div>
-<label for="guided-q">Find a card you own<input id="guided-q" name="guided-q" autocomplete="off" placeholder="Search by name" aria-autocomplete="list" aria-controls="guided-hits" aria-describedby="guided-hint"></label>
+<label for="guided-q">Find a card or sealed product you own<input id="guided-q" name="guided-q" autocomplete="off" placeholder="Search by name" aria-autocomplete="list" aria-controls="guided-hits" aria-describedby="guided-hint"></label>
 <p id="guided-hint" class="muted">Suggestions use popular cards and ones you opened recently.</p>
 <div id="guided-hits" role="listbox" aria-label="Card suggestions"></div>
 <p>
@@ -375,7 +375,7 @@ ${check}
 <section id="brief" class="rowcard" aria-labelledby="brief-h">
 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><h2 id="brief-h" style="margin:0">Morning Brief</h2></div>
 <p class="muted">What changed for your goal. Pin or hide a section. Source and date stay on each number.</p>
-<div id="brief-body" aria-live="polite"><p class="muted">Add your first card above to open your Morning Brief.</p><p class="empty-cta"><a class="tap" href="#add-form">Add a card</a> <a class="tap quiet" href="/sets">Or browse a set</a></p></div>
+<div id="brief-body" aria-live="polite"><p class="muted">Add your first card or sealed product above to open your Morning Brief.</p><p class="empty-cta"><a class="tap" href="#add-form">Add a card or sealed product</a> <a class="tap quiet" href="/sets">Or browse a set</a></p></div>
 </section>
 <section id="focus-set" class="rowcard" aria-labelledby="focus-h" hidden>
 <h2 id="focus-h">This set</h2>
@@ -397,7 +397,7 @@ ${check}
 </section>
 <section id="panel" class="rowcard" aria-labelledby="panel-h">
 <h2 id="panel-h">For your goal</h2>
-<div id="panel-body"><p class="muted">Your collecting, selling, or growth view lands here once you add items.</p><p class="empty-cta"><a class="tap quiet" href="#add-form">Add a card</a></p></div>
+<div id="panel-body"><p class="muted">Your collecting, selling, or growth view lands here once you add items.</p><p class="empty-cta"><a class="tap quiet" href="#add-form">Add a card or sealed product</a></p></div>
 </section>
 <details id="brief-email" class="rowcard brief-email">
 <summary>Email digest</summary>
@@ -423,7 +423,7 @@ ${check}
 <p id="windows"></p>
 <section id="empty-cta" class="empty-cta" hidden>
 <h2>Nothing saved yet</h2>
-<p class="muted">Try a sample, search for a card you own, or import a CSV. Your Morning Brief stays empty until the first save.</p>
+<p class="muted">Try a sample, search for a card or sealed product you own, or import a CSV. Your Morning Brief stays empty until the first save.</p>
 <p>
 <button type="button" class="tap" id="empty-sample">Try a sample collection</button>
 <a class="tap quiet" href="/sets">Browse sets</a>
@@ -556,7 +556,7 @@ function rowLink(row){
 function paintBrief(brief){
   paintBriefStreak();
   var box=document.getElementById("brief-body");
-  if(!brief || !brief.sections || !brief.sections.length){ box.innerHTML="<p class=\\"muted\\">Add your first card above to open your Morning Brief.</p><p class=\\"empty-cta\\"><a class=\\"tap\\" href=\\"#add-form\\">Add a card</a> <a class=\\"tap quiet\\" href=\\"/sets\\">Or browse a set</a></p>"; return; }
+  if(!brief || !brief.sections || !brief.sections.length){ box.innerHTML="<p class=\\"muted\\">Add your first card or sealed product above to open your Morning Brief.</p><p class=\\"empty-cta\\"><a class=\\"tap\\" href=\\"#add-form\\">Add a card or sealed product</a> <a class=\\"tap quiet\\" href=\\"/sets\\">Or browse a set</a></p>"; return; }
   var prefs=loadBriefPrefs();
   box.innerHTML="";
   brief.sections.forEach(function(sec){
@@ -614,7 +614,7 @@ function paintBrief(brief){
 }
 function paintPanel(goal, panels){
   var box=document.getElementById("panel-body");
-  var panelH=document.getElementById("panel-h"); if(panelH){ panelH.textContent=goal==="selling"?"Selling view":(goal==="growth"?"Growth view":"Collecting view"); } if(!panels){ box.innerHTML="<p class=\\"muted\\">Add items to fill this view.</p><p class=\\"empty-cta\\"><a class=\\"tap quiet\\" href=\\"#add-form\\">Add a card</a></p>"; return; }
+  var panelH=document.getElementById("panel-h"); if(panelH){ panelH.textContent=goal==="selling"?"Selling view":(goal==="growth"?"Growth view":"Collecting view"); } if(!panels){ box.innerHTML="<p class=\\"muted\\">Add items to fill this view.</p><p class=\\"empty-cta\\"><a class=\\"tap quiet\\" href=\\"#add-form\\">Add a card or sealed product</a></p>"; return; }
   if(goal==="selling"){
     var cash=panels.selling&&panels.selling.cashout;
     var liq=(panels.selling&&panels.selling.liquidity)||[];
@@ -847,7 +847,7 @@ function paint(rows, summary){
   var empty=document.getElementById("empty-cta");
   if(empty) empty.hidden=!!rows.length;
   syncOnboard(rows);
-  if(!rows.length) box.innerHTML="<p class=\\"muted\\">Nothing saved yet. Use the guide above or add one card.</p>";
+  if(!rows.length) box.innerHTML="<p class=\\"muted\\">Nothing saved yet. Use the guide above or add one card or sealed product.</p>";
   rows.forEach(function(row){
     var card=document.createElement("article");
     card.className="rowcard";
@@ -1325,7 +1325,7 @@ function loadSample(){
   var rows=sampleHoldings();
   if(!rows.length){
     var note=document.getElementById("onboard-note");
-    if(note) note.textContent="Sample is not ready yet. Search for a card you own.";
+    if(note) note.textContent="Sample is not ready yet. Search for a card or sealed product you own.";
     return;
   }
   setOnboardDone();
@@ -1364,7 +1364,7 @@ if(sampleBtn) sampleBtn.onclick=function(){ loadSample(); };
 var emptySample=document.getElementById("empty-sample");
 if(emptySample) emptySample.onclick=function(){ loadSample(); };
 var skipBtn=document.getElementById("onboard-skip");
-if(skipBtn) skipBtn.onclick=function(){ setOnboardDone(); syncOnboard(state.rows||[]); var note=document.getElementById("onboard-note"); if(note) note.textContent="Guide hidden. Add a card any time."; };
+if(skipBtn) skipBtn.onclick=function(){ setOnboardDone(); syncOnboard(state.rows||[]); var note=document.getElementById("onboard-note"); if(note) note.textContent="Guide hidden. Add a card or sealed product any time."; };
 syncOnboard([]);
 signedIn().then(function(view){
   var prompt=document.getElementById("sign-picks");

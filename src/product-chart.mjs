@@ -281,6 +281,7 @@ html.pc-cam #stats .kv dd{min-width:0}
 html.pc-cam #stats .cp-facts{margin:4px 0 0}
 html.pc-cam #stats .cp-facts li{padding:2px 0}
 }
+@media(min-width:421px) and (max-width:1180px){.pc .pc-tabs{flex-wrap:wrap}.pc-tab{white-space:normal;flex:1 1 42%}}
 @media(max-width:420px){.pc .pc-tabs{display:grid;grid-template-columns:1fr 1fr}.pc-tab{padding:6px 4px}}
 html.pc-cam.pc-size-16x9 .pc-tabs,html.pc-cam.pc-size-9x16 .pc-tabs,html.pc-cam.pc-size-1x1 .pc-tabs,html.pc-cam.pc-size-16x9 .hc-pills,html.pc-cam.pc-size-9x16 .hc-pills,html.pc-cam.pc-size-1x1 .hc-pills,html.pc-cam.pc-size-16x9 .pc-cam-btn,html.pc-cam.pc-size-9x16 .pc-cam-btn,html.pc-cam.pc-size-1x1 .pc-cam-btn,html.pc-cam.pc-size-16x9 .pc-cam-x,html.pc-cam.pc-size-9x16 .pc-cam-x,html.pc-cam.pc-size-1x1 .pc-cam-x,html.pc-cam.pc-size-16x9 button,html.pc-cam.pc-size-9x16 button,html.pc-cam.pc-size-1x1 button{display:none!important}
 html.pc-cam.pc-size-16x9 .wrap{padding:5%!important;box-sizing:border-box}

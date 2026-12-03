@@ -66,7 +66,12 @@ const tiles = {
   price: { dir: "up", pct: 7.2, days: 7, from: 19.32, fromDate: "2026-10-11", spark: [19.32, 19.19, 19.39, 19.88, 19.59, 19.53, 20.09, 20.71], source: "TCGplayer market", asOf: "2026-10-18" },
 };
 const tiled = signalRowHtml({ signals: all.signals, tiles }, { href: "/feed/r/x" });
-t("a read with tiles shows the Data and Price tiles", (tiled.match(/class="tl[ "]/g) || []).length === 2 && tiled.includes("Price 7D") && tiled.includes("▲ 7.2%") && tiled.includes("from $19.32, Oct 11") && tiled.includes("2.5 yrs on file"));
+t("a read with tiles shows the Data and Price tiles", (tiled.match(/class="tl[ "]/g) || []).length === 2 && tiled.includes("Since Oct 2026") && !/Price \d+D/.test(tiled) && tiled.includes("▲ 7.2%") && tiled.includes("from $19.32, Oct 11") && tiled.includes("2.5 yrs on file"));
+const longPrice = signalRowHtml({ tiles: { price: { dir: "up", pct: 10, days: 950, from: 4, fromDate: "2024-02-08", spark: [4, 5, 6], source: "TCGplayer market", asOf: "2026-09-15" } } });
+const priceLabels = (html) => (html.match(/<span class="tl-k">[^<]*<\/span>/g) || []).join(" ");
+t("a long price window uses the first month, not a day count", longPrice.includes("Since Feb 2024") && !/\d+D/.test(priceLabels(longPrice)));
+const openPrice = signalRowHtml({ tiles: { price: { dir: "down", pct: 3, days: 950, spark: [4, 5], source: "TCGplayer market", asOf: "2026-09-15" } } });
+t("a price window with no first date says all time on file", openPrice.includes("All time on file") && !/\d+D/.test(priceLabels(openPrice)));
 t("the data tile back shows counts, source and dates only", tiled.includes("225 prices on file, 17 in the last 30 days.") && tiled.includes("TCGplayer market, Mar 14, 2024 to Oct 18, 2026") && !/cutoff|threshold|flatAbs|minAbsPct/i.test(tiled));
 t("tiles are buttons with aria-pressed and a full label", (tiled.match(/<button type="button" class="tl/g) || []).length === 2 && (tiled.match(/aria-pressed="false"/g) || []).length === 2 && tiled.includes('aria-label="Data on file: 3 of 3 bars'));
 t("tiles never sit inside a link", !/<a [^>]*>[^]*class="tl/.test(tiled));
