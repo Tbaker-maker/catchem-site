@@ -371,14 +371,18 @@ export function factCards(f, read) {
 
 const SHEET_CSS = `<style>${ROOT_CSS}
 .read-sheet{display:grid;gap:12px;margin:8px 0 16px}
-.rd-line{margin:0 0 4px;font-size:16px;line-height:1.45}.rd-hero{display:flex;gap:12px;align-items:flex-start}
-.rd-hero img.rd-face{width:120px;height:auto;border-radius:16px;background:var(--paper);object-fit:contain}
-.rd-logo{height:28px;width:auto;border-radius:8px;background:var(--surface)}
+.rd-line{margin:0 0 4px;font-size:16px;line-height:1.45}.rd-hero{display:flex;gap:16px;align-items:flex-start}
+.rd-hero img.rd-face{width:min(240px,70vw);height:auto;border-radius:18px;background:var(--paper);object-fit:contain;box-shadow:var(--shadow)}
+.rd-logo{height:36px;width:auto;border-radius:8px;background:var(--surface)}
+.rd-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:8px 0}
+.rd-fields p{margin:0;display:flex;flex-direction:column;gap:2px;min-height:44px;justify-content:center}
+.rd-fields span{font:600 12px/1.2 var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
+.rd-fields b{font:600 15px/1.3 var(--sans);color:var(--ink)}
 .rd-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}
 .rd-chips{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0 0 4px}
 .rd-chip{flex:0 1 auto;max-width:100%;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;padding:8px 14px;border-radius:22px;background:var(--veil);font:600 14px/1.3 var(--sans);overflow-wrap:anywhere}
 .rd-pattern h3,.rd-card h3{margin:0 0 6px;font-size:15px}.rd-pattern p,.rd-card p{margin:0 0 6px}
-.rd-pattern,.rd-card{padding:14px 16px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
+.rd-pattern,.rd-card{padding:14px 16px;border-radius:18px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
 .rd-lead{font-weight:650;font-size:16px;line-height:1.35}
 .rd-small{font-size:13px;color:var(--dim)}
 .rd-bars{display:grid;gap:6px;margin:8px 0 4px;min-height:44px}
@@ -396,7 +400,7 @@ a.rd-mom{display:block;color:inherit;text-decoration:none;min-height:44px}
 .rd-spark-wrap{position:relative}.rd-spark-wrap .rd-spark{margin-bottom:0}.rd-yl{position:absolute;left:4px;font-size:11px;line-height:1.2;padding:1px 5px;border-radius:6px;background:var(--surface);color:var(--dim);border:1px solid var(--veil)}.rd-yl-t{top:2px}.rd-yl-b{bottom:2px}.rd-spark-x{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);margin:2px 0 6px}
 a.rd-mom:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
 .rd-spark{display:block;width:100%;height:72px;min-height:72px;max-width:100%;margin:2px 0 8px}
-@media(min-width:800px){.rd-cards{grid-template-columns:1fr 1fr}.rd-sims{flex-direction:row;flex-wrap:wrap}}
+@media(min-width:800px){.rd-cards{grid-template-columns:1fr 1fr}.rd-cards .rd-card[data-bd="similar"]{grid-column:1 / -1}.rd-sims{flex-direction:row;flex-wrap:wrap}}
 </style>`;
 
 // Said once on every read: the one-line price lag, the take note and the link to the definitions page.
@@ -510,11 +514,12 @@ export function readSheet(read, ctx = {}) {
   const number = String(read.number || meta.num || it.number || "").trim();
   const rarity = String(meta.rarity || it.rarity || "").trim();
   const artist = String(meta.artist || it.artist || "").trim();
-  const bits = [number, rarity, artist ? `Illustrated by ${artist}` : ""].filter(Boolean);
-  // The photo stays on the sheet so it is in the first HTML. The name, price and date show once, in the table (and the card title below).
+  // The photo stays on the sheet so it is in the first HTML. The name, price and date show once, in the table (and the page title). Labelled fields sit beside the larger face.
   const face = safeSrc(read.image);
-  const hero = (face || logo || bits.length)
-    ? `<div class="rd-hero">${face ? `<img class="rd-face" alt="" src="${esc(face)}" width="120" height="168" decoding="async" onerror="this.remove()">` : ""}<div><div class="rd-meta">${logo ? `<img class="rd-logo" alt="" src="${esc(logo)}" height="28">` : ""}${bits.map((bit) => `<span>${esc(bit)}</span>`).join("")}</div></div></div>`
+  const field = (label, value) => (value ? `<p><span>${esc(label)}</span><b>${esc(value)}</b></p>` : "");
+  const fields = `${logo ? `<p><span>Set</span><img class="rd-logo" alt="" src="${esc(logo)}" height="36"></p>` : ""}${field("Number", number)}${field("Rarity", rarity)}${field("Artist", artist ? `Illustrated by ${artist}` : "")}`;
+  const hero = (face || logo || number || rarity || artist)
+    ? `<div class="rd-hero">${face ? `<img class="rd-face" alt="" src="${esc(face)}" width="240" height="336" decoding="async" onerror="this.remove()">` : ""}<div>${fields ? `<div class="rd-fields">${fields}</div>` : ""}</div></div>`
     : "";
   const fc = factCards(facts || {}, read);
   const bdLine = oneSentence(String(facts?.line || facts?.breakdown?.sections?.[0]?.text || "").trim());

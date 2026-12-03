@@ -48,7 +48,7 @@ const page = renderFeed({ reads: [{ id: "fake-all", name: "Umbreon ex", headline
 t("the feed has fast mode and no icon key box", page.includes("id=\"fast-mode\"") && !page.includes("What the icons mean") && !page.includes("icon-key") && !page.includes("catchem-icon-key") && page.includes("catchem-fast") && page.includes("sig-row"));
 t("feed copy for the chip lines stays clean", ICON_LINES.every(([, line]) => preSend(line).ok) && !ICON_LINES.some(([id]) => id === "dots"));
 const opened = renderFeed({ reads: [{ id: "fake-all", name: "Umbreon ex", headline: "A read.", href: "/c/tcgcsv-1", signals: [{ kind: "art", badge: "SIR", label: "Special Illustration Rare" }], blurb: "Art type is Special Illustration Rare.", asOf: "2026-10-17" }] }, "fake-all", "Oct 17", { page: "read" });
-t("the deep read header shows the chip", opened.includes("sig-block") && opened.includes("SIR") && opened.includes(">Read</h1>"));
+t("the deep read header shows the chip", opened.includes("sig-block") && opened.includes("SIR") && opened.includes(">Umbreon ex</h1>") && opened.includes("TOP READ · OCT 17, 2026"));
 
 const dotted = all.signals.map((chip) => ({ ...chip, strength: chip.kind === "move" ? 2 : 3 }));
 for (const chip of dotted) {

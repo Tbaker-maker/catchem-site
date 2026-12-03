@@ -4958,6 +4958,19 @@ function scrubViewRow(row) {
   return next;
 }
 
+function readKicker(row) {
+  const raw = String((row && (row.asOf || row.endDate)) || "").slice(0, 10);
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+  if (!m) return "TOP READ";
+  const months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+  return "TOP READ · " + months[Number(m[2]) - 1] + " " + Number(m[3]) + ", " + m[1];
+}
+function readPageTitle(row) {
+  const name = String((row && row.name) || "").trim().replace(/\s+-\s+/g, ", ");
+  if (name) return name;
+  const head = String((row && row.headline) || "").trim();
+  return head || "Read";
+}
 export function renderFeed(bundle, startId, stamp, opts = {}) {
   const base = feedReads(bundle);
   const viewId = canonicalView(opts.view || "");
@@ -5084,7 +5097,7 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
   .numbers-block h4{margin:0;font:600 16px/1.3 var(--sans)}
   .numbers-block p,.numbers-block ul{margin:0}
   .numbers,.streak-days{list-style:none;padding:0;display:grid;gap:4px}
-  .source-line{font-size:12px;color:var(--down)}
+  .source-line{font-size:14px;color:var(--dim)}
   .take-label{margin:0;font:600 18px/1.3 var(--serif)}
   .take-foot{margin:0;font-size:12px;color:var(--down)}
   .vote-q{margin:4px 0 0;font-weight:600}
@@ -5171,6 +5184,18 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
   .mine-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px solid var(--line);padding:12px 0}
   .mine-row a{font:600 18px/1.3 var(--serif);flex:1;min-width:160px}
   .mine-row button{min-height:44px}
+  .feed-page.read-page{max-width:1180px}
+  .read-kicker{margin:0 0 6px;font:600 12px/1.2 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+  .feed-page.read-page h1{margin:0 0 14px;font:700 40px/1.05 var(--display);letter-spacing:-.03em;color:var(--ink)}
+  .read-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
+  .read-tools a,.read-tools button,.feed-page.read-page [data-act="track"]{appearance:none;border:0;background:var(--brand);color:var(--brand-ink);border-radius:999px;min-height:44px;padding:0 16px;font:600 15px/1 var(--sans);text-decoration:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+  .feed-page.read-page .feed-card{background:var(--surface);box-shadow:var(--shadow);border:0;padding:16px}
+  .feed-page.read-page .feed-card img.card-face{width:min(240px,70vw);height:auto;border-radius:18px;box-shadow:var(--shadow)}
+  .feed-page.read-page .feed-card h2,.feed-page.read-page .feed-card h2 a{color:var(--ink);text-decoration:none}
+  @media (min-width:1024px){
+    .feed-page.read-page{display:block}
+    .feed-page.read-page > *{grid-column:auto}
+  }
   @media (max-height:900px){
     .feed-card img.card-face,.feed-card>.tile{height:148px}
     .feed-card :where(img:not(.card-face,.card-thumb)){max-height:148px}
@@ -5190,10 +5215,10 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
   const sheet = opened ? readSheet(opened, { meta: opts.readYear?.meta, logo: opts.logo || "", rotation: opts.rotation || null, reads: pool, facts: opts.facts || null }) : "";
   const signalHead = opened ? signalRowHtml(opened, { href: "" }) : "";
   const factPool = feedFactPool(page === "read" ? (opened ? [opened] : []).concat(first) : first);
-  let body = `${FEED_VIEW_STYLE}<style>${css}</style><main id="main" tabindex="-1" class="wrap feed-page">
+  let body = `${FEED_VIEW_STYLE}<style>${css}</style><main id="main" tabindex="-1" class="wrap feed-page${page === "read" ? " read-page" : ""}">
 <link rel="preload" href="/data/feed/meta.json" as="fetch" crossorigin>
 <link rel="preload" href="/data/feed/browse.json" as="fetch" crossorigin>
-${page === "read" ? '<p><a href="/feed" id="feed-back">Back</a></p><h1>Read</h1>' + signalHead : `<h1>${focusTitle || "The Feed"}</h1>
+${page === "read" ? `<div class="read-tools"><a href="/feed" id="feed-back">Back</a><a href="/post-office">Make a post</a></div><p class="read-kicker">${esc(readKicker(opened))}</p><h1>${esc(readPageTitle(opened))}</h1>` + signalHead : `<h1>${focusTitle || "The Feed"}</h1>
 ${focusTitle ? '<p><a class="tap" href="/feed" id="feed-back">Back</a></p>' : '<p><a class="tap" href="/feed/mine">My tracked reads</a></p>'}`}
 ${sheet}
 ${!focusTitle && page !== "read" ? `${switcherHtml(bundle && bundle.views, viewId)}
@@ -6128,7 +6153,9 @@ function bindShare(el, card){
     link.download="catchem-read.png";
     link.click();
   });
-  el.appendChild(btn);
+  var tools=document.querySelector(".read-tools");
+  if(tools) tools.appendChild(btn);
+  else el.appendChild(btn);
 }
 // Deep read: a short headline, then 3 to 6 lines and a small chart behind one tap.
 function deepChartSvg(chart){
