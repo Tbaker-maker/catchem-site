@@ -296,7 +296,7 @@ var yDomain=${yDomain.toString()};
 var chartWindow=${chartWindow.toString()};
 var M=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 function ms(d){return Date.parse(d+"T00:00:00Z");}
-function short(d){var p=d.split("-");return M[+p[1]-1]+" "+(+p[2])+(+p[0]===new Date().getUTCFullYear()?"":", "+p[0]);}
+function short(d){var p=d.split("-");return M[+p[1]-1]+" "+(+p[2])+", "+p[0];}
 function nice(d){var p=d.split("-");return M[+p[1]-1]+" "+(+p[2])+", "+p[0];}
 function money(v){return "$"+Number(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});}
 function grid$(v,span){return v>=100&&span>=20?"$"+Math.round(v).toLocaleString("en-US"):money(v);}
@@ -341,7 +341,7 @@ function draw(){
       if(view!=="change")body+='<path d="'+d+" L"+q[q.length-1][0].toFixed(1)+","+floor+" L"+q[0][0].toFixed(1)+","+floor+' Z" fill="url(#'+gid+')"'+(s.fade?' fill-opacity=".4"':"")+'/>';
       body+='<path d="'+d+'" fill="none" stroke="'+GOLD+'" stroke-opacity="'+(s.fade?".35":"1")+'" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>';});
     if(view==="price"&&pr.length>=2){
-      var hi=pr[0],lo=pr[0];pr.forEach(function(x){if(x[1]>=hi[1])hi=x;if(x[1]<=lo[1])lo=x;});
+      var hi=pr[0],lo=pr[0];pr.forEach(function(x){if(x[1]>=hi[1])hi=x;if(x[1]<lo[1])lo=x;});
       [[hi,"High"],[lo,"Low"]].forEach(function(h,i){if(i&&h[0]===hi)return;var y=Yp(h[0][1]);body+='<line x1="0" x2="'+W+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="var(--ink)" stroke-opacity=".22" stroke-width="1" vector-effect="non-scaling-stroke"/><circle cx="'+X(h[0][0]).toFixed(1)+'" cy="'+y.toFixed(1)+'" r="3.5" fill="'+(i?"var(--ink)":"none")+'" stroke="var(--ink)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>';
         var xp=Math.max(12,Math.min(88,X(h[0][0])/W*100));tg+='<span class="pc-tag'+(i?" lo":"")+'" style="left:'+xp.toFixed(1)+'%;top:'+(y/H*100).toFixed(2)+'%">'+h[1]+" "+money(h[0][1])+" · "+short(h[0][0])+'</span>';});
     }

@@ -3,7 +3,7 @@ import { ROOT_CSS } from "./design.mjs";
 // A missing figure is left out. No invented prices.
 
 import { patternCopy } from "./pattern-track.mjs";
-import { sparkSvg } from "./set-spark.mjs";
+import { sparkSvg, sparkScale } from "./set-spark.mjs";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "\u0026amp;", "<": "\u0026lt;", ">": "\u0026gt;", '"': "\u0026quot;", "'": "\u0026#39;" }[c]));
 
@@ -253,12 +253,17 @@ export function factChips(f) {
 }
 
 function momentumCard(m) {
-  const text = `${m.set} ${m.kind} index ${pp(m.pct)}, ${shortDay(m.from)} to ${shortDay(m.to)}.`;
+  const text = `${m.set} ${m.kind} index ${pp(m.pct)}, ${dayLabel(m.from)} to ${dayLabel(m.to)}.`;
   if (!String(text).trim() || /[\u2014\u2013]/.test(text)) return "";
   const svg = sparkSvg(m.series, { from: m.from, to: m.to, pct: m.pct });
+  const sc = svg ? sparkScale(m.series, m.from, m.to) : null;
+  const lvl = (v) => (Math.round(Number(v) * 10) / 10).toLocaleString("en-US", { maximumFractionDigits: 1 });
+  const chart = svg && sc
+    ? `<div class="rd-spark-wrap">${svg}<span class="rd-yl rd-yl-t">${esc(lvl(sc.max))}</span><span class="rd-yl rd-yl-b">${esc(lvl(sc.min))}</span></div><div class="rd-spark-x"><span>${esc(dayLabel(sc.from))}</span><span>${esc(dayLabel(sc.to))}</span></div><p class="muted">${esc(`Index level, ${lvl(sc.start)} on ${shortDay(sc.from)} to ${lvl(sc.end)} on ${shortDay(sc.to)}. The labels at the left are the highest and lowest level in the window.`)}</p>`
+    : svg;
   const slug = /^[a-z0-9-]+$/.test(String(m.slug || "")) ? m.slug : "";
   const hash = m.kind === "sealed" ? "sealed-chart" : "single-chart";
-  const inner = `<h3>Set momentum</h3><p>${esc(text)}</p>${svg}<p class="muted">${esc("Chain-linked TCGplayer market index")}</p>`;
+  const inner = `<h3>Set momentum</h3><p>${esc(text)}</p>${chart}<p class="muted">${esc("Chain-linked TCGplayer market index")}</p>`;
   if (slug) return `<a class="rd-card rd-mom" data-bd="momentum" href="/sets/${slug}#${hash}">${inner}</a>`;
   return `<article class="rd-card" data-bd="momentum">${inner}</article>`;
 }
@@ -349,6 +354,7 @@ const SHEET_CSS = `<style>${ROOT_CSS}
 .rd-sim img{width:44px;height:62px;object-fit:contain;border-radius:8px;background:var(--paper)}
 .rd-sim small{display:block;color:var(--dim);font-weight:500;font-size:14px}
 a.rd-mom{display:block;color:inherit;text-decoration:none;min-height:44px}
+.rd-spark-wrap{position:relative}.rd-spark-wrap .rd-spark{margin-bottom:0}.rd-yl{position:absolute;left:4px;font-size:11px;line-height:1.2;padding:1px 5px;border-radius:6px;background:var(--surface);color:var(--dim);border:1px solid var(--veil)}.rd-yl-t{top:2px}.rd-yl-b{bottom:2px}.rd-spark-x{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);margin:2px 0 6px}
 a.rd-mom:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
 .rd-spark{display:block;width:100%;height:72px;min-height:72px;max-width:100%;margin:2px 0 8px}
 @media(min-width:800px){.rd-cards{grid-template-columns:1fr 1fr}.rd-sims{flex-direction:row;flex-wrap:wrap}}
