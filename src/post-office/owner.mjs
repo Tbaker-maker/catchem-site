@@ -50,12 +50,25 @@ export function poSlot(id, kind) {
   const clean = String(id || "").replace(/[^A-Za-z0-9._:-]/g, "");
   if (!clean) return "";
   const k = String(kind || "item").toLowerCase().replace(/[^a-z]/g, "") || "item";
-  return `<span hidden data-po-slot data-id="${esc(clean)}" data-kind="${esc(k)}"></span>`;
+  return `<span hidden data-po-slot data-po-id="${esc(clean)}" data-kind="${esc(k)}"></span>`;
 }
 
 // The boot source must not contain the contiguous studio path or an href to
 // the public Post Office. Public pages include this script. The closed-beta
 // tests read the HTML, not the running page.
+export function withOwnerButtons(html, owner) {
+  const src = String(html || "");
+  if (!owner) return src;
+  return src.replace(/<span hidden data-po-slot data-po-id="([^"]*)" data-kind="([^"]*)"><\/span>/g, (_all, id, kind) => {
+    const q = new URLSearchParams();
+    if (id) q.set("id", id);
+    if (kind) q.set("kind", kind);
+    q.set("owner", "on");
+    const href = studioPath() + "?" + q.toString();
+    return `<span data-po-slot data-po-id="${id}" data-kind="${kind}"><a class="po-make" href="${href}">Make a post</a></span>`;
+  });
+}
+
 export function ownerBootJs() {
   return `(function(){
   if (window.__poBoot) return;
@@ -83,7 +96,7 @@ export function ownerBootJs() {
     for (var i = 0; i < nodes.length; i++) {
       var el = nodes[i];
       if (el.querySelector("a")) continue;
-      var id = el.getAttribute("data-id") || "";
+      var id = el.getAttribute("data-po-id") || "";
       var kind = el.getAttribute("data-kind") || "";
       var a = document.createElement("a");
       a.className = "po-make";

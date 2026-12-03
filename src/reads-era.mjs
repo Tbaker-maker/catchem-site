@@ -1,4 +1,5 @@
 import { ROOT_CSS } from "./design.mjs";
+import { poSlot } from "./post-office/owner.mjs";
 // Era filter for /reads. Labels, boundaries and rates come from era-buckets.json.
 // A missing file or a missing eraBucket field hides the control.
 // The list stays in the served order. This module does not sort or drop duplicates.
@@ -164,7 +165,16 @@ function withTips(text, glossary, used) {
   return out;
 }
 
-function readHtml(read, glossary, used) {
+function readItem(read) {
+  const href = String(read?.href || "");
+  const hit = href.match(/\/(c|p)\/(tcgcsv-\d+)/);
+  if (hit) return { id: hit[2], kind: hit[1] === "p" ? "sealed" : "single" };
+  const sku = String(read?.sku || "");
+  if (/^tcgcsv-\d+$/.test(sku)) return { id: sku, kind: read?.kind === "sealed" ? "sealed" : "single" };
+  return null;
+}
+
+export function readHtml(read, glossary, used) {
   const headline = clean(read?.headline || read?.name || "");
   if (!headline) return "";
   const href = String(read?.href || "");
@@ -179,6 +189,8 @@ function readHtml(read, glossary, used) {
     const n = Number(read.n);
     bits.push(`<p class="rd-thin">${esc("based on " + n + (n === 1 ? " card" : " cards"))}</p>`);
   }
+  const item = readItem(read);
+  if (item) bits.push(poSlot(item.id, item.kind));
   return `<article class="rd-read" data-id="${esc(read.id || "")}">${bits.join("")}</article>`;
 }
 

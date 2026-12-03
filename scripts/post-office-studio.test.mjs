@@ -2,7 +2,12 @@
 import worker, { renderPath, pageKind } from "../src/index.mjs";
 import { POST_OFFICE_LINE } from "../src/post-office-flag.mjs";
 import { renderStudio } from "../src/post-office/shell.mjs";
-import { nextOwner, serverShowsStudio, shouldRedirect, studioPath } from "../src/post-office/owner.mjs";
+import { nextOwner, serverShowsStudio, shouldRedirect, studioPath, ownerBootJs, withOwnerButtons } from "../src/post-office/owner.mjs";
+import { renderCard } from "../src/ui.mjs";
+import { readHtml } from "../src/reads-era.mjs";
+import { heatmapHtml } from "../src/brand-visuals.mjs";
+import { ripBody } from "../src/rip.mjs";
+import { renderCollection } from "../src/member.mjs";
 
 let fail = 0;
 const t = (name, cond) => {
@@ -38,6 +43,31 @@ const liveOnHtml = await liveOn.text();
 t("the route loads the studio when owner=on", liveOn.status === 200 && liveOnHtml.includes("Open any card and tap Make a post."));
 const publicOffice = await (await renderPath("/post-office", fetchImpl)).text();
 t("public /post-office stays closed beta", publicOffice.includes(POST_OFFICE_LINE) && !publicOffice.includes("po-studio"));
+
+const boot = ownerBootJs();
+t("the owner script does not put a public post office href in the page source", !boot.includes('href="/post-office') && !boot.includes("/post-office/app") && !boot.includes("/post-office/studio"));
+
+const card = { id: "tcgcsv-88096", name: "Pikachu", kind: "single", num: "58", set: "Base", price: 1, asOf: "2026-12-02", source: "TCGplayer market", hist: [] };
+const cardHtml = renderCard(card, "");
+t("a card page has a slot and no button until owner mode", cardHtml.includes('data-po-slot') && cardHtml.includes('data-po-id="tcgcsv-88096"') && cardHtml.includes('data-kind="single"') && !cardHtml.includes('class="po-make"'));
+const cardOn = withOwnerButtons(cardHtml, true);
+t("owner mode on a card passes that id", cardOn.includes('class="po-make"') && cardOn.includes("id=tcgcsv-88096") && cardOn.includes(studioPath()));
+
+const sealed = renderCard({ ...card, id: "tcgcsv-593355", kind: "sealed", name: "Prismatic Evolutions Elite Trainer Box" }, "");
+t("a sealed page passes its id", sealed.includes('data-po-id="tcgcsv-593355"') && sealed.includes('data-kind="sealed"') && !sealed.includes('class="po-make"') && withOwnerButtons(sealed, true).includes("id=tcgcsv-593355"));
+
+const read = readHtml({ id: "r1", headline: "A published read", href: "/c/tcgcsv-88096" }, null, new Set());
+t("a read passes the card id", read.includes('data-po-id="tcgcsv-88096"') && read.includes('data-kind="single"') && !read.includes('class="po-make"'));
+
+const heat = heatmapHtml([{ id: "tcgcsv-593355", set: "Prismatic Evolutions", type: "etb", cells: [{ month: "2026-11", pct: 1.2, price: 80, priceDate: "2026-11-30" }] }]);
+t("a heatmap row passes the product id", heat.includes('data-po-id="tcgcsv-593355"') && heat.includes('data-kind="sealed"') && !heat.includes('class="po-make"'));
+
+const rip = ripBody({ asOf: "2026-12-02", rows: [{ id: "tcgcsv-593355", name: "Prismatic Evolutions Elite Trainer Box", price: 80, priceAsOf: "2026-12-02", priceSource: "TCGplayer market" }] }, {});
+t("a rip row passes the product id", rip.includes('data-po-id="tcgcsv-593355"') && !rip.includes('class="po-make"'));
+
+const collection = renderCollection("");
+t("collection items get a slot from the saved id", collection.includes("data-po-slot") && collection.includes("data-kind") && !collection.includes('class="po-make"'));
+t("owner mode off leaves every slot without a button", !withOwnerButtons(cardHtml + heat + rip, false).includes('class="po-make"'));
 
 if (fail) process.exit(1);
 console.log("post office studio ok");
