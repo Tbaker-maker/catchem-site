@@ -64,6 +64,8 @@ import {
   renderPokemon, renderPost, renderPostClosed, renderPremium, renderPremiumResult, renderRetired, renderSearch, renderSetShell, renderSets, renderSetValue, renderSupply, renderToday, todayStrip, heroToday, renderTrackRecord, renderTrackRecordHidden, trackRecordIsOpen, setTrackRecordOpen, setPostOfficeOpen, setOpenAccess, renderCompare, renderStatus, renderRotation, renderReleases, renderSetValuePage, renderPractice, renderNotFound, renderWatch, setPriceBanner, quickView, cardPriceSeries,
 } from "./ui.mjs";
 import { postOfficeOn, paintHomePostOffice } from "./post-office-flag.mjs";
+import { renderStudio } from "./post-office/shell.mjs";
+import { serverShowsStudio } from "./post-office/owner.mjs";
 import { paintHomeBriefStrip } from "./home-brief-strip.mjs";
 import { paintHomePulse } from "./home-pulse.mjs";
 import { paintHomeWall } from "./home-wall.mjs";
@@ -193,6 +195,7 @@ export function pageKind(pathname) {
   if (path === "/faq") return "faq";
   if (path === "/build") return "build";
   if (path === "/creators") return "creators";
+  if (path === "/post-office/studio") return "studio";
   if (path === "/post-office") return "post";
   if (path === "/premium") return "premium";
   if (path === "/meter") return "meter";
@@ -1243,6 +1246,11 @@ export async function renderPath(pathname, fetchImpl = fetch, opts = {}) {
   if (kind === "tools") return html(renderToolsPage());
   if (kind === "accuracy") return home302();
   if (kind === "faq" || kind === "creators") return html(renderRetired(kind, pageOpts));
+  if (kind === "studio") {
+    const search = String(opts.officeSearch || "");
+    const owner = opts.owner === true || serverShowsStudio(search);
+    return noindex(html(renderStudio({ owner })));
+  }
   if (kind === "post" || kind === "build") {
     if (!pageOpts.postOffice) return noindex(html(renderPostClosed(pageOpts)));
     return html(renderPost(stamp, await liveStamp(fetchImpl), pageOpts));
@@ -1449,9 +1457,14 @@ const worker = {
     const feed = env?.FEED_ENABLED === "true";
     const readPage = request.method === "GET" || request.method === "HEAD";
     const officeKind = pageKind(url.pathname);
+    const studioPath = url.pathname === "/post-office/studio";
+    if ((request.method === "GET" || request.method === "HEAD") && studioPath) {
+      const owner = serverShowsStudio(url.search);
+      return noindex(html(renderStudio({ owner })));
+    }
     if (request.method === "GET" && url.pathname === OVERLAY_PATH) return handleOverlay(request, env, fetchImpl);
     // Closed (POST_OFFICE not on) shows the coming soon page to everyone. Open checks the allowlist.
-    if (postOfficeOn(env) && (url.pathname === "/post-office/app" || url.pathname.startsWith("/post-office/") || officeKind === "post" || officeKind === "build")) {
+    if (postOfficeOn(env) && !studioPath && (url.pathname === "/post-office/app" || url.pathname.startsWith("/post-office/") || officeKind === "post" || officeKind === "build")) {
       const officeUser = await readUser(request, env);
       if (!officeAllowed(officeUser, env)) {
         return new Response(request.method === "HEAD" ? null : inviteOnlyDocument(env, !!officeUser), { status: 403, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
