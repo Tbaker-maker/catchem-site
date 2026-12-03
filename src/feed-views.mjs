@@ -101,6 +101,68 @@ function dayOf(value) {
   return m ? m[1] : "";
 }
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function spokenDay(value) {
+  const raw = String(value || "").trim();
+  const iso = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!iso) return raw;
+  return MONTHS[Number(iso[2]) - 1] + " " + Number(iso[3]);
+}
+
+function normLine(value) {
+  return String(value || "").replace(/\s+/g, " ").trim().replace(/\.+$/, "").toLowerCase();
+}
+
+function sameLine(a, b) {
+  const x = normLine(a);
+  const y = normLine(b);
+  return !!(x && y && x === y);
+}
+
+// "Dec 2, Dec 2" is one date said twice. The first copy stays.
+function collapseDates(text) {
+  return String(text || "").replace(/(\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2}(?:,\s+\d{4})?)(?:,\s+\1\b)+/gi, "$1");
+}
+
+function joinMeta(parts) {
+  const out = [];
+  for (const part of parts) {
+    const bit = collapseDates(String(part || "").trim());
+    if (!bit) continue;
+    const prev = out[out.length - 1] || "";
+    if (prev && (sameLine(prev, bit) || prev.endsWith(bit) || prev.includes(bit))) continue;
+    out.push(bit);
+  }
+  return collapseDates(out.join(", "));
+}
+
+function oneLine(row, title) {
+  const candidates = [row && row.summary, row && row.sentence, row && row.path];
+  for (const raw of candidates) {
+    const line = collapseDates(String(raw || "").trim());
+    if (!line || sameLine(line, title)) continue;
+    return line;
+  }
+  return "";
+}
+
+function thumb(row) {
+  const src = String((row && row.image) || "").trim();
+  let ok = "";
+  if (src.startsWith("/") && !src.startsWith("//")) ok = src;
+  else {
+    try {
+      const url = new URL(src);
+      if (url.protocol === "https:") ok = url.href;
+    } catch {
+      ok = "";
+    }
+  }
+  if (!ok) return "";
+  return `<img class="fv-thumb" alt="" width="84" height="116" src="${esc(ok)}">`;
+}
+
 function safeHttp(value) {
   const href = String(value || "").trim();
   if (href.startsWith("/") && !href.startsWith("//")) return href;
@@ -128,12 +190,14 @@ export function sparkForTile(points) {
 
 export function factCard(row) {
   if (!row || row.view !== "facts") return "";
-  const title = String(row.headline || row.name || "Fact").trim();
+  const title = collapseDates(String(row.headline || row.name || "Fact").trim());
   const href = readHref(row);
   const head = href ? `<h2><a href="${esc(href)}">${esc(title)}</a></h2>` : `<h2>${esc(title)}</h2>`;
-  const body = row.path ? `<p>${esc(row.path)}</p>` : "";
-  const src = [row.source, dayOf(row.priceAsOf || row.asOf)].filter(Boolean).join(", ");
-  return `<article class="fv-card fact-card" data-row-view="facts">${head}${body}${src ? `<p class="fv-src">${esc(src)}</p>` : ""}</article>`;
+  const line = oneLine(row, title);
+  const body = line ? `<p>${esc(line)}</p>` : "";
+  const src = joinMeta([row.source, spokenDay(row.priceAsOf || row.asOf)]);
+  const pic = thumb(row);
+  return `<article class="fv-card fact-card" data-row-view="facts">${pic}<div class="fv-copy">${head}${body}${src ? `<p class="fv-src">${esc(src)}</p>` : ""}</div></article>`;
 }
 
 // A mover shows the picture on its row when the site can serve it. A single card with no picture on its row
@@ -172,11 +236,13 @@ export function moverCard(row) {
 
 export function readCard(row) {
   if (!row || row.view !== "reads") return "";
-  const title = String(row.headline || row.name || "Read").trim();
+  const title = collapseDates(String(row.headline || row.name || "Read").trim());
   const href = readHref(row);
   const head = href ? `<h2><a href="${esc(href)}">${esc(title)}</a></h2>` : `<h2>${esc(title)}</h2>`;
-  const body = row.path ? `<p>${esc(row.path)}</p>` : "";
-  return `<article class="fv-card" data-row-view="reads">${head}${body}</article>`;
+  const line = oneLine(row, title);
+  const body = line ? `<p>${esc(line)}</p>` : "";
+  const pic = thumb(row);
+  return `<article class="fv-card" data-row-view="reads">${pic}<div class="fv-copy">${head}${body}</div></article>`;
 }
 
 export function patternExplainer(row) {
@@ -212,16 +278,17 @@ export function releaseCard(row) {
 
 export function newsCard(row) {
   if (!row || row.view !== "news") return "";
-  const title = String(row.headline || row.name || row.title || "News").trim();
+  const title = collapseDates(String(row.headline || row.name || row.title || "News").trim());
   const href = safeHttp(row.href);
-  const sum = String(row.summary || row.sentence || row.path || "").trim();
-  const when = String(row.dayLabel || dayOf(row.date || row.asOf) || "").trim();
-  const source = String(row.source || "").trim();
-  const bits = [source, when].filter(Boolean);
-  const by = bits.length ? `<p class="news-by">${esc(bits.join(", "))}</p>` : "";
-  const blurb = sum ? `<p class="news-sum">${esc(sum)}</p>` : "";
+  const line = oneLine(row, title);
+  const when = spokenDay(row.dayLabel || row.date || row.asOf);
+  const source = collapseDates(String(row.source || "").trim());
+  const byText = joinMeta([source, when]);
+  const by = byText ? `<p class="news-by">${esc(byText)}</p>` : "";
+  const blurb = line ? `<p class="news-sum">${esc(line)}</p>` : "";
   const link = href ? `<div class="news-acts"><a class="news-go" href="${esc(href)}">Read at ${esc(source || "the source")}</a></div>` : "";
-  return `<article class="fv-card news-card" data-row-view="news"><p class="news-kicker"><span class="k">NEWS</span></p><h2>${esc(title)}</h2>${by}${blurb}${link}</article>`;
+  const pic = thumb(row);
+  return `<article class="fv-card news-card" data-row-view="news">${pic}<div class="fv-copy"><p class="news-kicker"><span class="k">NEWS</span></p><h2>${esc(title)}</h2>${by}${blurb}${link}</div></article>`;
 }
 
 const DRAW = {
@@ -271,7 +338,9 @@ export const FEED_VIEW_CSS = `
 .fv-rail{display:none}
 .fv-list{display:grid;gap:12px}
 .fv-mover{display:flex;flex-direction:column;gap:8px;min-width:0}
-.fv-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px}
+.fv-card{display:flex;gap:12px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px}
+.fv-thumb{width:84px;height:116px;object-fit:contain;border-radius:12px;background:var(--paper);flex:none;box-shadow:0 8px 18px rgba(20,24,43,.12)}
+.fv-copy{min-width:0;flex:1 1 auto}
 .fv-card h2{margin:0 0 8px;font:600 22px/1.2 var(--display)}
 .fv-card h2 a{color:var(--ink);text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
 .fv-card p{margin:0 0 8px}

@@ -10,6 +10,7 @@ import {
   newsCard,
   patternCard,
   patternExplainer,
+  readCard,
   releaseCard,
   rowsForView,
   sparkForTile,
@@ -88,6 +89,14 @@ t("a priced release does not use the empty sentence", !releaseCard(mixed[7]).inc
 const news = newsCard(mixed[8]);
 t("news uses the news card and an https link", news.includes("news-card") && news.includes("news-kicker") && news.includes("Read at Example") && news.includes("https://example.com/news"));
 t("a fact card stays a fact", factCard(mixed[0]).includes('data-row-view="facts"') && factCard(mixed[1]) === "");
+const echoFact = factCard({ view: "facts", headline: "Same line.", path: "Same line.", source: "Nov 24", priceAsOf: "2026-11-24", image: "/img/a.png" });
+t("a fact does not repeat its headline", echoFact.includes("Same line.") && (echoFact.match(/Same line\./g) || []).length === 1 && echoFact.includes("/img/a.png") && echoFact.includes("Nov 24") && !echoFact.includes("Nov 24, Nov 24"));
+const echoRead = readCard({ view: "reads", headline: "Same read.", path: "Same read.", image: "/img/b.png" });
+t("a read does not repeat its headline", echoRead.includes('data-row-view="reads"') && (echoRead.match(/Same read\./g) || []).length === 1 && echoRead.includes("/img/b.png"));
+const echoNews = newsCard({ view: "news", headline: "GO Pass news", path: "GO Pass news", name: "GO Pass news", source: "Example, Nov 24", asOf: "2026-11-24", href: "https://example.com/n" });
+t("news prints the headline once", (echoNews.match(/GO Pass news/g) || []).length === 1 && echoNews.includes("https://example.com/n") && echoNews.includes("Nov 24") && !echoNews.includes("Nov 24, Nov 24"));
+const doubled = newsCard({ view: "news", headline: "From Dec 4, 2025 and Dec 2, Dec 2.", summary: "A different line.", source: "Desk", dayLabel: "Dec 2" });
+t("a repeated end date is shown once", doubled.includes("From Dec 4, 2025 and Dec 2.") && doubled.includes("A different line.") && !doubled.includes("Dec 2, Dec 2"));
 
 const page = renderFeed({ asOf: "2026-12-02", views, reads: mixed }, "", "Updated", { view: "patterns" });
 t("the patterns page locks the list and does not paint another view", page.includes('data-view-lock="patterns"') && page.includes('data-view="patterns"') && page.includes("quiet-high") && !page.includes('data-row-view="facts"') && !page.includes("No view field"));
