@@ -7,6 +7,7 @@ import { handleFrame } from "./return-share.mjs";
 import { feedShareButton, handleReturnVisit } from "./return-visit.mjs";
 import { isFeedPath, loadLatestFeed, redirectPath } from "./feed.mjs";
 import { feedRedirect } from "./feed-views.mjs";
+import { buildFeedViews } from "./feed-rows.mjs";
 import { itemReadBlock } from "./item-read.mjs";
 import { msrpOf } from "./msrp.mjs";
 import { applySetSpark } from "./set-spark.mjs";
@@ -708,7 +709,14 @@ export async function renderPath(pathname, fetchImpl = fetch, opts = {}) {
     const reads = await omitStalePriceReads(bundle?.reads, fetchImpl, { staleIds: bundle?.priceStaleIds });
     let chipDoc = null;
     try { chipDoc = await loadJson("signal-chips.json", fetchImpl); } catch { chipDoc = null; }
-    const freshBundle = attachSignals(bundle && typeof bundle === "object" ? { ...bundle, reads } : { reads }, chipDoc);
+    const signed = attachSignals(bundle && typeof bundle === "object" ? { ...bundle, reads } : { reads }, chipDoc);
+    const [moversDoc, releasesDoc] = await Promise.all([
+      loadJson("movers.json", fetchImpl).catch(() => null),
+      loadJson("releases.json", fetchImpl).catch(() => null),
+    ]);
+    const viewData = buildFeedViews({ reads: signed.reads, movers: moversDoc, releases: releasesDoc, asOf: bundle?.asOf });
+    viewData.views.top.count = feedReads(signed).length;
+    const freshBundle = { ...signed, viewRows: viewData.rows, views: viewData.views };
     const diveMap = await loadDiveIndex(fetchImpl).catch(() => ({ ids: [], byTcgcsv: {} }));
     if (path === "/feed/lead.json") {
       return new Response(JSON.stringify(feedReads(freshBundle)), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=300" } });
@@ -1264,6 +1272,7 @@ export async function renderPath(pathname, fetchImpl = fetch, opts = {}) {
   if (kind === "rip") {
     const doc = await loadCatalogue("derived/rip-roi.json", fetchImpl).catch(() => null);
     const setsDoc = await loadJson("sets.json", fetchImpl).catch(() => null);
+    const redirects = await loadJson("redirects.json", fetchImpl).catch(() => null);
     const eras = {};
     const logos = {};
     for (const set of setsDoc?.sets || []) {
@@ -1271,7 +1280,7 @@ export async function renderPath(pathname, fetchImpl = fetch, opts = {}) {
       if (set.era) eras[set.slug] = set.era;
       if (set.logo) logos[set.slug] = set.logo;
     }
-    return html(pageChrome("Rip value", ripBody(doc, { eras, logos }), "Rip value", stamp, "", pageOpts.feed === true));
+    return html(pageChrome("Rip value", ripBody(doc, { eras, logos, products: redirects?.products }), "Rip value", stamp, "", pageOpts.feed === true));
   }
   if (kind === "index") {
     const key = decodeURIComponent(path.slice("/indexes/".length));

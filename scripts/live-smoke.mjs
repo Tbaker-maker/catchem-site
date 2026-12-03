@@ -21,8 +21,13 @@ const pw = loadPlaywright();
 export const PAGES = [
   { path: "/", checks: [{ sel: ".hero h1", min: 1 }, { sel: ".home-feat img", min: 5 }, { sel: ".hero-search input", min: 1 }], scrollTop: true },
   { path: "/feed", checks: [{ sel: ".fv-link", min: 3 }] },
+  // Every Feed tab must draw rows and never the empty line.
+  ...["facts", "movers", "reads", "releases", "news"].map((v) => ({
+    path: "/feed?v=" + v,
+    checks: [{ sel: ".fv-list .fv-card, .fv-list .fv-mover", min: 1 }, { sel: ".fv-empty", max: 0 }],
+  })),
   { path: "/heatmap", checks: [{ sel: ".bv-cell", min: 100 }, { sel: ".bv-row", min: 10 }] },
-  { path: "/rip", checks: [{ sel: ".rip-row", min: 10 }] },
+  { path: "/rip", checks: [{ sel: ".rip-row", min: 10 }, { sel: '.rip-row a.rip-id[href^="/p/"]', min: 10 }] },
   { path: "/explore", checks: [{ sel: ".ex-row", min: 5 }] },
   { path: "/collection", checks: [{ sel: ".empty-cta, .rowcard", min: 1 }] },
 ];
@@ -73,7 +78,8 @@ async function scanPage(ctx, spec) {
     for (const b of info.broken) if (!isNoPhoto(b)) add(`image did not load: ${b}`);
     for (const c of spec.checks) {
       const n = await page.evaluate((s) => document.querySelectorAll(s).length, c.sel);
-      if (n < c.min) add(`empty section: ${c.sel} has ${n}, needs at least ${c.min}`);
+      if (c.min != null && n < c.min) add(`empty section: ${c.sel} has ${n}, needs at least ${c.min}`);
+      if (c.max != null && n > c.max) add(`unexpected: ${c.sel} has ${n}, needs at most ${c.max}`);
     }
     if (spec.scrollTop) {
       await page.evaluate(() => window.scrollTo({ top: 1e6, behavior: "instant" }));
@@ -102,7 +108,7 @@ export async function run() {
     if (exe) opts.executablePath = exe;
     const browser = await pw[env.browser].launch(opts);
     const ctx = await browser.newContext(env.device ? { ...pw.devices[env.device] } : env.ctx);
-    for (const spec of PAGES) {
+    for (const spec of PAGES.filter((p) => !process.env.ONLY || p.path.includes(process.env.ONLY))) {
       const problems = await scanPage(ctx, spec);
       failures += problems.length;
       console.log(`${problems.length ? "FAIL" : "ok  "} ${env.name} ${spec.path}`);

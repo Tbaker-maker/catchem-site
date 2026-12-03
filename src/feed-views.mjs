@@ -10,7 +10,7 @@ export const SWITCH_VIEWS = [
   ["patterns", "Quiet patterns", "/feed?v=patterns"],
   ["releases", "Releases", "/feed?v=releases"],
   ["news", "News", "/feed?v=news"],
-  ["mine", "Mine", "/feed?v=mine"],
+  ["mine", "Mine", "/feed/mine"],
 ];
 
 export const CONTENT_VIEWS = ["facts", "movers", "reads", "patterns", "releases", "news"];

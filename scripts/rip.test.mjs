@@ -105,5 +105,25 @@ t("top nav lists Rip value and Heatmap", (() => {
 })());
 t("route copy stays clean", !/[\u2014\u2013]/.test(visible(html)) && !BANNED.test(visible(html).replace(/support@catchemtcg\.com/g, "")) && !/No data/i.test(html));
 
+// Names open the product page, not the set page. The rip id maps to /p/tcgcsv-N through redirects.json.
+{
+  const products = { "pack-a": "/p/tcgcsv-111", "box-b": "/p/tcgcsv-222" };
+  const linked = ripBody(doc, { eras: {}, logos: {}, products });
+  const rowOf = (name) => { const i = linked.indexOf(name); return linked.slice(linked.lastIndexOf('<article class="rip-row"', i), linked.indexOf("</a>", i)); };
+  t("a rip row name links to its product page", rowOf("Journey Together Booster Box").includes('href="/p/tcgcsv-111"') && rowOf("Prismatic Pack").includes('href="/p/tcgcsv-222"'));
+  t("a product page link replaces the set link on that row", !rowOf("Journey Together Booster Box").includes('href="/sets/sv09"'));
+  t("a row with no product page still has a working link", rowOf("Thin Product").includes('href="/sets/sw-lost"'));
+  t("a tcgcsv id links straight to /p", ripBody({ rows: [{ id: "tcgcsv-641117", name: "A Pack", setSlug: "s", subtype: "booster-pack", price: 4 }] }, {}).includes('href="/p/tcgcsv-641117"'));
+  t("an unsafe mapping is ignored", !ripBody(doc, { products: { "pack-a": "https://evil.example/x" } }).includes("evil.example"));
+  const withRedirects = async (url) => {
+    const u = String(url);
+    if (u.endsWith("/research/assets/public/redirects.json")) return new Response(JSON.stringify({ products: products }), { status: 200 });
+    return fetchImpl(url);
+  };
+  resetJsonCache();
+  const live = await (await renderPath("/rip", withRedirects, {})).text();
+  t("the route reads redirects.json and links the product", live.includes('href="/p/tcgcsv-111"'));
+}
+
 if (fail) { console.log(`rip: ${fail} failed`); process.exit(1); }
 console.log("rip ok");

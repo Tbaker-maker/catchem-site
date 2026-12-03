@@ -104,6 +104,13 @@ function sourceLabel(row, href) {
   }
 }
 
+export function productHref(row, products) {
+  const id = String(row?.id || "");
+  if (/^tcgcsv-\d+$/.test(id)) return "/p/" + id;
+  const dest = products && typeof products === "object" ? products[id] : "";
+  return typeof dest === "string" && /^\/p\/tcgcsv-\d+$/.test(dest) ? dest : "";
+}
+
 export function ripBody(doc, ctx = {}) {
   const eras = ctx.eras && typeof ctx.eras === "object" ? ctx.eras : {};
   const logos = ctx.logos && typeof ctx.logos === "object" ? ctx.logos : {};
@@ -146,7 +153,10 @@ export function ripBody(doc, ctx = {}) {
     ].join("");
     const nums = `${lead ? `<div class="rip-line rip-line-lead">${lead}</div>` : ""}${more ? `<div class="rip-line rip-line-more">${more}</div>` : ""}`;
     const sub = [type, row.set, era].filter(Boolean).map((bit) => esc(bit)).join(" · ");
-    const href = row.setSlug ? `/sets/${encodeURIComponent(row.setSlug)}` : "";
+    // The row opens its own product page. redirects.json maps the rip id (sv6pt5-bb) to /p/tcgcsv-N.
+    // Only a product with no page falls back to its set page.
+    const own = productHref(row, ctx.products);
+    const href = own || (row.setSlug ? `/sets/${encodeURIComponent(row.setSlug)}` : "");
     const inner = `${face(row, logos[row.setSlug])}<span><b>${esc(row.name || "")}</b>${sub ? `<span class="rip-sub">${sub}</span>` : ""}</span>`;
     const id = href ? `<a class="rip-id" href="${esc(href)}">${inner}</a>` : `<div class="rip-id">${inner}</div>`;
     return `<article class="rip-row" data-era="${esc(era)}" data-type="${esc(type ? row.subtype : "")}" data-band="${esc(bandOf(row.price))}" data-set="${esc(setKey(row))}">${id}${nums ? `<dl class="rip-nums">${nums}</dl>` : ""}${whenBits.length ? `<p class="rip-when muted">${esc(whenBits.join(". "))}</p>` : ""}</article>`;
