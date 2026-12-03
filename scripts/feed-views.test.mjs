@@ -113,6 +113,17 @@ const filtered = await worker.fetch(new Request("https://catchemtcg.com/feed?f=s
 t("worker 301s an old section", jump.status === 301 && jump.headers.get("location") === "/feed?v=movers");
 t("worker 301s an old filter", filtered.status === 301 && filtered.headers.get("location") === "/feed?v=patterns");
 
+{
+  const base = { view: "movers", name: "Fake Mover", href: "/c/tcgcsv-4242", id: "tcgcsv-4242", price: 10, changePct: 5, windowDays: 30, asOf: "2026-12-02" };
+  const noPic = moverCard({ ...base, image: "" });
+  const site = moverCard({ ...base, image: "/data/editor/tcg/fake1/12_hires.png" });
+  const sealed = moverCard({ ...base, href: "/p/tcgcsv-4242", image: "" });
+  const ok = (name, cond) => { if (cond) console.log("ok  ", name); else { console.error("FAIL", name); fail++; } };
+  ok("a single mover with no picture on its row uses the card picture for its product id, not a blank box", noPic.includes('<img src="/api/card-img?pid=4242"') && !noPic.includes("ds-fall"));
+  ok("a picture path this site serves is kept, not dropped for being relative", site.includes('<img src="/data/editor/tcg/fake1/12_hires.png"') && !site.includes("ds-fall"));
+  ok("a sealed mover with no passed cutout keeps the labelled box, no card or studio photo", sealed.includes("ds-fall") && !sealed.includes("<img"));
+  ok("an unknown path is still refused", !moverCard({ ...base, image: "/etc/passwd" }).includes("/etc/passwd"));
+}
 if (fail) {
   console.log(fail + " failed");
   process.exit(1);

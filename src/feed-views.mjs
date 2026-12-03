@@ -1,6 +1,8 @@
 // Feed views. Rows are shown only when their view field matches.
 // This module does not guess a view from a headline or a name.
-import { DESIGN_CSS, itemTile, sparkPoints } from "./design.mjs";
+import { DESIGN_CSS, itemTile, sparkPoints, localImageUrl } from "./design.mjs";
+import { allowedImageUrl } from "./brand.mjs";
+import { tcgPid } from "./catalogue-image.mjs";
 
 export const SWITCH_VIEWS = [
   ["top", "Top", "/feed?v=top"],
@@ -134,6 +136,17 @@ export function factCard(row) {
   return `<article class="fv-card fact-card" data-row-view="facts">${head}${body}${src ? `<p class="fv-src">${esc(src)}</p>` : ""}</article>`;
 }
 
+// A mover shows the picture on its row when the site can serve it. A single card with no picture on its row
+// uses the card picture for its TCGplayer product id, the same one the home wall uses. A sealed product with no
+// passed cutout keeps the labelled text box: no studio photo stands in for it.
+export function moverImage(row) {
+  const own = localImageUrl(row && row.image) || allowedImageUrl(row && row.image);
+  if (own) return own;
+  const sealed = /^\/p\//.test(String(row && row.href || "")) || (row && row.kind === "sealed");
+  const pid = tcgPid(row);
+  return !sealed && pid > 0 ? "/api/card-img?pid=" + pid : "";
+}
+
 export function moverCard(row) {
   if (!row || row.view !== "movers") return "";
   const held = row.held === true || row.priceStatus === "checking";
@@ -144,7 +157,7 @@ export function moverCard(row) {
     name: String(row.name || row.headline || "Mover").trim(),
     set: row.set || "",
     number: row.number || "",
-    image: row.image || "",
+    image: moverImage(row),
     href: readHref(row),
     price: held ? null : row.price,
     priceDate: row.priceAsOf || row.asOf || "",
