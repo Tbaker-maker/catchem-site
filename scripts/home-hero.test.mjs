@@ -29,7 +29,7 @@ t("the Get on the list footer is neutral and not urgent", !index.includes("Get o
 t("phone shows three cards and the rest stay hidden", /\.wc4,\.wc5,\.wc6\{display:none\}/.test(css) && /\.wc3\{right:0;/.test(css));
 t("tablet portrait is its own layout with four cards in a row", /@media \(min-width:760px\) and \(max-width:1023px\)\{[\s\S]*?\.wc4\{display:block/.test(css) && /\.hero h1\{font-size:56px/.test(css));
 t("landscape tablet and desktop use two columns and six cards", /@media \(min-width:1024px\)\{[\s\S]*?grid-template-columns:minmax\(0,1fr\) minmax\(0,1\.15fr\)[\s\S]*?\.wc4,\.wc5,\.wc6\{display:block\}/.test(css) && /@media \(min-width:1280px\)\{[\s\S]*?--wc:190px/.test(css));
-t("the top nav shows from 1024 and the dock hides there", /@media \(min-width:1024px\)\{\.dock\{display:none\}/.test(index) && /@media \(max-width:1023px\)\{\s*\.menu-btn\{display:inline-flex/.test(index) && /@media \(min-width:1024px\)\{\s*\.site-bar\{height:auto;min-height:56px\}\s*\.menu-btn\{display:none\}/.test(index));
+t("the top nav shows from 1024 and the dock hides there", /@media \(min-width:1024px\)\{\.dock\{display:none\}/.test(index) && /@media \(max-width:1023px\)\{\s*\.menu-btn\{display:inline-flex/.test(index) && /@media \(min-width:1024px\)\{\s*\.site-bar\{height:auto;min-height:calc\(56px \+ env\(safe-area-inset-top, 0px\)\)\}\s*\.menu-btn\{display:none\}/.test(index));
 t("search button and field are at least 44px", /\.hero-search input\{[^}]*min-height:48px/.test(css) && /\.hero-search button\{[^}]*min-height:48px/.test(css));
 t("card colors are token variables", TOKENS.brand === "#FFD23F" && /\.wc\{[^}]*var\(--shadow\)/.test(css) && /\.chip\.up\{background:var\(--up-bg\)/.test(css));
 if (fail) process.exit(1);

@@ -32,15 +32,16 @@
 :root{--r:12px}
 
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;overflow-x:hidden}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;overflow-x:clip}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 body{margin:0;background:var(--bg);color:var(--text);font:400 17px/1.6 var(--sans);
-  -webkit-font-smoothing:antialiased;overflow-x:hidden;padding-bottom:88px}
+  -webkit-font-smoothing:antialiased;overflow-x:clip;padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px))}
 a{color:var(--accent)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
-.skip{position:absolute;left:-9999px;top:8px;background:var(--gold);color:var(--gold-ink);padding:8px 12px;border-radius:8px;font-weight:600;z-index:10}
-.skip:focus{left:12px}
-.site-bar{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:0 16px;height:56px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.skip{position:absolute;left:12px;top:calc(8px + env(safe-area-inset-top, 0px));width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);background:var(--gold);color:var(--gold-ink);padding:8px 12px;border-radius:8px;font-weight:600;z-index:10}
+.skip:focus{width:auto;height:auto;overflow:visible;clip:auto;clip-path:none}
+.site-bar{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:env(safe-area-inset-top, 0px) 16px 0;height:calc(56px + env(safe-area-inset-top, 0px));border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+#top{scroll-margin-top:calc(56px + env(safe-area-inset-top, 0px))}
 .menu-btn{display:none;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line-2);background:var(--panel);color:var(--text);font:600 14px var(--sans)}
 .site-bar nav{display:flex;flex-wrap:wrap;gap:8px 16px}
 .site-bar nav a{color:var(--soft);text-decoration:none;font:500 14.5px/1 var(--sans);min-height:44px;min-width:44px;justify-content:center;display:inline-flex;align-items:center}
@@ -55,7 +56,7 @@ a{color:var(--accent)}
 }
 @media (max-width:1023px){
   .menu-btn{display:inline-flex;align-items:center}
-  .site-bar nav{display:none;position:absolute;top:56px;left:0;right:0;background:var(--surface);border-bottom:1px solid var(--line);padding:8px 12px;flex-direction:column;z-index:6}
+  .site-bar nav{display:none;position:absolute;top:100%;left:0;right:0;background:var(--surface);border-bottom:1px solid var(--line);padding:8px 12px;flex-direction:column;z-index:6}
   .site-bar nav.open{display:flex}
 }
 @media (min-width:1024px){.dock{display:none}body{padding-bottom:24px}}
@@ -206,7 +207,7 @@ input[type=email]:focus{outline:2px solid var(--accent);outline-offset:1px;borde
 .opt input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .status{margin:14px 0 0;font-size:16px;min-height:1px}
 .status.ok{color:var(--green)}.status.err{color:var(--down)}
-.hp{position:absolute;left:-5000px}
+.hp{position:fixed;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);opacity:0;pointer-events:none;border:0;padding:0}
 
 footer{padding:44px 0 64px;color:var(--faint);font-size:14px;line-height:1.7}
 footer p{margin:0 0 10px;max-width:62ch}
@@ -248,12 +249,12 @@ footer a{color:var(--accent);min-height:44px;min-width:44px;display:inline-flex;
 @media (max-width:420px){.dock a{font-size:10px}}
 @media (max-width:1023px){
   .menu-btn{display:inline-flex;align-items:center}
-  .site-bar nav{display:none;position:absolute;top:56px;left:0;right:0;background:var(--surface);border-bottom:1px solid var(--line);padding:8px 12px;flex-direction:column}
+  .site-bar nav{display:none;position:absolute;top:100%;left:0;right:0;background:var(--surface);border-bottom:1px solid var(--line);padding:8px 12px;flex-direction:column}
   .site-bar nav.open{display:flex}
 }
 @media (min-width:1024px){.dock{display:none}body{padding-bottom:24px}}
 @media (min-width:1024px){
-  .site-bar{height:auto;min-height:56px}
+  .site-bar{height:auto;min-height:calc(56px + env(safe-area-inset-top, 0px))}
   .menu-btn{display:none}
   .site-bar nav{display:flex;flex:1 1 auto;min-width:0;flex-wrap:wrap;justify-content:flex-end;gap:4px 12px}
 }
