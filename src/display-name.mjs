@@ -18,13 +18,11 @@ export function splitName(name, num) {
 }
 
 
-function escapeRe(s) {
-  return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
 // One title that always names the card, its set and its number, so two cards
 // with the same name never look like one card. Example: "Charizard GX, Hidden Fates SV49/SV94".
+// escapeRe lives inside so itemTitle.toString() can run on the Feed page with only splitName in scope.
 export function itemTitle(card) {
+  var escapeRe = function (s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); };
   var raw = String(card && card.name || "").trim();
   if (!raw) return "";
   var set = String(card && card.set || "").trim();
