@@ -107,7 +107,9 @@ function tile(row, sealed){
   var src=pid?"/api/card-img?pid="+pid:"";
   var img=src?'<img alt="'+html(row.name)+'" width="64" height="89" loading="lazy" decoding="async" class="'+(sealed?"shot":"shot card-face thumb")+'" '+(sealed?"":'data-crop-card="1" onload="if(window.cropCardEdge)cropCardEdge(this)" ')+'src="'+src+'">':'<span class="promo-blank" aria-hidden="true"></span>';
   var bits=[];
+  if(row.set) bits.push(html(row.set));
   if(row.num) bits.push("#"+html(row.num));
+  if(row.variant) bits.push(html(row.variant));
   if(!sealed && row.art) bits.push('<span class="artchip">'+html(row.art)+"</span>");
   if(!sealed && row.source) bits.push(html(row.source));
   return '<a class="promo-tile" href="'+href+'">'+img+'<span class="promo-copy"><b>'+html(row.name)+"</b>"+(bits.length?'<span class="muted">'+bits.join(" · ")+"</span>":"")+'<span class="promo-price"><b>'+money(row.price)+"</b>"+arrow(row.trend)+"</span>"+priceLine(row)+"</span></a>";

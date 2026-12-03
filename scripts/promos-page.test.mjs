@@ -28,7 +28,7 @@ const freshCtx = { result: "" };
 vm.runInNewContext("function html(s){return String(s==null?'':s)}\n" + dateScript + "\nresult = priceLine({ priceDate: '2026-12-03', price: 14.15 });", freshCtx);
 assert.ok(freshCtx.result.includes("2026-12-03") && !freshCtx.result.includes("Price as of"), "a current row shows its date without the old label");
 const promoJs = page.slice(page.indexOf("function priceLine"), page.indexOf("function draw"));
-assert.ok(promoJs.includes("priceLine(row)") && !promoJs.includes("var when="), "rows do not reuse one file date");
+assert.ok(promoJs.includes("if(row.set)") && promoJs.includes("if(row.variant)") && promoJs.includes("priceLine(row)") && !promoJs.includes("var when="), "set, number, variant, and the row's own date");
 assert.ok(!page.includes("Near Mint") && !/\bNM\b/.test(page.slice(page.indexOf("promo-page"))), "no condition label");
 assert.equal(describePage("promos"), "Every priced Pokémon TCG promo, with the TCGplayer market price and the art type.");
 for (const m of page.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/g)) {
