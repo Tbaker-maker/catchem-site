@@ -1213,7 +1213,7 @@ export async function renderPath(pathname, fetchImpl = fetch, opts = {}) {
     }
     return html(renderMovers(painted, stamp, pageOpts));
   }
-  if (kind === "search") return html(renderSearch({ ...pageOpts, q: url.searchParams.get("q") || "" }));
+  if (kind === "search") return html(renderSearch(pageOpts));
   if (kind === "explore") {
     const rows = await loadExploreRows(fetchImpl, { q: opts.q || "", kind: opts.kind || "" });
     return html(pageChrome("Explore", renderExplore(rows, { q: opts.q || "", kind: opts.kind || "", sort: opts.sort || "", page: opts.page || "" }), "Explore", stamp, "", pageOpts.feed === true));
