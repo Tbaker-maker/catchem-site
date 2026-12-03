@@ -10,6 +10,7 @@ import { clearEmailChoice, rememberEmail, validEmail } from "./reads-email.mjs";
 import { WEEKDAYS, WEEKDAY_NAMES, breadthSectionHtml, cleanLength, cleanLengthByDay, cleanPoints, PLAN_POINTS } from "./reads-article.mjs";
 import { entitled } from "./open-access.mjs";
 import { eraBoardHtml } from "./reads-era.mjs";
+import { DISCORD_OFF, channelLive, deliveryHtml, inviteWithBrowser } from "./delivery-status.mjs";
 // Shared advice-phrase rules (Catchem-data rules/advice-phrases.json). Flag, never rewrite.
 const READ_GUARD = banGuard("read");
 
@@ -293,7 +294,7 @@ export function lengthPicker(shown, premium) {
   const now = cleanLength(shown?.length, premium === true);
   return `<h2>Read length</h2>
 <div class="rd-chips">${LENGTH_CHOICES.map((row) => radio("length", row.id, row.label, now === row.id, row.id === "deep" && premium !== true)).join("")}</div>
-<p class="rd-note">${LENGTH_CHOICES.map((row) => `${row.label}: ${row.note}`).join(" ")} Length is for email reads. Discord DMs stay short for now.</p>
+<p class="rd-note">${LENGTH_CHOICES.map((row) => `${row.label}: ${row.note}`).join(" ")} Length is for email reads.</p>
 ${lengthByDayPicker(shown, premium)}`;
 }
 
@@ -313,11 +314,10 @@ ${rows}</details>`;
 // Email shows only once sending is switched on. Before that, one quiet line.
 export function whereItGoes(shown, state = {}) {
   const head = `<h2>Where it goes</h2>
-<input type="hidden" name="discord" value="1">
-<p class="rd-chip"><input type="checkbox" checked disabled aria-label="Discord DM"> <span>Discord DM</span></p>`;
+${deliveryHtml("discordDm")}`;
   if (state.emailArmed !== true) {
     return `${head}
-<p class="rd-note" id="rd-mail-soon">Email delivery is coming soon.</p>`;
+${deliveryHtml("emailDigest")}`;
   }
   return `${head}
 <label class="rd-chip"><input type="checkbox" name="email_on" value="1"${shown.channels?.email === true ? " checked" : ""}> <span>Email</span></label>
@@ -493,13 +493,14 @@ export function saveLine(state = {}) {
   else if (state.email === "confirmed") emailBit = " Email is confirmed.";
   else if (state.email === "off") emailBit = " Your email is saved. Letters stay off until sending is switched on.";
   else if (state.email === "bad") emailBit = " Enter an email to turn Email on.";
+  if (!channelLive("discordDm")) return "Saved. " + DISCORD_OFF + emailBit;
   if (state.pipe === true) return "Saved. Your first read comes by Discord DM after the next nightly run." + emailBit;
-  return "Saved. Reads by Discord DM are not switched on yet, so none will arrive for now." + emailBit;
+  return "Saved. " + DISCORD_OFF + emailBit;
 }
 
 export function renderReadsPage(state = {}) {
   if (state.picker === false) {
-    return `<main id="main" tabindex="-1" class="rd-wrap"><h1>Your reads</h1><p>Reads are off.</p><p>Discord is the account link. <a href="https://discord.gg/fUSjxDX4Hy">Open Discord</a>.</p></main>`;
+    return `<main id="main" tabindex="-1" class="rd-wrap"><h1>Your reads</h1><p>Reads are off.</p><p>Discord is the account link. ${inviteWithBrowser("Open Discord")}.</p></main>`;
   }
   const signedIn = state.signedIn === true;
   const premium = entitled(state);
@@ -655,7 +656,7 @@ ${keep ? group("Your watchlist", "keep", (shown.watch || []).length, `<div class
 ${group("How often", "frequency", 1, `<div class="rd-chips">${radio("frequency", "daily", "Daily", shown.frequency === "daily", !premium)}${radio("frequency", "weekly", "Weekly", (shown.frequency || "weekly") === "weekly", false)}${radio("frequency", "monthly", "Monthly", shown.frequency === "monthly", !premium)}${radio("frequency", "quarterly", "Quarterly", shown.frequency === "quarterly", !premium)}</div>`)}
 ${whereItGoes(shown, state)}
 ${group("Add-ons", "addons", ["news", "games", "all"].filter((key) => shown.addons?.[key] === true).length, `<div class="rd-chips">${choice("news", "1", "Pokemon news", shown.addons?.news === true)}${choice("games", "1", "Video games", shown.addons?.games === true)}${choice("all", "1", "All in one", shown.addons?.all === true)}</div><p class="rd-note">Off unless you turn one on. All in one turns on every add-on.</p>`)}
-<button type="submit">Save</button>
+<button type="submit" id="rd-save" disabled>Save</button>
 <p class="rd-note" id="rd-save-note"></p>
 </form>
 <script>
@@ -717,6 +718,8 @@ ${group("Add-ons", "addons", ["news", "games", "all"].filter((key) => shown.addo
     if (nameEl && nameInput) {
       var titled = String(nameInput.value || "").replace(/\\s+/g, " ").trim();
       nameEl.textContent = titled || "Untitled letter";
+      var saveBtn = document.getElementById("rd-save");
+      if (saveBtn) saveBtn.disabled = !titled;
     }
   }
   form.addEventListener("change", paint);
@@ -823,6 +826,16 @@ ${group("Add-ons", "addons", ["news", "games", "all"].filter((key) => shown.addo
     var el = document.getElementById("rd-save-note");
     if (el) el.textContent = msg;
   }
+  form.addEventListener("submit", function(ev){
+    var name = form.querySelector('[name="letter_name"]');
+    var titled = String((name && name.value) || "").replace(/\\s+/g, " ").trim();
+    if (!titled) {
+      ev.preventDefault();
+      if (name) name.focus();
+      saveNote("Name is empty.");
+      ev.stopImmediatePropagation();
+    }
+  }, true);
   if (form.getAttribute("data-signed-in") !== "1") {
     try {
       var stored = JSON.parse(localStorage.getItem("catchem-reads") || "null");
