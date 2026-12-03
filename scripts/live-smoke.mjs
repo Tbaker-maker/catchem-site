@@ -30,6 +30,7 @@ export const PAGES = [
   { path: "/heatmap", checks: [{ sel: ".bv-cell", min: 100 }, { sel: ".bv-row", min: 10 }, { sel: ".bv-band", min: 1, max: 1 }, { sel: ".bv-copy strong", min: 10, style: ["text-overflow", "ellipsis"] }, { sel: ".bv-stage img:not([loading=lazy])", max: 8, early: true }] },
   // Rip value: each name opens its product page.
   { path: "/rip", checks: [{ sel: ".rip-row", min: 10 }, { sel: '.rip-row a.rip-id[href^="/p/"]', min: 10 }, { sel: ".rip-row img:not([loading=lazy])", max: 6, early: true }] },
+  { path: "/destruction", checks: [{ sel: ".rk", min: 1 }, { sel: ".rk-note", min: 1 }], bodyHas: [/not published/, /Source: PkmnPrices \(GemRate\)/, /estimate/], bodyNot: [/total_population/, /hidden gem/i, /No data/, /\bPPT\b/, /\bsold\b/, /beatChance/] },
   { path: "/explore", checks: [{ sel: ".ex-row", min: 5 }] },
   { path: "/collection", checks: [{ sel: ".empty-cta, .rowcard", min: 1 }] },
   // A set page names the set in its h1.
