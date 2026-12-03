@@ -56,7 +56,7 @@ import { imageTag as picTag } from "./catalogue-image.mjs";
 import { EDITOR_TCG_PIDS } from "./editor-tcg-pids.mjs";
 import { pageChrome, freshLabel, newestStamp } from "./ui.mjs";
 import { attachSignals, chipLookup, signalRowHtml } from "./signal-chips.mjs";
-import { patternSentence, priceBits } from "./read-sheet.mjs";
+import { patternSentence, priceBits, READ_FOOT } from "./read-sheet.mjs";
 import { renderLegal, LEGAL_PATHS } from "./legal.mjs";
 import { addError, topErrors } from "./client-log.mjs";
 import {
@@ -1136,6 +1136,8 @@ export async function renderPath(pathname, fetchImpl = fetch, opts = {}) {
       const itemRead = itemRaw && itemRaw.setMomentum ? applySetSpark(itemRaw, card.setSlug, setIndexLoaded) : itemRaw;
       const block = itemReadBlock(itemRead, { skipRip: !!rip, skipRotation: !!rotationFact, skipWindows: true, kind: card.kind });
       if (block) itemReadHtml = block;
+      // A product with no read block still says the price lag and links the definitions.
+      else if (card.kind === "sealed" || card.kind === "single") itemReadHtml = `<section class="item-read-foot" aria-label="About these numbers">${READ_FOOT}</section>`;
       const l = itemRead?.listings;
       if (l && Number.isInteger(l.n) && /^\d{4}-\d{2}-\d{2}$/.test(String(l.date || ""))) {
         const days = l.prevDate ? Math.round((Date.parse(l.date) - Date.parse(l.prevDate)) / 86400000) : 0;

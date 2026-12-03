@@ -4,6 +4,7 @@ import { renderFeed, renderDefinitions, DEFINITIONS, premiumFlagLine } from "../
 import { readSheet, factCards, readMove, patternContradicts, scanSrc } from "../src/read-sheet.mjs";
 import { itemReadBlock } from "../src/item-read.mjs";
 import { signalRowHtml } from "../src/signal-chips.mjs";
+import { historyChart } from "../src/history-chart.mjs";
 
 let fail = 0;
 const t = (n, c) => { if (c) console.log("  ok ", n); else { fail++; console.error("  FAIL", n); } };
@@ -80,5 +81,11 @@ const feed = renderFeed({ asOf: "2026-12-02", reads: [mk("a-1", "Alpha"), mk("b-
 t("copy-fact pool is hidden", /id="copy-fact-pool" hidden/.test(feed));
 t("an opened read has one copy-fact row in the pool, not two", (feed.match(/data-fact-for="a-1"/g) || []).length === 1);
 t("poll shows the number of votes", src.includes('" votes"') && src.includes('" so far"') && src.includes('+" votes so far"') === false);
+
+t("copy-fact pool waits for the page before placing facts (the feed host is created after the pool)", /id="copy-fact-pool"[\s\S]*document\.addEventListener\("DOMContentLoaded",init\)/.test(feed));
+const idx = readFileSync(new URL("../src/index.mjs", import.meta.url), "utf8");
+t("a product with no read block still gets the price lag and definitions link", idx.includes("item-read-foot") && idx.includes("READ_FOOT"));
+const chartHtml = historyChart([["2024-02-08", 100], ["2024-03-01", 120], ["2026-12-02", 3000]], { unit: "$" });
+t("chart summary uses words for dates, never ISO", (/Price from Feb 8, 2024 to Dec 2, 2026\./.test(chartHtml) && !/class="hc-sum">[^<]*\d{4}-\d{2}-\d{2}/.test(chartHtml)));
 
 if (fail) process.exit(1); else console.log("reads page ok");
