@@ -1,7 +1,7 @@
 import { ROOT_CSS } from "./design.mjs";
 // "Our read" block on /c/* and /p/* pages, from the item's row in feed/items/<set>.json.
 // Every figure carries its date. Empty fields hide; no block when nothing is backed.
-import { factChips, factCards } from "./read-sheet.mjs";
+import { factChips, factCards, READ_FOOT } from "./read-sheet.mjs";
 import { banGuard } from "./advice-rules.mjs";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -32,7 +32,7 @@ export function itemReadBlock(f, { skipRip = false, skipRotation = false, skipWi
   const cardsHtml = fc.ordered || `${fc.range || ""}${fc.cards.join("")}${fc.similar || ""}`;
   const body = `${lineHtml}${detail}${all.length ? `<ul class="rd-chips">${all.join("")}</ul>` : ""}${fc.pattern}${cardsHtml ? `<div class="rd-cards">${cardsHtml}</div>` : ""}`;
   if (!body) return "";
-  return `<section class="item-read" aria-label="Our read"><style>${ROOT_CSS}${CSS}</style><h2>Our read</h2>${body}<p class="muted ir-src">${esc(`From our dated files. TCGplayer market, eBay asks and listings counted. As of ${short(doc.asOf)}.`)}</p></section>`;
+  return `<section class="item-read" aria-label="Our read"><style>${ROOT_CSS}${CSS}</style><h2>Our read</h2>${body}<p class="muted ir-src">${esc(`Source: TCGplayer market prices, eBay asks and listings counted. As of ${short(doc.asOf)}.`)}</p>${READ_FOOT}</section>`;
 }
 
 const CSS = `.item-read{display:grid;gap:12px;margin:16px 0;padding:16px;border-radius:20px;background:var(--paper);border:1px solid var(--line)}

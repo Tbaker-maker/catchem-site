@@ -205,8 +205,8 @@ export function signalMarkup(card, escape, opts) {
       const src = String(data.source || "TCGplayer market") + ", " + day(data.since, true) + " to " + day(data.through, true);
       out.push(tile(
         "Data on file: " + on + " of " + of + " bars" + (span ? ", " + span + " on file" : "") + ". More bars means more data. " + counts + " " + src + ".",
-        '<span class="tl-k">Data</span>' + bars + (span ? '<span class="tl-s">' + e(span) + " on file</span>" : ""),
-        '<span class="tl-k">Data</span><span class="tl-p">More bars, more data. ' + e(counts) + '</span><span class="tl-s">' + e(src) + "</span>",
+        '<span class="tl-k">Data on file</span>' + bars + (span ? '<span class="tl-s">' + e(span) + " on file</span>" : ""),
+        '<span class="tl-k">Data on file</span><span class="tl-p">' + on + " of " + of + " bars. More bars, more data. " + e(counts) + '</span><span class="tl-s">' + e(src) + "</span>",
         false));
     }
     const price = t && t.price;

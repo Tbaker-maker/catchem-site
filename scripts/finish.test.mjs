@@ -13,12 +13,12 @@ const more = new Function("html", "money", code + "return moreBlock;")(html, mon
 const spread = { readKind: "spread", path: "p", why: "The high ask is $484.32.", whyItMatters: "The high ask is $484.32.", whatWouldMakeThisWrong: "Wrong if X.", asOf: "2026-10-11", sourceLine: "rsv10pt5-wf-pc-etb", receipt: { low: 230, high: 484.32, median: 275.65, count: 55, basis: "p10-p90" } };
 let out = more(spread);
 ok(out.includes("The numbers"), "numbers block"); ok(out.includes("$275.65") && out.includes("55"), "receipt values");
-ok(out.includes("eBay asks"), "source name"); ok(out.includes('class="source-line">rsv10pt5-wf-pc-etb'), "sourceLine");
+ok(out.includes("eBay asks"), "source name"); ok(out.includes('class="source-line">Source: eBay asks') && !out.includes("rsv10pt5-wf-pc-etb"), "plain source line, not the internal id");
 ok(out.includes("What would make this wrong.") && out.includes("<b>Why.</b>"), "why and wrong on a spread");
 const ask = { readKind: "askmove", whyItMatters: "Up $1.99.", whatWouldMakeThisWrong: "Wrong if Y.", receipt: { from: "2026-10-10", to: "2026-10-11", askFrom: 333, askTo: 334.99, market: 320.44 }, sourceLine: "swsh12pt5-etb" };
 out = more(ask); ok(out.includes("2026-10-10") && out.includes("$334.99") && out.includes("Wrong if Y."), "askmove");
 const streak = { readKind: "streak", startDate: "2026-10-01", endDate: "2026-10-07", whyItMatters: "w", days: [{ date: "2026-10-01", price: 5 }, { date: "2026-10-02", price: 6 }] };
-out = more(streak); ok(out.includes("2026-10-01") && out.includes("2026-10-07") && out.includes("$6.00"), "streak dates");
+out = more(streak); ok(out.includes("Oct 1, 2026") && out.includes("Oct 7, 2026") && out.includes("$6.00"), "streak dates, in words");
 out = more({ readKind: "mover", path: "x" }); ok(out === "", "nothing invented when the file is empty");
 ok(!more({ whyItMatters: "a" }).includes("What would make this wrong"), "no invented wrong line");
 // chart ranges need two real points

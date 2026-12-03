@@ -323,7 +323,7 @@ export function factCards(f, read) {
   const copy = patternContradicts(p?.dir, readMove(read, f)) ? null : patternCopy(p);
   if (copy) {
     const when = (p.keys || []).map((k) => KEY_WORDS[k]).filter(Boolean).join(", ");
-    const bits = [copy.small, "A past case counts when the price rose 3% or more and by more than the usual move that day."];
+    const bits = [copy.small, "A past case counts when the price rose 3% or more and by more than the usual move that day (the middle change of all products). This describes a group, not this product."];
     if (when) bits.push(`Why it matches: ${when}.`);
     if (shortDay(p.asOf)) bits.push(`Our nightly files, ${shortDay(p.asOf)}.`);
     pattern = `<section class="rd-pattern" data-bd="pattern"><h3>Pattern track record</h3><p class="rd-lead">${esc(copy.lead)}</p>${siteBars(copy)}<p class="rd-small">${esc(bits.join(" "))}</p></section>`;
@@ -397,6 +397,9 @@ a.rd-mom:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
 @media(min-width:800px){.rd-cards{grid-template-columns:1fr 1fr}.rd-sims{flex-direction:row;flex-wrap:wrap}}
 </style>`;
 
+// Said once on every read: the one-line price lag, the take note and the link to the definitions page.
+export const READ_FOOT = `<p class="rd-foot muted">${esc("TCGplayer market prices are published the day before the date shown. A take is our read of the numbers, not advice.")} <a href="/definitions">What these terms mean</a></p>`;
+
 export function readSheet(read, ctx = {}) {
   if (!read || typeof read !== "object") return "";
   const meta = ctx.meta && typeof ctx.meta === "object" ? ctx.meta : {};
@@ -442,5 +445,5 @@ export function readSheet(read, ctx = {}) {
   const all = bodyCards + peerCards + (!fc.similar && sims ? `<article class="rd-card"><h3>${isSealedRead ? "Similar products" : "Similar cards"}</h3><div class="rd-sims">${sims}</div></article>` : "");
   const context = all ? `<div class="rd-cards">${all}</div>` : "";
   if (!hero && !bdHtml && !chips && !patternHtml && !context) return "";
-  return `<section class="read-sheet" id="read-sheet" aria-label="Read details">${SHEET_CSS}${hero}${bdHtml}${chips}${patternHtml}${context}</section>`;
+  return `<section class="read-sheet" id="read-sheet" aria-label="Read details">${SHEET_CSS}${hero}${bdHtml}${chips}${patternHtml}${context}${READ_FOOT}</section>`;
 }
