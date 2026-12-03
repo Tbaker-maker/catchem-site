@@ -264,7 +264,7 @@ export function signalMarkup(card, escape, opts) {
         true));
     }
     if (!out.length) return "";
-    return '<div class="tiles" role="group" aria-label="What this read is built on">' + out.join("") + '<p class="tl-hint">Tap a tile to flip it.</p></div>';
+    return '<div class="tiles" role="group" aria-label="What this read is built on">' + out.join("") + '</div>';
   }
   function one(chip) {
     const kind = String(chip && chip.kind || "");
