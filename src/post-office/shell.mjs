@@ -4,6 +4,7 @@ import { ownerBootTag, studioPath } from "./owner.mjs";
 import { buildTemplate, TEMPLATE_IDS, TEMPLATE_LABELS, draftText } from "./templates.mjs";
 import { plateSvg } from "./plate.mjs";
 import { copyState } from "./copy.mjs";
+import { scheduleClientJs } from "./schedule.mjs";
 
 const EMPTY = "Open any card and tap Make a post.";
 
@@ -49,7 +50,7 @@ export function studioBody({ item = null, secondary = null, template = "", line 
 .po-template{display:inline-flex;min-height:44px;align-items:center;margin:0 8px 8px 0;padding:0 14px;border-radius:999px;background:#FFD23F;color:#161616;text-decoration:none;font-weight:600}
 .po-field{margin:4px 0}
 .po-line{display:block;margin:12px 0}
-.po-studio svg{display:block;max-width:100%;height:auto}
+.po-actions button,.po-io button{min-height:44px}
 </style>
 <h1>Post Office</h1>
 <nav class="po-templates" aria-label="Templates">${templateLinks(item, secondary, picked)}</nav>
@@ -58,12 +59,14 @@ ${plate}
 <label class="po-line">Your line <input id="po-line" name="line" maxlength="180" value="${esc(line)}"></label>
 <p id="po-count">${copy.count} characters</p>
 ${over}
-<p class="po-actions"><button type="button" id="po-copy-btn">Copy</button> ${intent} <button type="button" id="po-save">Save draft</button></p>
+<p class="po-actions"><button type="button" id="po-copy-btn">Copy</button> ${intent} <button type="button" id="po-save">Save draft</button> <button type="button" id="po-schedule">Schedule for 9:00 AM Pacific</button></p>
 <pre id="po-copy" hidden>${esc(text)}</pre>
 <p class="po-io"><button type="button" id="po-export">Export drafts</button> <label>Import <input id="po-import" type="file" accept="application/json"></label></p>
 <section id="po-recent"><h2>Recent drafts</h2><p class="po-recent-empty">No drafts saved in this browser yet.</p></section>
 <script>
+${scheduleClientJs()}
 (function(){
+  var currentId = "";
   var btn = document.getElementById("po-copy-btn");
   var pre = document.getElementById("po-copy");
   if (!btn || !pre) return;
@@ -87,11 +90,41 @@ ${over}
       return "<p>" + (row.card || "Card") + " · " + (row.template || "") + " · " + (row.status || "Draft") + "</p>";
     }).join("");
   }
+  function draftText(){
+    var text = pre ? (pre.textContent || "") : "";
+    var typed = lineValue();
+    if (typed && text.indexOf("Your line: " + typed) < 0) text += "\\nYour line: " + typed;
+    return text;
+  }
+  function lineValue(){
+    var line = document.getElementById("po-line");
+    return line && line.value ? line.value : "";
+  }
   var save = document.getElementById("po-save");
   if (save) save.addEventListener("click", function(){
     var rows = read();
-    var line = document.getElementById("po-line");
-    rows.unshift({ id: "d" + Date.now(), at: new Date().toISOString(), card: ${JSON.stringify(item?.name || "")}, cardId: ${JSON.stringify(item?.id || "")}, template: ${JSON.stringify(picked)}, status: "Draft", text: (pre.textContent || "") + (line && line.value ? "\\nYour line: " + line.value : "") });
+    currentId = "d" + Date.now();
+    rows.unshift({ id: currentId, at: new Date().toISOString(), card: ${JSON.stringify(item?.name || "")}, cardId: ${JSON.stringify(item?.id || "")}, template: ${JSON.stringify(picked)}, status: "Draft", text: draftText() });
+    write(rows);
+    paint();
+  });
+  var sched = document.getElementById("po-schedule");
+  if (sched) sched.addEventListener("click", function(){
+    if (document.getElementById("po-over")) return;
+    var text = draftText();
+    var built = buildSchedule(text, new Date().toISOString());
+    var blob = new Blob([built.ics], { type: "text/calendar" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = built.download;
+    a.click();
+    var rows = read();
+    if (!currentId) {
+      currentId = "d" + Date.now();
+      rows.unshift({ id: currentId, at: new Date().toISOString(), card: ${JSON.stringify(item?.name || "")}, cardId: ${JSON.stringify(item?.id || "")}, template: ${JSON.stringify(picked)}, status: "Scheduled", text: text });
+    } else {
+      rows = rows.map(function(row){ return row.id === currentId ? Object.assign({}, row, { status: "Scheduled", text: text }) : row; });
+    }
     write(rows);
     paint();
   });

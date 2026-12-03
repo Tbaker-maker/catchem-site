@@ -14,6 +14,7 @@ import { studioBody } from "../src/post-office/shell.mjs";
 import { plateSvg, blueHits } from "../src/post-office/plate.mjs";
 import { xCount, intentUrl, copyState } from "../src/post-office/copy.mjs";
 import { memoryStore, saveDraft, listDrafts, exportDrafts, importDrafts, recentDrafts, DRAFT_KEY } from "../src/post-office/drafts.mjs";
+import { buildSchedule } from "../src/post-office/schedule.mjs";
 
 let fail = 0;
 const t = (name, cond) => {
@@ -134,6 +135,22 @@ saveDraft(store, { id: "d2", at: "2026-12-03T13:00:00Z", card: "Abra", template:
 saveDraft(store, { id: "d3", at: "2026-12-03T14:00:00Z", card: "Box", template: "price", status: "Posted", text: "Box" });
 saveDraft(store, { id: "d4", at: "2026-12-03T15:00:00Z", card: "Tin", template: "chases", status: "Skip", text: "Tin" });
 t("home shows the 3 most recent", recentDrafts(store).map((row) => row.id).join(",") === "d4,d3,d2");
+
+const winter = buildSchedule("Price $1.25", "2026-01-14T20:00:00Z");
+const december = buildSchedule("Price $1.25", "2026-12-03T19:12:00Z");
+const summer = buildSchedule("Price $1.25", "2026-07-15T18:00:00Z");
+const spring = buildSchedule("Price $1.25", "2026-03-07T20:00:00Z");
+const fall = buildSchedule("Price $1.25", "2026-10-31T19:00:00Z");
+const oldFall = buildSchedule("Price $1.25", "2025-11-01T18:00:00Z");
+const late = buildSchedule("Price $1.25", "2026-12-04T06:30:00Z");
+t("a January 2026 reminder is 9 AM Pacific at 17:00Z", winter.start === "20260115T170000Z" && winter.local === "2026-01-15 09:00" && winter.ics.includes("DTSTART:20260115T170000Z") && winter.ics.includes("Price $1.25") && !winter.ics.includes("ATTENDEE") && !winter.ics.includes("METHOD:REQUEST"));
+t("December 2026 stays on the daylight offset, 9 AM at 16:00Z", december.start === "20261204T160000Z" && december.local === "2026-12-04 09:00");
+t("summer reminder is 9 AM Pacific the next day", summer.start === "20260716T160000Z" && summer.local === "2026-07-16 09:00");
+t("the March daylight change still lands on 9 AM", spring.start === "20260308T160000Z" && spring.local === "2026-03-08 09:00");
+t("November 2026 does not fall back and still lands on 9 AM", fall.start === "20261101T160000Z" && fall.local === "2026-11-01 09:00");
+t("the 2025 fall back still lands on 9 AM standard time", oldFall.start === "20251102T170000Z" && oldFall.local === "2025-11-02 09:00");
+t("a late Pacific evening still schedules the next local morning", late.start === "20261204T160000Z" && late.local === "2026-12-04 09:00");
+t("the studio offers the calendar download", tinyHtml.includes('id="po-schedule"') && tinyHtml.includes("function buildSchedule") && tinyHtml.includes("America/Vancouver"));
 
 if (fail) process.exit(1);
 console.log("post office studio ok");
