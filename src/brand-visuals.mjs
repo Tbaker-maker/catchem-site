@@ -121,10 +121,51 @@ export function pctLabel(n) {
   return sign + v.toFixed(1) + "%";
 }
 
+// A later month that reprints the previous price is not a new price.
+// The daily file keeps the last TCGplayer market until a different one lands.
+export function noNewPrice(cell, prev) {
+  if (!cell) return false;
+  if (cell.carried === true || cell.missing === "no new price") return true;
+  const price = Number(cell.price);
+  const earlier = cell.prevPrice != null && cell.prevPrice !== ""
+    ? Number(cell.prevPrice)
+    : (prev ? Number(prev.price) : NaN);
+  if (!(price > 0) || !(earlier > 0) || Math.abs(price - earlier) > 0.001) return false;
+  const pct = cell.pct == null ? null : Number(cell.pct);
+  if (pct != null && Number.isFinite(pct) && Math.abs(pct) >= 0.05) return false;
+  const prevKey = String(cell.prevDate || (prev && (prev.priceDate || prev.month)) || "").slice(0, 7);
+  const curKey = String(cell.month || "").slice(0, 7);
+  if (prevKey && curKey && prevKey < curKey) return true;
+  if (prev && prev.month && cell.month && String(prev.month) < String(cell.month)) return true;
+  return false;
+}
+
+function lastRealDay(cell, prev) {
+  if (cell && cell.prevDate) return cell.prevDate;
+  if (prev && prev.priceDate) return prev.priceDate;
+  if (cell && cell.missing === "no new price") return cell.priceDate || "";
+  return "";
+}
+
 // "No reading" is only for a month with no price. A first month on file has a
 // price and no percent, because there is no prior month. That cell shows the price.
-export function cellLabel(cell) {
-  if (cell && cell.pct != null && Number.isFinite(Number(cell.pct))) return pctLabel(cell.pct);
+// A carried month shows the last real price and that date, never 0.0%.
+export function cellLabel(cell, prev) {
+  if (noNewPrice(cell, prev)) {
+    const day = prettyDay(lastRealDay(cell, prev));
+    const bit = money(cell && cell.price);
+    if (bit && day) return bit + ", last price " + day;
+    if (bit) return bit + ", last price date not on file";
+    return "last price not on file";
+  }
+  if (cell && cell.pct != null && Number.isFinite(Number(cell.pct))) {
+    const v = Number(cell.pct);
+    if (v !== 0 && Math.abs(v) < 0.05) {
+      const sign = v > 0 ? "+" : "";
+      return sign + v.toFixed(2) + "%";
+    }
+    return pctLabel(cell.pct);
+  }
   if (cell && cell.price != null && Number.isFinite(Number(cell.price)) && Number(cell.price) > 0) {
     return money(cell.price);
   }
@@ -413,14 +454,19 @@ export function heatmapHtml(rows = PULSE_SAMPLE, opts = {}) {
       : "";
     const name = `<div class="bv-name">${stage(row, cutDoc, index)}<span class="bv-copy"><strong title="${esc(row.set)}">${esc(row.set)}</strong><span>${esc(TYPE_LABEL[row.type] || "Sealed")}</span>${mom}</span></div>`;
     const cells = months.map((month) => {
-      const c = (row.cells || []).find((item) => item.month === month) || { month, pct: null };
+      const rowCells = row.cells || [];
+      const c = rowCells.find((item) => item.month === month) || { month, pct: null };
+      const prev = rowCells
+        .filter((item) => item && item.month && item.month < month)
+        .sort((a, b) => (a.month < b.month ? 1 : a.month > b.month ? -1 : 0))[0] || null;
+      const held = noNewPrice(c, prev);
       if (quietBlank(c, row.release)) {
         return `<span class="bv-blank" data-month="${esc(month)}" title="${esc("Before release")}"></span>`;
       }
-      const label = cellLabel(c);
+      const label = cellLabel(c, prev);
       const reason = cellReason(c, row.release);
-      const up = c.direction === "up";
-      const down = c.direction === "down";
+      const up = !held && c.direction === "up";
+      const down = !held && c.direction === "down";
       const cls = up ? "bv-cell bv-up" : down ? "bv-cell bv-down" : "bv-cell";
       const wash = (up || down) ? Math.min(0.88, 0.42 + Math.abs(Number(c.pct)) / 40 * 0.46).toFixed(2) : "0";
       const mirrored = c.priceSource === "archived-market" || c.mirrored === true;
@@ -439,13 +485,14 @@ export function heatmapHtml(rows = PULSE_SAMPLE, opts = {}) {
       const srcNote = srcBits.length ? " (" + srcBits.join(", ") + ")" : "";
       const tip = tipCore + why + srcNote;
       const priced = c.price != null && Number(c.price) > 0 ? "1" : "0";
-      const pctVal = c.pct != null && Number.isFinite(Number(c.pct)) ? String(c.pct) : "";
-      const dir = c.direction || "";
+      const pctVal = !held && c.pct != null && Number.isFinite(Number(c.pct)) ? String(c.pct) : "";
+      const dir = held ? "" : (c.direction || "");
       return `<button type="button" class="${cls}" style="--wash:${wash}" data-month="${esc(month)}" data-priced="${priced}" data-pct="${esc(pctVal)}" data-dir="${esc(dir)}" data-price="${c.price != null && Number(c.price) > 0 ? String(c.price) : ""}" aria-label="${esc(row.set + " " + monthLabel(month) + " " + tip)}" title="${esc(tip)}">${esc(label)}</button>`;
     }).join("");
     return `<div class="bv-row" data-i="${index}" data-type="${esc(row.type || "")}" data-era="${esc(row.era || "")}" data-search="${esc(rowSearchText(row))}">${name}${cells}</div>`;
   }).join("");
   const last = opts.median || MARKET_MEDIAN[MARKET_MEDIAN.length - 1];
+  const medText = last.pct == null ? "not published: no new prices in that month" : pctLabel(last.pct);
   const source = opts.source || SOURCE;
   const asOf = Object.prototype.hasOwnProperty.call(opts, "asOf") ? isoAsOf(opts.asOf) : AS_OF;
   const day = prettyDay(asOf);
@@ -487,7 +534,7 @@ export function heatmapHtml(rows = PULSE_SAMPLE, opts = {}) {
       <div class="bv-heat" style="--m:${months.length}">${head}${body}</div>
     </div>
     ${legend}
-    <p class="bv-note">${esc(monthLabel(last.ym))} sealed market median ${esc(pctLabel(last.pct))}. ${sourceBit}. A month with no price says No reading. A month before release is blank. These rows are on file.</p>
+    <p class="bv-note">${esc(monthLabel(last.ym))} sealed market median ${esc(medText)}. ${sourceBit}. A month with no price says No reading. A repeated price keeps its last date and stays out of the median. A month before release is blank. These rows are on file.</p>
   </section>`;
 }
 
@@ -613,6 +660,32 @@ export function medianFromDoc(doc) {
     .map((ym) => ({ ym, pct: med[ym] }));
 }
 
+// The stored median counts a repeated price as 0. Drop those rows and use the
+// median of the months that actually changed. If none changed, publish nothing.
+export function adjustMedian(rows, stored) {
+  if (!stored || !stored.ym) return stored;
+  let carried = 0;
+  const pcts = [];
+  for (const row of rows || []) {
+    const cells = (row.cells || []).filter((item) => item && item.month).slice().sort((a, b) => (a.month < b.month ? -1 : a.month > b.month ? 1 : 0));
+    const idx = cells.findIndex((item) => item.month === stored.ym);
+    if (idx < 0) continue;
+    const cur = cells[idx];
+    const prev = idx > 0 ? cells[idx - 1] : null;
+    if (noNewPrice(cur, prev)) {
+      carried += 1;
+      continue;
+    }
+    if (cur.pct != null && Number.isFinite(Number(cur.pct))) pcts.push(Number(cur.pct));
+  }
+  if (!carried) return stored;
+  if (!pcts.length) return { ym: stored.ym, pct: null };
+  pcts.sort((a, b) => a - b);
+  const mid = Math.floor(pcts.length / 2);
+  const med = pcts.length % 2 ? pcts[mid] : (pcts[mid - 1] + pcts[mid]) / 2;
+  return { ym: stored.ym, pct: Math.round(med * 10000) / 10000 };
+}
+
 export function brandPageFromDoc(doc, opts = {}) {
   const rows = rowsFromPulseDoc(doc);
   const use = rows.length ? rows : PULSE_SAMPLE;
@@ -621,27 +694,32 @@ export function brandPageFromDoc(doc, opts = {}) {
   const source = (doc && doc.source) || SOURCE;
   const about = (doc && doc.about) || "";
   const medians = medianFromDoc(doc);
-  const last = medians[medians.length - 1] || MARKET_MEDIAN[MARKET_MEDIAN.length - 1];
+  const lastStored = medians[medians.length - 1] || MARKET_MEDIAN[MARKET_MEDIAN.length - 1];
+  const last = adjustMedian(use, lastStored);
   const heat = heatmapHtml(use, { asOf, source, median: last, about, cutouts, momentum: momentumOn(doc) });
+  const lineRows = medians.slice(-4).map((row, i, arr) => (i === arr.length - 1 && row.ym === last.ym ? last : row));
   const pulse = {
     id: "pulse-median",
     title: "Sealed market median",
-    big: pctLabel(last.pct),
+    big: last.pct == null ? "not published" : pctLabel(last.pct),
     sealed: true,
-    lines: medians.slice(-4).map((row) => monthLabel(row.ym) + " " + pctLabel(row.pct)),
+    lines: lineRows.map((row) => monthLabel(row.ym) + " " + (row.pct == null ? "not published" : pctLabel(row.pct))),
     source,
     date: prettyDay(asOf),
     href: "https://catchemtcg.com/sealed-pulse",
   };
   const lead = use[0];
-  const leadCell = lead && lead.cells ? lead.cells[lead.cells.length - 1] : null;
+  const leadCells = lead && lead.cells ? lead.cells : [];
+  const leadCell = leadCells.length ? leadCells[leadCells.length - 1] : null;
+  const leadPrev = leadCells.length > 1 ? leadCells[leadCells.length - 2] : null;
+  const leadChange = noNewPrice(leadCell, leadPrev) ? cellLabel(leadCell, leadPrev) : pctLabel(leadCell && leadCell.pct);
   const sealed = {
     id: "sealed-box",
     title: lead ? lead.name : "Sealed",
     big: money(leadCell && leadCell.price),
     sealed: true,
     imageUrl: lead ? productImage(lead, cutouts) : "",
-    lines: ["Month change " + pctLabel(leadCell && leadCell.pct)],
+    lines: ["Month change " + leadChange],
     source,
     date: prettyDay(asOf),
     href: "https://catchemtcg.com/sealed-pulse",

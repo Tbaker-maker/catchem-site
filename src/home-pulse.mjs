@@ -51,14 +51,43 @@ function priced(cell) {
   return !!(cell && Number(cell.price) > 0);
 }
 
-function cellText(cell) {
+function noNewPrice(cell, prev) {
+  if (!cell) return false;
+  if (cell.carried === true || cell.missing === "no new price") return true;
+  const price = Number(cell.price);
+  const earlier = cell.prevPrice != null && cell.prevPrice !== ""
+    ? Number(cell.prevPrice)
+    : (prev ? Number(prev.price) : NaN);
+  if (!(price > 0) || !(earlier > 0) || Math.abs(price - earlier) > 0.001) return false;
+  const pct = cell.pct == null ? null : Number(cell.pct);
+  if (pct != null && Number.isFinite(pct) && Math.abs(pct) >= 0.05) return false;
+  const prevKey = String(cell.prevDate || (prev && (prev.priceDate || prev.month)) || "").slice(0, 7);
+  const curKey = String(cell.month || "").slice(0, 7);
+  if (prevKey && curKey && prevKey < curKey) return true;
+  if (prev && prev.month && cell.month && String(prev.month) < String(cell.month)) return true;
+  return false;
+}
+
+function money(n) {
+  return "$" + Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function cellText(cell, prev) {
   if (!priced(cell)) return "";
+  if (noNewPrice(cell, prev)) {
+    const day = prettyAsOf(cell.prevDate || (prev && prev.priceDate) || "");
+    return money(cell.price) + (day ? ", last price " + day : ", last price date not on file");
+  }
   const n = Number(cell.pct);
   if (Number.isFinite(n)) {
+    if (n !== 0 && Math.abs(n) < 0.05) {
+      const sign = n > 0 ? "+" : "";
+      return sign + n.toFixed(2) + "%";
+    }
     if (Math.abs(n) < 0.05) return "0.0%";
     return (n > 0 ? "+" : "") + n.toFixed(1) + "%";
   }
-  return "$" + Number(cell.price).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return money(cell.price);
 }
 
 const CSS = `<style id="home-pulse-css">
@@ -119,9 +148,12 @@ export function miniHeatmap(doc) {
     const name = `<div class="hp-name"><strong>${esc(label)}</strong><span>${esc(kind)}</span></div>`;
     const cells = months.map((month) => {
       const cell = (row.cells || []).find((item) => item && item.month === month) || null;
-      const text = cellText(cell);
+      const prev = (row.cells || [])
+        .filter((item) => item && item.month && item.month < month)
+        .sort((a, b) => (a.month < b.month ? 1 : a.month > b.month ? -1 : 0))[0] || null;
+      const text = cellText(cell, prev);
       if (!text) return `<span class="hp-cell" aria-hidden="true"></span>`;
-      const step = heatStep(cell.pct);
+      const step = noNewPrice(cell, prev) ? "flat" : heatStep(cell.pct);
       const tip = `${label}, ${monthLabel(month)}, ${text}`;
       return `<span class="hp-cell hp-${step}" title="${esc(tip)}">${esc(text)}</span>`;
     }).join("");
