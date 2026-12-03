@@ -14,7 +14,7 @@ import { readSheet, patternSentence, priceBits, beatOddsText } from "./read-shee
 import { readShareUrl } from "./share-card.mjs";
 import { BUILD_SHA } from "./build-stamp.mjs";
 import { DISCORD_INVITE, INVITE_LINE } from "./auth.mjs";
-import { POST_OFFICE_LINE } from "./post-office-flag.mjs";
+import { POST_OFFICE_HEADING, POST_OFFICE_LINE } from "./post-office-flag.mjs";
 import { siteDockInner, siteFooterInner, siteNavInner } from "./site-nav.mjs";
 import { feedNews } from "../data/feed-news.mjs";
 import { isNaRelevant } from "./jp-news.mjs";
@@ -1892,7 +1892,9 @@ function setRotationBlock(slug) {
 }
 
 export function renderSetShell(slug, stamp, opts = {}) {
-  const body = `<main id="main" tabindex="-1" class="wrap"><h1 id="title">Set</h1>
+  // The h1 is the set name from the first byte. The page script later writes the same name again.
+  const setName = String(opts.title || "").trim() || "Set";
+  const body = `<main id="main" tabindex="-1" class="wrap"><h1 id="title">${esc(setName)}</h1>
 ${opts.meterHtml || ""}
 <p class="muted" id="completion"></p>
 <p id="my-set-jump" class="set-jumps"><a class="tap" href="/collection?set=${encodeURIComponent(slug)}">My missing cards</a> <span class="muted">Completion, cost to finish, cheapest and rarest gaps.</span></p>
@@ -3321,12 +3323,14 @@ function ripValueBlock(rip) {
   return `<section class="sealed-rip" id="rip"><h2>Rip value</h2><dl>${bits.join("")}</dl>${src ? `<p class="muted">${esc(src)}</p>` : ""}</section>`;
 }
 
-function premiumFlagLine(card) {
+// Text and fill are two different tokens: green text on the pale green fill, ink on the neutral veil.
+// (The pill once used --up for both, so the words were the same color as the pill.)
+export function premiumFlagLine(card) {
   const word = card?.premiumFlag === "below" ? "Below its usual premium" : card?.premiumFlag === "above" ? "Above its usual premium" : "";
   if (!word) return "";
-  const bg = card.premiumFlag === "below" ? "var(--up)" : "var(--ink)";
-  const fg = card.premiumFlag === "below" ? "var(--up)" : "var(--accent)";
-  return `<p class="prem-flag" style="display:inline-block;margin:8px 0;border-radius:999px;padding:3px 10px;background:${bg};color:${fg};font:600 13px/1.4 var(--sans)">${esc(word)}</p>`;
+  const bg = card.premiumFlag === "below" ? "var(--up-bg)" : "var(--veil)";
+  const fg = card.premiumFlag === "below" ? "var(--up)" : "var(--ink)";
+  return `<p class="prem-flag" style="display:inline-block;margin:8px 0;border-radius:999px;padding:3px 10px;background:${bg};color:${fg};border:1px solid var(--line);font:600 13px/1.4 var(--sans)">${esc(word)}</p>`;
 }
 
 export function heldPanels(opts = {}) {
@@ -4250,46 +4254,22 @@ export function statusLights(status) {
 }
 
 export function renderStatus(doc, stamp, opts = {}) {
+  // Public page: a short summary only. Step names, file paths, missing days, picture coverage,
+  // source lists and the client error log stay off it. The route also sends noindex.
   const status = doc?.status;
-  const sources = doc?.sources;
-  const gap = doc?.gap;
-  const errors = Array.isArray(doc?.errors) ? doc.errors : [];
   if (!status) {
     const body = `<main id="main" tabindex="-1" class="wrap"><h1>Status</h1><p class="muted">The status file is not in the public feed.</p></main>`;
     return chrome("", body, "Status", stamp, "", feedNav(opts));
   }
-  const stepWhen = (detail) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(String(detail || "")) ? ptStamp(detail) : String(detail || "");
-  const steps = (status.steps || []).map((row) => `<li><b>${esc(row.name)}</b>: ${esc(row.result || "not in the files")}${row.detail ? ` (${esc(stepWhen(row.detail))})` : ""}.</li>`).join("");
-  const missing = (status.missingDays || []).map((day) => esc(day)).join(", ");
   const counts = status.counts || {};
-  const countBits = ["items", "single", "sealed", "slab", "sets", "priced", "artists"].filter((key) => Number.isFinite(Number(counts[key]))).map((key) => `${key} ${Number(counts[key]).toLocaleString("en-US")}`).join(" · ");
-  const ebayAt = status.ebayUpdatedAt ? esc(ptStamp(status.ebayUpdatedAt)) : "";
-  const ebayMs = Date.parse(status.ebayUpdatedAt || "");
-  const ebayAge = Number.isFinite(ebayMs) ? `${Math.round(((Date.now() - ebayMs) / 3600000) * 10) / 10} hours` : "";
-  const files = (sources?.files || []).map((row) => `<li><b>${esc(row.file)}</b> · ${esc((row.readers || []).join(", ") || "no reader")}${row.asOf ? ` · ${esc(row.asOf)}` : ""}${row.live ? "" : " · not a nightly price file"}${row.note ? ` · ${esc(row.note)}` : ""}</li>`).join("");
-  const types = (gap?.byType || []).map((row) => `${esc(row.type)} ${Number(row.lose).toLocaleString("en-US")}`).join(" · ");
-  const err = errors.length
-    ? `<ol>${errors.map((row) => `<li>${esc(row.message)} <span class="muted">${Number(row.count) || 0}</span></li>`).join("")}</ol>`
-    : `<p class="muted">No client errors stored on this server yet.</p>`;
+  const countBits = ["items", "single", "sealed", "sets", "priced"].filter((key) => Number.isFinite(Number(counts[key]))).map((key) => `${key} ${Number(counts[key]).toLocaleString("en-US")}`).join(" · ");
   const body = `<main id="main" tabindex="-1" class="wrap">
 <style>.lights{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;padding:0}.lights li{display:flex;flex-direction:column;gap:2px;min-width:140px;min-height:44px;padding:10px 12px;border-radius:16px;background:var(--veil)}.lights .ok b{color:var(--up)}.lights .wait b{color:var(--accent)}.lights span{font-size:13px;opacity:.75}</style>
 <h1>Status</h1>
 ${statusLights(status)}
-<p>${esc(status.note || "")}</p>
-<p>Last time in the files: ${status.lastFileTimePt ? esc(status.lastFileTimePt) : "not in the files"}.</p>
+<p class="muted">Each light shows the day of the newest published file behind it.</p>
 <p>Newest price day: ${status.newestPriceDay ? esc(status.newestPriceDay) : "not in the files"}.</p>
-<p>eBay file time: ${ebayAt || "not in the files"}${ebayAge ? `. Age: ${esc(ebayAge)}` : ""}.</p>
 <p>Product counts: ${countBits || "not in the files"}.</p>
-<h2>Missing price days</h2>
-<p>${missing || "No missing day between the first and last file."}</p>
-<h2>Steps</h2>
-<ul class="status-list">${steps || `<li>No step lines in the status file.</li>`}</ul>
-<h2>Pictures with the TCGplayer photo off</h2>
-${gap ? `<p>Search rows ${Number(gap.rows) || 0}. Catalogue hit ${Number(gap.catalogue) || 0}. pokemontcg.io id ${Number(gap.pokemontcg) || 0}. TCGplayer photo is the only picture ${Number(gap.tcgplayerOnly) || 0}. Already a tile ${Number(gap.tileOnly) || 0}.</p><p>Would lose a real picture: ${Number(gap.lose) || 0}. ${types}</p><p class="muted">${esc(gap.note || "")}</p>` : `<p class="muted">The image count file is not in the public feed.</p>`}
-<h2>Files the site, bot, and newsletter read</h2>
-<ul class="status-list">${files || `<li>The source list is not in the public feed.</li>`}</ul>
-<h2>Client errors</h2>
-${err}
 </main>`;
   return chrome("", body, "Status", stamp, "", feedNav(opts));
 }
@@ -4674,7 +4654,7 @@ export function renderOfficeGate(opts = {}) {
 }
 
 export function renderPostClosed(opts = {}) {
-  const body = `<main id="main" tabindex="-1" class="wrap"><section class="po-soon" style="max-width:560px;margin:32px auto;padding:28px 22px;border-radius:22px;background:var(--paper);border:1px solid rgba(217,183,121,.4)"><p style="margin:0 0 8px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font:600 12px/1.2 'IBM Plex Sans',sans-serif">Post Office</p><h1 style="margin:0 0 12px;font:600 34px/1.15 var(--display)">Coming soon</h1><p style="margin:0;font:17px/1.5 'IBM Plex Sans',sans-serif">${POST_OFFICE_LINE}</p></section></main>`;
+  const body = `<main id="main" tabindex="-1" class="wrap"><section class="po-soon" aria-labelledby="po-closed-h" style="max-width:560px;margin:32px auto;padding:28px 22px;border-radius:22px;background:transparent;border:2px dashed var(--line)"><p style="margin:0 0 12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px"><span style="letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font:600 12px/1.2 var(--sans)">Post Office</span><span class="po-beta" style="margin-left:0">Closed Beta</span></p><h1 id="po-closed-h" style="margin:0 0 12px;font:600 30px/1.15 var(--display)">${POST_OFFICE_HEADING}</h1><p style="margin:0 0 16px;font:17px/1.5 var(--sans)">${POST_OFFICE_LINE}</p><p style="margin:0"><a class="tap" href="/tools">See the tools that are open now</a></p></section></main>`;
   return chrome("", body, "Post Office", "", "", feedNav(opts));
 }
 
@@ -4949,6 +4929,11 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
   const reads = packed.lead.concat(packed.rest);
   const first = inlineFeedReads(reads, startId);
   const lead = JSON.stringify(first).replace(/</g, "\\u003c");
+  // The first card's photo starts downloading with the page, not after the script has parsed and drawn the card.
+  // Same address the script picks when the catalogue file has not arrived yet.
+  const lead0 = !specific && !startId && first.length ? first[0] : null;
+  const leadPid = lead0 && !(lead0.kind === "sealed" ? "" : (ptcgFile(lead0.cardId) || ptcgFile(lead0.sku) || ptcgFile(lead0.id))) ? tcgPid(lead0) : 0;
+  const leadPreload = leadPid > 0 ? `<link rel="preload" as="image" href="/api/card-img?pid=${leadPid}" fetchpriority="high">` : "";
   const restCfg = JSON.stringify({ total: reads.length, url: reads.length > first.length ? FEED_REST_URL : "", sold: opts.soldOn === true });
   // Live news from Catchem-data. The baked copy is only for when that file did not load,
   // so a quiet live day shows no news rather than an old snapshot.
@@ -5175,6 +5160,7 @@ ${focusTitle && page !== "read" ? `<form class="feed-filters" id="feed-filters">
 </form>` : ""}
 ${page !== "read" ? feedToolsHtml() : ""}
 ${factPool}
+${leadPreload}
 <div id="feed-one"${specific ? ` data-view-lock="${viewId}"` : ""}>${specific ? viewListHtml(viewSource, viewId) : '<div class="skel-card" aria-hidden="true"></div>'}</div>
 ${page === "read" ? "" : '<div id="feed-sections"></div>'}
 </main>
@@ -8078,7 +8064,7 @@ ${reads.map((r) => {
 
 export function renderReleases(doc, stamp, opts = {}) {
   const today = opts.today || new Date().toISOString().slice(0, 10);
-  return chrome("Releases", releasesBody(doc, today, opts.sets), "Coming up", stamp, "", feedNav(opts));
+  return chrome("Releases", releasesBody(doc, today, opts.sets, opts.images || {}), "Coming up", stamp, "", feedNav(opts));
 }
 
 export function renderSetValuePage(slug, title, html, stamp, opts = {}) {

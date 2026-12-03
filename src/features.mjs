@@ -4,7 +4,7 @@ import { ROOT_CSS } from "./design.mjs";
 // file and is shown with that file's date. Copy: catchem-data-private
 // docs/growth/feature-copy.md (458337d); the release list copy is the
 // upcoming-releases version Tyler set on 2026-10-12.
-import { imageTag, officialSrc } from "./catalogue-image.mjs";
+import { altAttr, imageTag, officialSrc } from "./catalogue-image.mjs";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -132,43 +132,29 @@ function releaseKey(value) {
     .replace(/\s+/g, " ");
 }
 
-const RELEASE_PREFIX = /^(?:ex|xy|sm|sv|swsh|mee|me|sve|bw|dp|hgss|hs)\d*(?:pt\d+)?\s+/;
-
-function releaseLogo(name, sets) {
-  const hay = releaseKey(name);
-  let best = "";
-  let bestLen = 0;
-  for (const set of sets || []) {
-    const logo = String(set && set.logo || "");
-    if (!/^\/img\/[a-z0-9]+\/logo\.png$/i.test(logo)) continue;
-    const full = releaseKey(set.name);
-    const rest = full.replace(RELEASE_PREFIX, "").trim();
-    for (const token of [full, rest]) {
-      if (token.length < 8 || !hay.includes(token)) continue;
-      if (token.length > bestLen) {
-        best = logo;
-        bestLen = token.length;
-      }
-    }
-  }
-  return best;
-}
-
-export function releasesBody(doc, today, sets) {
+// A release shows its real product photo when the file names a priced product for it. With no photo it shows a
+// plain labeled box, never a set-logo placeholder tile and never a broken image.
+export function releasesBody(doc, today, sets, images = {}) {
   const c = COPY.releases;
   const rows = upcomingReleases(doc, today);
-  const list = rows.map((r) => {
+  const list = rows.map((r, idx) => {
     const src = String(r.source || "");
     const href = /^https?:\/\//.test(src) ? src : `https://${src}`;
     const host = src.replace(/^https?:\/\//, "").split("/")[0].split(".").slice(-2).join(".");
-    const logo = releaseLogo(r.name, sets);
-    const face = logo ? `<img class="rel-logo" alt="" width="220" height="48" loading="lazy" decoding="async" src="${esc(logo)}">` : "";
+    const label = TYPE_LABELS[r.type] || "Product";
+    const pic = r.market && r.market.id ? officialSrc({ id: r.market.id, kind: "sealed" }, images) : { src: "", alts: [] };
+    const none = `<span class="rel-none"${pic.src ? " hidden" : ""} aria-hidden="true">${esc(label)}</span>`;
+    const first = idx < 3;
+    const photo = pic.src
+      ? `<img class="rel-photo" alt="${esc(noDash(r.market.name || r.name))}" width="96" height="96" ${first ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} decoding="async" src="${esc(pic.src)}"${altAttr(pic)} onerror="var a=(this.getAttribute('data-alts')||'').split('|').filter(Boolean);if(a.length){this.setAttribute('data-alts',a.slice(1).join('|'));this.src=a[0]}else{this.hidden=true;this.nextElementSibling.hidden=false}">`
+      : "";
+    const face = `<span class="rel-pic">${photo}${none}</span>`;
     const mk = r.market && Number(r.market.price) > 0 && isDay(r.market.date)
       ? `<p>Market <b>${cash(r.market.price)}</b> on ${esc(longDay(r.market.date))}, <a href="/p/${esc(r.market.id)}">${esc(noDash(r.market.name))}</a>. TCGplayer market.</p>`
       : "";
-    return `<li class="rel">${face}<p class="rel-date">${esc(longDay(r.date))}</p><h2>${esc(noDash(r.name))}</h2><p class="muted">${esc(TYPE_LABELS[r.type] || "Product")} · Source <a href="${esc(href)}" rel="noopener">${esc(host)}</a>${r.checked ? ` · checked ${esc(longDay(r.checked))}` : ""}</p>${mk}</li>`;
+    return `<li class="rel">${face}<div class="rel-body"><p class="rel-date">${esc(longDay(r.date))}</p><h2>${esc(noDash(r.name))}</h2><p class="muted">${esc(TYPE_LABELS[r.type] || "Product")} · Source <a href="${esc(href)}" rel="noopener">${esc(host)}</a>${r.checked ? ` · checked ${esc(longDay(r.checked))}` : ""}</p>${mk}</div></li>`;
   }).join("");
-  return `<main id="main" tabindex="-1" class="wrap releases"><style>${ROOT_CSS}.rel-list{list-style:none;margin:16px 0;padding:0;display:grid;gap:12px}.rel-list .rel{padding:16px 18px;border-radius:20px;background:var(--surface);border:1px solid var(--line)}.rel-list .rel h2{margin:4px 0 6px;font-size:20px}.rel-list .rel p{margin:4px 0}.rel-list .rel-date{font:600 13px/1.2 var(--sans);color:var(--accent)}.rel-list .rel-logo{max-width:180px;height:auto;margin-bottom:6px}</style><h1>${c.heading}</h1>
+  return `<main id="main" tabindex="-1" class="wrap releases"><style>${ROOT_CSS}.rel-list{list-style:none;margin:16px 0;padding:0;display:grid;gap:12px}.rel-list .rel{display:grid;grid-template-columns:96px minmax(0,1fr);gap:4px 16px;align-items:start;padding:16px 18px;border-radius:20px;background:var(--surface);border:1px solid var(--line)}.rel-body{min-width:0}.rel-pic{display:block;width:96px;height:96px;border-radius:14px;background:var(--veil);overflow:hidden}.rel-photo{display:block;width:96px;height:96px;object-fit:contain}.rel-none{display:flex;align-items:center;justify-content:center;width:96px;height:96px;padding:6px;text-align:center;font:600 12px/1.25 var(--sans);color:var(--dim);box-sizing:border-box}.rel-none[hidden],.rel-photo[hidden]{display:none}@media(max-width:480px){.rel-list .rel{grid-template-columns:72px minmax(0,1fr);gap:4px 12px}.rel-pic,.rel-photo,.rel-none{width:72px;height:72px}}.rel-list .rel h2{margin:4px 0 6px;font-size:20px}.rel-list .rel p{margin:4px 0}.rel-list .rel-date{font:600 13px/1.2 var(--sans);color:var(--accent)}</style><h1>${c.heading}</h1>
 <p class="muted">${c.explainer}</p>
 ${list ? `<ol class="rel-list">${list}</ol>` : `<p class="muted">${c.empty}</p>`}
 ${doc?.checked ? `<p class="muted">Release file checked ${esc(longDay(doc.checked))}.</p>` : ""}

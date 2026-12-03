@@ -18,6 +18,11 @@ jobs:
       - run: node scripts/rebuild.test.mjs
       - run: node scripts/feed-views.test.mjs
       - run: node scripts/feed-view-rows.test.mjs
+      - run: node scripts/rip.test.mjs
+      - run: node scripts/polish.test.mjs
+      - run: node scripts/set-h1.test.mjs
+      - run: node scripts/premium-pill.test.mjs
+      - run: node scripts/releases-images.test.mjs
       - run: npm install --no-save --no-package-lock playwright-core
       - run: node scripts/feed-step.test.mjs
       - run: node scripts/reads.test.mjs

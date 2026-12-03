@@ -1,6 +1,8 @@
 // POST_OFFICE is off unless the worker env is exactly "on".
 // Unset, blank, "off", and anything else keep the tools closed.
-export const POST_OFFICE_LINE = "We're rebuilding this. Email and social tools are coming back better.";
+// The closed page says what is true: a closed beta, not open to the public, nothing on it works yet.
+export const POST_OFFICE_HEADING = "Post Office is in closed beta";
+export const POST_OFFICE_LINE = "Closed beta means it is not open to the public. The email and social tools are being rebuilt, and nothing on this page is a working tool yet.";
 
 export const CLOSED_BETA_COPY = "Email and social tools, rebuilt. Closed beta.";
 

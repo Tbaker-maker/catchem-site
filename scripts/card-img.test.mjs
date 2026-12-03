@@ -42,6 +42,33 @@ t("404 GET status", get404.status === 404);
 t("404 HEAD status matches GET", head404.status === get404.status);
 t("404 HEAD has no body", (await head404.arrayBuffer()).byteLength === 0);
 
+// Edge cache: the second request for a pid is answered without going to the image host again.
+{
+  const store = new Map();
+  globalThis.caches = { default: { match: async (req) => { const r = store.get(req.url); return r ? r.clone() : undefined; }, put: async (req, res) => { store.set(req.url, res); } } };
+  let calls = 0;
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("tcgplayer-cdn")) calls++;
+    if (String(url).includes("/product/42386")) return new Response(okBytes, { status: 200, headers: { "content-type": "image/jpeg" } });
+    return new Response("no", { status: 404 });
+  };
+  const ctx = { waitUntil: (p) => p };
+  const call = (method, pid) => worker.fetch(new Request("https://catchemtcg.com/api/card-img?pid=" + pid, { method }), {}, ctx);
+  const first = await call("GET", 42386);
+  await first.arrayBuffer();
+  const callsAfterFirst = calls;
+  const second = await call("GET", 42386);
+  t("the second thumbnail request does not reach the image host", calls === callsAfterFirst && second.status === 200 && (await second.arrayBuffer()).byteLength === okBytes.length);
+  const headCached = await call("HEAD", 42386);
+  t("a cached thumbnail answers HEAD with no body", headCached.status === 200 && (await headCached.arrayBuffer()).byteLength === 0 && calls === callsAfterFirst);
+  t("the thumbnail is cacheable for a day and revalidates in the background", /max-age=86400/.test(second.headers.get("cache-control")) && /stale-while-revalidate/.test(second.headers.get("cache-control")));
+  const miss1 = await call("GET", 999999);
+  const missCalls = calls;
+  const miss2 = await call("GET", 999999);
+  t("a missing photo is remembered, not asked for again, and is a 404", miss1.status === 404 && miss2.status === 404 && calls === missCalls && /max-age=3600/.test(miss2.headers.get("cache-control")));
+  delete globalThis.caches;
+}
+
 globalThis.fetch = realFetch;
 if (fail) process.exit(1);
 console.log("card-img ok");

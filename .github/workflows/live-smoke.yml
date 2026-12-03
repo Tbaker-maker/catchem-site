@@ -1,8 +1,9 @@
 name: live smoke
 
 # After a push to main, wait for Workers Builds to deploy, then load the live site in
-# Chromium and WebKit (iPhone 13) and fail if a data section is empty, a request fails,
-# an image is broken, the console shows errors, or the home page cannot scroll to the top.
+# Chromium (1280) and WebKit (iPhone 13, iPad 820) and fail if a data section is empty, a request fails,
+# an image is broken, the console shows errors, words run together, a pill has unreadable text,
+# /status shows internal detail, or the home page cannot scroll to the top.
 on:
   push:
     branches: [main]

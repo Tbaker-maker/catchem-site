@@ -39,7 +39,7 @@ for (const path of routes) {
   }
   const res = await renderPath(path, fetchImpl);
   const body = await res.text();
-  const closed = body.includes(LINE) && body.includes("Coming soon") && body.includes('content="noindex"') && !TOOL.test(body) && !body.includes("/post-office/app") && !body.includes('href="/post-office"');
+  const closed = body.includes(LINE) && body.includes("Closed Beta") && body.includes("Post Office is in closed beta") && !body.includes("Coming soon") && body.includes('content="noindex"') && !TOOL.test(body) && !body.includes("/post-office/app") && !body.includes('href="/post-office"');
   t("render " + path + " does not show the tools", closed);
 }
 

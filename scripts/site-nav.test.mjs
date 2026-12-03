@@ -60,7 +60,7 @@ t("404 uses the shared header and dock", navOf(missing) === expectedNav && dockO
 const setsOn = await (await renderPath("/sets", fetchImpl, { POST_OFFICE: "on" })).text();
 t("an open flag adds Make a post and a closed page does not", setsOn.includes('href="/post-office">Make a post</a>') && !siteNavInner().includes("/post-office"));
 const closed = await (await renderPath("/post-office", fetchImpl, {})).text();
-t("the coming soon page keeps the shared dock and hides the editor", closed.includes("Coming soon") && navOf(closed) === expectedNav && !closed.includes("/post-office/app") && !closed.includes("Post Office editor"));
+t("the closed beta page keeps the shared dock and hides the editor", closed.includes("Closed Beta") && navOf(closed) === expectedNav && !closed.includes("/post-office/app") && !closed.includes("Post Office editor"));
 
 const src = readFileSync(new URL("../src/site-nav.mjs", import.meta.url), "utf8");
 t("nav copy has no em or en dash and does not say sold", !/[\u2014\u2013]/.test(src) && !/\bsold\b/i.test(src));

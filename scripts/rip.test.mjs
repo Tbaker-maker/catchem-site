@@ -125,5 +125,16 @@ t("route copy stays clean", !/[\u2014\u2013]/.test(visible(html)) && !BANNED.tes
   t("the route reads redirects.json and links the product", live.includes('href="/p/tcgcsv-111"'));
 }
 
+// Thumbnails: the rows on screen at load fetch first, the rest wait. Every image reserves its size.
+{
+  const many = { rows: Array.from({ length: 12 }, (_, i) => ({ id: "r" + i, name: "Product " + i, set: "S", setSlug: "s", subtype: "booster-box", price: 10 + i })) };
+  const html = ripBody(many, { logos: { s: "/img/s/logo.png" } });
+  const tags = html.match(/<img [^>]*>/g) || [];
+  t("12 rows give 12 logos", tags.length === 12);
+  t("the first 6 rip logos are eager and high priority", tags.slice(0, 6).every((x) => x.includes('loading="eager"') && x.includes('fetchpriority="high"')));
+  t("the rest are lazy", tags.slice(6).every((x) => x.includes('loading="lazy"') && !x.includes("fetchpriority")));
+  t("every rip logo has width and height", tags.every((x) => x.includes('width="88"') && x.includes('height="56"')));
+}
+
 if (fail) { console.log(`rip: ${fail} failed`); process.exit(1); }
 console.log("rip ok");

@@ -17,6 +17,7 @@ const reads = {
     { id: "deep-sealedgap-1", readKind: "deep", kind: "deep", family: "deep", headline: "A box vs its chase card.", path: "2.2x on Dec 2.", asOf: day },
     { id: "news-1", readKind: "newsline", kind: "newsline", name: "Pokémon GO", headline: "GO Pass news", path: "GO Pass news", href: "https://example.com/n", source: "Example, Nov 24", asOf: "2026-11-24" },
     { id: "rip-1", readKind: "rip", kind: "rip", headline: "A rip value row.", path: "x" },
+    { id: "high-tcgcsv-42", sku: "tcgcsv-42", href: "/c/tcgcsv-42", readKind: "high", kind: "high", name: "Card Forty Two", set: "Set A", number: "1/9", price: 12, headline: "Up 20% in a week: Card Forty Two went from $10.00 on Nov 25 to $12.00 on Dec 2.", path: "Up 20% in a week: Card Forty Two went from $10.00 on Nov 25 to $12.00 on Dec 2.", asOf: day, endDate: day, startDate: "2026-11-25", source: "TCGplayer market" },
     { id: "quiet-1", kind: "backto", pathway: { id: "quiet-high", version: "1", registeredAt: "2026-11-02T00:00:00Z" }, name: "Quiet one", href: "/c/tcgcsv-1" },
   ],
 };
@@ -37,7 +38,7 @@ const releases = { checked: day, releases: [
 t("viewOf puts a rotation in Facts", viewOf(reads.reads[0]) === "facts");
 t("viewOf puts a deep row in Reads and a news line in News", viewOf(reads.reads[1]) === "reads" && viewOf(reads.reads[2]) === "news");
 t("viewOf gives a rip value row no view", viewOf(reads.reads[3]) === "");
-t("viewOf puts a quiet pathway in patterns", viewOf(reads.reads[4]) === "patterns");
+t("viewOf puts a quiet pathway in patterns", viewOf(reads.reads[5]) === "patterns");
 
 const built = buildFeedViews({ reads: reads.reads, movers, releases, asOf: day });
 t("counts match the rows", ["facts", "movers", "reads", "patterns", "releases", "news"].every((id) => built.views[id].count === built.rows.filter((r) => r.view === id).length));
@@ -56,7 +57,7 @@ const env = { FEED_ENABLED: "true", ASSETS: { fetch: async () => new Response(""
 const pageOf = async (v) => { resetJsonCache(); const r = await worker.fetch(new Request("https://catchemtcg.com/feed?v=" + v), env); return r.text(); };
 const listOf = (html) => { const i = html.indexOf('class="fv-list"'); return i < 0 ? "" : html.slice(i, html.indexOf('id="feed-lead"', i) > 0 ? html.indexOf('id="feed-lead"', i) : i + 20000); };
 
-for (const [v, marker, count] of [["facts", "SV: X left Standard", 1], ["movers", "Riser One", 3], ["reads", "A box vs its chase card", 1], ["releases", "Binder B", 2], ["news", "GO Pass news", 1], ["patterns", "Quiet one", 1]]) {
+for (const [v, marker, count] of [["facts", "SV: X left Standard", 2], ["movers", "Riser One", 3], ["reads", "A box vs its chase card", 1], ["releases", "Binder B", 2], ["news", "GO Pass news", 1], ["patterns", "Quiet one", 1]]) {
   const html = await pageOf(v);
   const list = listOf(html);
   t(`/feed?v=${v} draws its rows`, list.includes(marker) && !list.includes("Nothing in this view tonight"), list.slice(0, 200));
@@ -64,6 +65,10 @@ for (const [v, marker, count] of [["facts", "SV: X left Standard", 1], ["movers"
 }
 const top = await pageOf("top");
 t("Top still loads", top.includes('data-feed-view="top"') && top.includes('id="feed-lead"'));
+// First paint: the first card's photo is requested with the page.
+const preload = top.match(/<link rel="preload" as="image" href="(\/api\/card-img\?pid=\d+)" fetchpriority="high">/);
+t("Top preloads the first card photo, high priority", !!preload && /pid=\d+/.test(preload[1]), top.slice(top.indexOf("feed-lead") - 200, top.indexOf("feed-lead")));
+t("a view page does not preload a card photo", !(await pageOf("facts")).includes('rel="preload" as="image"'));
 globalThis.fetch = async (url) => new Response("not found", { status: 404 });
 const none = await pageOf("facts");
 t("with no files at all a tab is hidden or says so, never a crash", none.includes("<html") || none.length > 1000);
