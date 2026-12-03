@@ -98,7 +98,7 @@ t("tiles attach by sku when the row already has a chip", moved.reads[0].signals[
 t("fast mode keeps the tiles on screen", css.includes(".is-fast .tiles{display:grid}") && !/\.is-fast \.tiles\{[^}]*display:none/.test(css));
 t("a read page replaces a pill header instead of skipping tiles", client.includes("function signalBitsMarkup") && client.includes('closest("article")') && !client.includes('querySelector("main .sig-block"))return ""'));
 t("next read tiles are not nested inside the row button", ui.includes('<div class="fl-bits">') && ui.includes("overflow-x:hidden") && !ui.includes('<span class="fl-bits">'));
-t("the feed title is the name with a number sign", ui.includes("function readTitle(card)") && ui.includes("html(readTitle(card)"));
+t("the feed title is the name with a number sign", ui.includes("function readTitle(card)") && ui.includes("itemTitle.toString()") && ui.includes("html(rawTitle)"));
 t("the key names no Arrow or Flame label", !client.includes(">Arrow<") && !client.includes(">Flame<"));
 
 // Seller tag and run stage: pills only when one fires, plain words on the back.
@@ -122,12 +122,13 @@ t("an era tag line never shows", !signalRowHtml({ blurb: "Era tag is Vintage.", 
 t("five data bars render as five", (signalRowHtml({ tiles: { data: { bars: 4, of: 5, prices: 150, recent: 18, since: "2025-01-01", through: "2026-10-19", span: "1.5 yrs", source: "TCGplayer market" } } }).match(/<i class="on"/g) || []).length === 4 && (signalRowHtml({ tiles: { data: { bars: 4, of: 5, prices: 150, recent: 18, since: "2025-01-01", through: "2026-10-19", span: "1.5 yrs", source: "TCGplayer market" } } }).match(/<i class="(on)?" style/g) || []).length === 5);
 t("a card with no art gets its own arrow row", ui.includes('slide.classList.toggle("no-art", !card.querySelector("img"))') && ui.includes(".feed-slide.no-art{padding-top:48px}"));
 {
-  const { splitName } = await import("../src/display-name.mjs");
+  const { splitName, itemTitle } = await import("../src/display-name.mjs");
   const src = ui.slice(ui.indexOf("function readTitle(card){"), ui.indexOf("function cardEl(card, facts){"));
-  // The source sits in a template literal, so undo one level of escaping before running it.
-  const readTitle = new Function("splitName", src.replace(/\\\\/g, "\\") + "; return readTitle;")(splitName);
+  const readTitle = new Function("splitName", "itemTitle", src + "; return readTitle;")(splitName, itemTitle);
   t("a name ending in its number keeps one copy", readTitle({ name: "Chansey ex (EX Ruby and Sapphire) 96/109", number: "96/109" }).split("96/109").length === 2);
   t("the Pikachu title stays Pikachu #088", readTitle({ name: "Pikachu - 088" }) === "Pikachu #088");
+  t("Feed card title names the set and number", readTitle({ name: "Charizard GX (Hidden Fates) SV49/SV94", set: "Hidden Fates", number: "SV49/SV94" }) === "Charizard GX, Hidden Fates SV49/SV94");
+  t("the Feed script carries itemTitle and uses it for Next reads", ui.includes("itemTitle.toString()") && ui.includes("itemTitle(row)"));
 }
 
 if (fail) { console.log(fail + " failed"); process.exit(1); }

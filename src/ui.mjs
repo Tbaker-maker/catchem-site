@@ -4,7 +4,7 @@ import { openDataHref, ITEM_SECTIONS } from "./open-data.mjs";
 import { artType, artTypeSource } from "./art-type.mjs";
 import { marketOverMsrp, msrpSourceLabel } from "./msrp.mjs";
 import { REFUND_LINE } from "./policy.mjs";
-import { splitName } from "./display-name.mjs";
+import { splitName, itemTitle } from "./display-name.mjs";
 import { needsTile, setTile, SET_TILE_CSS } from "./set-tile.mjs";
 import { historyChart, mergeHistory, HISTORY_CSS, HISTORY_JS } from "./history-chart.mjs";
 import { productChart } from "./product-chart.mjs";
@@ -6153,20 +6153,9 @@ function deepEl(card){
 }
 ${SIGNAL_CLIENT}
 ${splitName.toString()}
-// "Pikachu - 088" or "Pikachu #088" shows as "Pikachu #088". No spaced hyphen in a title.
-function readTitle(card){
-  var n=String(card&&card.name||"").trim();
-  if(!n) return "";
-  var sn=splitName(n, card.number||card.num||"");
-  var re=/\\s+#\\s*([A-Za-z]{0,6}\\d+[A-Za-z]?(?:\\/[A-Za-z]{0,6}\\d+)?)\\s*$/;
-  var hm=sn.title.match(re);
-  var t=sn.title.replace(re,"").trim();
-  var num=String(sn.num||(hm?hm[1]:"")).trim();
-  var vars=(sn.variants||[]).filter(function(v){ return v && v!==num; });
-  // A name that already ends in its number ("... 96/109") keeps one copy.
-  if(num && t.length>num.length && t.slice(-num.length)===num && /[\\s#]$/.test(t.slice(0,-num.length))) t=t.slice(0,-num.length).replace(/[\\s#]+$/,"");
-  return (t+(num?" #"+num:"")+(vars.length?" ("+vars.join(", ")+")":"")).replace(/\\s+-\\s+/g,", ").replace(/\\s+/g," ").trim();
-}
+${itemTitle.toString()}
+// Title is name, then set and number, so two cards with the same name stay distinct.
+function readTitle(card){ return itemTitle(card); }
 function cardEl(card, facts){
   if(card && card.waveItem) return waveEl(card);
   if(card && (card.readKind==="deep" || card.kind==="deep")) return deepEl(card);
@@ -6187,7 +6176,8 @@ function cardEl(card, facts){
   const shown=listingsWording(sameSentence||line||headline||pathText);
   const run=printRunLine(card);
   const runHtml=run?'<p class="print-run">'+html(run)+' <a href="/rotation">Rotation and print runs</a>.</p>':"";
-  const title=html(readTitle(card)||(isVolumeRow(card)||isShapeRow(card)?card.headline:withoutSoldClaim(card.headline))||"Read");
+  const rawTitle=readTitle(card)||(isVolumeRow(card)||isShapeRow(card)?card.headline:withoutSoldClaim(card.headline))||"Read";
+  const title=html(rawTitle);
   const pid=productIdOf(card);
   const h2=pageMode==="read"?"<h2>"+title+"</h2>":(pid?'<h2><a href="'+readHref+'" data-quick="'+html(pid)+'">'+title+"</a></h2>":'<h2><a href="'+readHref+'">'+title+"</a></h2>");
   const open='<p><a class="open-data" href="'+html(openDataHref(card))+'">Open the data</a></p>';
@@ -6196,7 +6186,7 @@ function cardEl(card, facts){
   const cut=isFact(card)?(face?"":factCutLine(card)):"";
   const vchips=(card.tags||[]).length?'<div class="vchips sm" aria-label="Variant">'+card.tags.map(function(t){return '<a class="vchip" href="/search?tag='+encodeURIComponent(t)+'">'+html(t)+'</a>';}).join("")+'</div>':"";
   const glance=glanceChips(card);
-  const head=h2+vchips+(setName?'<p class="card-meta">'+html(setName)+"</p>":"")+glance+signalBits(card)+(shown?'<p class="one-line">'+html(shown)+"</p>":"")+runHtml+cut+(isFact(card)?factSourceLine(card):priceRow(card));
+  const head=h2+vchips+(setName&&rawTitle.indexOf(setName)<0?'<p class="card-meta">'+html(setName)+"</p>":"")+glance+signalBits(card)+(shown?'<p class="one-line">'+html(shown)+"</p>":"")+runHtml+cut+(isFact(card)?factSourceLine(card):priceRow(card));
   if(pageMode!=="read"){
     el.innerHTML=head+open+diveLink;
     if(isFact(card)){
@@ -6586,7 +6576,7 @@ async function fillFlatList(list, from, gen){
 }
 function flRow(row, i){
   if(!row || row.skip || (row.claim && !row.headline)) return "";
-  const name=String(row.name||row.headline||"").trim();
+  const name=itemTitle(row)||String(row.name||row.headline||"").trim();
   if(!name) return "";
   let thumb="";
   if(String(row.readKind||row.kind||"")==="news"){ const art=(row.image&&String(row.image).charAt(0)==="/"?row.image:"")||newsArtSrc(row); thumb=art?'<img alt="" width="64" height="36" loading="lazy" decoding="async" src="'+html(art)+'" style="width:64px;height:36px;object-fit:cover;border-radius:10px;background:var(--paper)">':'<span class="fl-ph" aria-hidden="true"></span>'; }
@@ -6606,7 +6596,7 @@ async function fillList(list, index){
     try{ got=await rowAt(i); }catch(err){ got=null; }
     const row=got&&got.row;
     if(!row || row.skip || (row.claim && !row.headline)) continue;
-    const name=String(row.name||row.headline||"").trim();
+    const name=itemTitle(row)||String(row.name||row.headline||"").trim();
     if(!name) continue;
     let thumb="";
     try{ const ph=photoEl(row); const im=ph&&(ph.tagName==="IMG"?ph:ph.querySelector&&ph.querySelector("img")); if(im&&im.getAttribute("src")) thumb='<img alt="" loading="lazy" src="'+html(im.getAttribute("src"))+'">'; }catch(err){}
