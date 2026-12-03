@@ -27,6 +27,7 @@ import { createRank } from "./catalog-rank.mjs";
 import { FEATURE_CSS, releasesBody, longDay } from "./features.mjs";
 import { resolveListings } from "./listings-count.mjs";
 import { freshRandom, freshSeed, freshOrder, pickWording, readSeen, markSeen, SEEN_KEY } from "./fresh.mjs";
+import { dateSeed, eraLabel, familyKey, moveFace, nearName, periodLabel, priceBandLabel, reasonLine, setLabel, spaceReads, windowDaysOf } from "./up-next.mjs";
 import { glanceChips, interestScore, listingsWording, pinIds, rankLead, readMove } from "./feed-rank.mjs";
 import { PRACTICE_NOTE, PACK_SIZE, SLOTS, TIERS, buildPack, seededRandom } from "./practice.mjs";
 import { GUIDE_PARAS, PRINT_RUN_LINE, ROTATION_SOURCES, isRotatedSet, rotatedSetKeys, setRotation } from "./rotation.mjs";
@@ -5059,6 +5060,16 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
   .fl-item{display:flex;flex-direction:column;gap:6px;width:100%;min-width:0}
   .fl-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;width:100%;min-height:64px;padding:8px 12px;border-radius:16px;border:1px solid var(--line);background:var(--panel);color:inherit;text-align:left;font:inherit;cursor:pointer}
   .fl-bits{flex:1 1 100%;min-width:0;max-width:100%}
+  .fl-scroll.up-strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:12px;max-height:none;overflow:visible;padding:4px 0 14px;-webkit-mask-image:none;mask-image:none}
+  .up-strip .fl-item{width:auto;min-width:0}
+  .up-strip .fl-row{align-items:center;min-height:112px}
+  .up-strip .fl-row img,.up-strip .fl-ph{flex:0 0 84px;width:84px;height:116px;border-radius:12px;box-shadow:0 8px 18px rgba(20,24,43,.12)}
+  .fl-copy{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:4px}
+  .fl-pill{display:inline-flex;align-items:center;align-self:flex-start;min-height:28px;padding:0 8px;border-radius:999px;background:var(--veil);font:600 12px/1 var(--sans)}
+  .fl-pill.is-up{color:var(--up)}
+  .fl-pill.is-down{color:var(--down)}
+  .fl-from{color:var(--dim);font:500 12px/1.2 var(--sans)}
+  .fl-why{margin:0;color:var(--dim);font:500 13px/1.35 var(--sans)}
   .fl-brand{display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,var(--brand),var(--brand))!important;color:var(--brand-ink);font:700 18px/1 Georgia,serif}
   .fl-row img,.fl-ph{flex:0 0 44px;width:44px;height:44px;object-fit:contain;border-radius:10px;background:var(--paper)}
   .fl-name{flex:1 1 auto;min-width:0;font:600 14px/1.3 var(--sans);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
@@ -5215,6 +5226,18 @@ ${freshRandom.toString()}
 ${freshSeed.toString()}
 ${freshOrder.toString()}
 ${pickWording.toString()}
+${dateSeed.toString()}
+${familyKey.toString()}
+${nearName.toString()}
+${spaceReads.toString()}
+${priceBandLabel.toString()}
+${windowDaysOf.toString()}
+${periodLabel.toString()}
+${setLabel.toString()}
+${eraLabel.toString()}
+${readMove.toString()}
+${moveFace.toString()}
+${reasonLine.toString()}
 ${openDataHref.toString()}
 ${readSeen.toString()}
 ${markSeen.toString()}
@@ -6555,60 +6578,72 @@ async function rowAt(index){
   }
   return null;
 }
-async function fillFlatList(list, from, gen){
-  list.innerHTML="";
-  if(!flat || !flat.length) return;
-  const seen={};
-  let html2="", n=0;
-  for(let j=from+1;j<flat.length && n<24;j++){
-    let got=null;
-    try{ got=await materialize(j,1); }catch(err){ got=null; }
-    if(gen!==filterGen) return;
-    if(!got || !got.row || seen[got.index] || got.index<=from) continue;
-    seen[got.index]=1;
-    j=Math.max(j, got.index);
-    const one=flRow(got.row, got.index);
-    if(one){ html2+=one; n++; }
-  }
-  if(!html2) return;
-  list.innerHTML='<h3>Next reads</h3><div class="fl-scroll">'+html2+'</div>';
-  list.querySelectorAll(".fl-row").forEach(function(b){ b.onclick=function(){ urlIntent="push"; showFlat(Number(b.getAttribute("data-i")), 1); window.scrollTo({top:0,behavior:"smooth"}); }; });
-}
-function flRow(row, i){
+function upCard(row, prev, i){
   if(!row || row.skip || (row.claim && !row.headline)) return "";
+  const face=moveFace(row);
+  const why=reasonLine(prev, row);
+  if(!face || !why) return "";
   const name=itemTitle(row)||String(row.name||row.headline||"").trim();
   if(!name) return "";
   let thumb="";
-  if(String(row.readKind||row.kind||"")==="news"){ const art=(row.image&&String(row.image).charAt(0)==="/"?row.image:"")||newsArtSrc(row); thumb=art?'<img alt="" width="64" height="36" loading="lazy" decoding="async" src="'+html(art)+'" style="width:64px;height:36px;object-fit:cover;border-radius:10px;background:var(--paper)">':'<span class="fl-ph" aria-hidden="true"></span>'; }
-  else try{ const ph=photoEl(row); const im=ph&&(ph.tagName==="IMG"?ph:ph.querySelector&&ph.querySelector("img")); if(im&&im.getAttribute("src")) thumb='<img alt="" loading="lazy" src="'+html(im.getAttribute("src"))+'">'; }catch(err){}
-  const price=Number(row.price)>0?money(row.price):"";
-  const ch=Number(row.change7);
-  const chg=row.change7!=null&&row.change7!==""&&Number.isFinite(ch)?'<span class="'+(ch>0?"up":ch<0?"down":"")+'">7D '+(ch>0?"+":"")+ch+'%</span>':"";
-  const bits=typeof signalLead==="function"?signalLead(row):"";
-  return '<div class="fl-item"><button type="button" class="fl-row" data-i="'+i+'">'+(thumb||'<span class="fl-ph fl-brand" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3.5" width="12" height="17" rx="2.5"/><path d="M9 15l2-2 2 1.5 2-3"/></svg></span>')+'<span class="fl-name">'+html(name)+'</span><span class="fl-num"><b>'+price+"</b>"+chg+'</span></button>'+(bits?'<div class="fl-bits">'+bits+"</div>":"")+"</div>";
+  if(String(row.readKind||row.kind||"")==="news"){
+    const art=(row.image&&String(row.image).charAt(0)==="/"?row.image:"")||newsArtSrc(row);
+    if(art) thumb='<img alt="" loading="lazy" src="'+html(art)+'">';
+  }
+  if(!thumb){
+    try{
+      const ph=photoEl(row);
+      const im=ph&&(ph.tagName==="IMG"?ph:ph.querySelector&&ph.querySelector("img"));
+      if(im&&im.getAttribute("src")) thumb='<img alt="" loading="lazy" src="'+html(im.getAttribute("src"))+'">';
+    }catch(err){}
+  }
+  const priced=Number(row.price)>0?Number(row.price):0;
+  const price=priced?money(priced):"";
+  const start=face.start>0?'<span class="fl-from">from '+money(face.start)+"</span>":"";
+  const pill='<span class="fl-pill '+(face.down?"is-down":"is-up")+'">'+html(face.text)+"</span>";
+  const ph=thumb||'<span class="fl-ph fl-brand" aria-hidden="true"></span>';
+  return '<div class="fl-item"><button type="button" class="fl-row" data-i="'+i+'">'+ph+'<span class="fl-copy"><span class="fl-name">'+html(name)+'</span><span class="fl-num"><b>'+price+"</b>"+pill+start+"</span></span></button>"+'<div class="fl-bits"><p class="fl-why">'+html(why)+"</p></div></div>";
 }
-async function fillList(list, index){
-  const total=totalReads();
-  const stop=Math.min(total||0, index+25);
-  let html2="";
-  for(let i=index+1;i<stop;i++){
+async function fillUpNext(list, from, gen, onPick){
+  list.innerHTML="";
+  if(!flat || !flat.length) return;
+  let prev=flat[from]&&!flat[from].pending&&!flat[from].skip?flat[from]:null;
+  const seen={};
+  let html2="", n=0;
+  for(let j=from+1;j<flat.length && n<18 && (j-from)<80;j++){
     let got=null;
-    try{ got=await rowAt(i); }catch(err){ got=null; }
-    const row=got&&got.row;
-    if(!row || row.skip || (row.claim && !row.headline)) continue;
-    const name=itemTitle(row)||String(row.name||row.headline||"").trim();
-    if(!name) continue;
-    let thumb="";
-    try{ const ph=photoEl(row); const im=ph&&(ph.tagName==="IMG"?ph:ph.querySelector&&ph.querySelector("img")); if(im&&im.getAttribute("src")) thumb='<img alt="" loading="lazy" src="'+html(im.getAttribute("src"))+'">'; }catch(err){}
-    const price=Number(row.price)>0?money(row.price):"";
-    const ch=Number(row.change7);
-    const chg=Number.isFinite(ch)&&row.change7!==null&&row.change7!==""?'<span class="'+(ch>0?"up":ch<0?"down":"")+'">'+(ch>0?"+":"")+ch+'%</span>':"";
-    const bits=typeof signalLead==="function"?signalLead(row):"";
-    html2+='<div class="fl-item"><button type="button" class="fl-row" data-i="'+i+'">'+(thumb||'<span class="fl-ph"></span>')+'<span class="fl-name">'+html(name)+'</span><span class="fl-num"><b>'+price+"</b>"+chg+'</span></button>'+(bits?'<div class="fl-bits">'+bits+"</div>":"")+"</div>";
+    try{ got=await materialize(j,1); }catch(err){ got=null; }
+    if(gen!=null && gen!==filterGen) return;
+    if(!got || !got.row || seen[got.index] || got.index<=from) continue;
+    seen[got.index]=1;
+    j=Math.max(j, got.index);
+    const one=upCard(got.row, prev, got.index);
+    if(!one) continue;
+    html2+=one;
+    n++;
+    prev=got.row;
   }
   if(!html2) return;
-  list.innerHTML='<h3>Next reads</h3><div class="fl-scroll">'+html2+'</div>';
-  list.querySelectorAll(".fl-row").forEach(function(b){ b.onclick=function(){ showSpot(Number(b.getAttribute("data-i"))); window.scrollTo({top:0,behavior:"smooth"}); }; });
+  list.innerHTML='<h3>Up next</h3><div class="fl-scroll up-strip">'+html2+"</div>";
+  list.querySelectorAll(".fl-row").forEach(function(b){
+    b.onclick=function(){
+      const i=Number(b.getAttribute("data-i"));
+      if(onPick) onPick(i);
+    };
+  });
+}
+async function fillFlatList(list, from, gen){
+  return fillUpNext(list, from, gen, function(i){
+    urlIntent="push";
+    showFlat(i, 1);
+    window.scrollTo({top:0,behavior:"smooth"});
+  });
+}
+async function fillList(list, index){
+  return fillUpNext(list, index, null, function(i){
+    showSpot(i);
+    window.scrollTo({top:0,behavior:"smooth"});
+  });
 }
 async function showSpot(index){
   const total=totalReads();
@@ -6746,8 +6781,31 @@ async function showRead(){
   }
   if(filesDisagree(card, facts)){ host.textContent="That read is not on the feed."; return; }
   if(await stalePrice(card)){ host.textContent="That read is not on the feed."; return; }
-  host.appendChild(card.claim && !card.headline ? trackedEl(card) : cardEl(card, facts));
+  const stage=document.createElement("div");
+  stage.className="feed-stage";
+  const article=card.claim && !card.headline ? trackedEl(card) : cardEl(card, facts);
+  stage.appendChild(article);
+  const pos=document.createElement("p");
+  pos.className="read-pos";
+  stage.insertBefore(pos, article);
+  const list=document.createElement("div");
+  list.className="feed-list";
+  list.setAttribute("role","region");
+  list.setAttribute("aria-label","Up next");
+  stage.appendChild(list);
+  host.appendChild(stage);
   if(typeof catchemMount==="function") catchemMount(host);
+  try{
+    if(!browse) browse=(await feedPack)[1];
+    buildFlat();
+    const idx=indexOfId(card.id);
+    spot=idx<0?0:idx;
+    pos.textContent=placeLabel();
+    fillUpNext(list, spot, null, function(i){
+      const next=flat && flat[i];
+      if(next && next.id) location.href="/feed/r/"+encodeURIComponent(String(next.id));
+    });
+  }catch(err){}
 }
 function revealStart(){}
 function readSlug(row){
@@ -7220,15 +7278,14 @@ function buildFlat(){
     });
     while(ei<extras.length) add(extras[ei++]);
     rows.splice(0, rows.length, ...capMoves(spreadTemplates(rows)));
-    // Unranked: a new seed on every visit or refresh, unseen reads first,
-    // kinds and sets spread out, one file-built wording chosen.
-    const visitSeed=freshSeed();
-    const seenNow=readSeen(window.localStorage);
+    // Unranked tail: one seed from the publish date, so a reload is the same list.
+    // Kinds and sets stay spread out. One file-built wording is chosen for that date.
+    const visitSeed=dateSeed(computeFeedDay()||"");
     const wordRnd=freshRandom(visitSeed ^ 0x9e3779b9);
     const leadOrder=(function(){ try { return JSON.parse(document.getElementById("feed-lead-order").textContent)||[]; } catch(e){ return []; } })();
     const ordered=pinIds(rows, leadOrder) || rankLead(rows);
-    const tail=freshOrder(ordered.rest,{seed:visitSeed,seen:seenNow}).map(function(r){ return pickWording(r, wordRnd); });
-    flat=ordered.lead.concat(tail);
+    const tail=freshOrder(ordered.rest,{seed:visitSeed,seen:{}}).map(function(r){ return pickWording(r, wordRnd); });
+    flat=spaceReads(ordered.lead.concat(tail), ordered.lead.length);
     // Interest leads the feed. A tiny move does not open it.
     markSeen(window.localStorage, flat.slice(0,10).map(function(r){ return String(r.id||""); }));
     return;
@@ -7463,7 +7520,7 @@ async function showFlat(index, dir){
     pos.className="read-pos";
     stage.appendChild(pos);
   }
-  pos.textContent="";
+  pos.textContent=placeLabel();
   let slide=stage.querySelector(".feed-slide");
   if(!slide){
     slide=document.createElement("div");
@@ -7557,6 +7614,7 @@ async function boot(){
   };
   if(pageMode==="read"){
     meta=pack[0];
+    browse=pack[1];
     readLibrary=await grabJson("/data/feed/read-library.json");
     await showRead();
     return;
