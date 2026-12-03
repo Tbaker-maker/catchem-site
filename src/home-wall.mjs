@@ -2,7 +2,7 @@
 // Singles use the small TCGplayer photo by product id. Sealed uses only a passed cutout.
 // Held prices are left out. Fewer than three usable rows draws no wall and no numbers.
 import { sealedCutoutSrc, tcgPid } from "./catalogue-image.mjs";
-import { loadJson } from "./data.mjs";
+import { loadJson, bucketRowsKvFirst } from "./data.mjs";
 
 export const HOME_WALL_MARK = '<div class="wall" id="home-wall"></div>';
 
@@ -22,14 +22,23 @@ function money(v) {
   return "$" + Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+// "Dec 2, 2026". The wall stamp always carries the year.
 function dayText(iso) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ""));
-  return m && MONTHS[Number(m[2]) - 1] ? `${MONTHS[Number(m[2]) - 1]} ${Number(m[3])}` : "";
+  return m && MONTHS[Number(m[2]) - 1] ? `${MONTHS[Number(m[2]) - 1]} ${Number(m[3])}, ${m[1]}` : "";
 }
 
-function usable(row, held, sealed, cutDoc) {
+// live: Map of product id to the published card row (the same row the product page reads), or null.
+// A price shows on the wall only when that row still carries the same price. Movers.json can keep a
+// last known price after the card row stops carrying one, and the product page then says "Price being checked".
+function usable(row, held, sealed, cutDoc, live) {
   if (!row || typeof row !== "object" || held[row.id]) return null;
   const price = Number(row.price);
+  if (live) {
+    const card = live.get(String(row.id));
+    const now = Number(card && card.price);
+    if (!(now > 0) || Math.abs(now - price) > 0.005) return null;
+  }
   const pct = Number(row.changePct);
   const win = Number(row.windowDays);
   if (!(price > 0) || !Number.isFinite(pct) || !(win > 0)) return null;
@@ -46,9 +55,9 @@ function usable(row, held, sealed, cutDoc) {
   return { id: String(row.id), name: String(row.name || ""), href: String(row.href), price, pct, win, src, sealed };
 }
 
-export function pickWall(doc, cutDoc, hold) {
+export function pickWall(doc, cutDoc, hold, live = null) {
   const held = hold && hold.ids && typeof hold.ids === "object" ? hold.ids : {};
-  const list = (key, sealed) => (Array.isArray(doc && doc[key]) ? doc[key] : []).map((row) => usable(row, held, sealed, cutDoc)).filter(Boolean);
+  const list = (key, sealed) => (Array.isArray(doc && doc[key]) ? doc[key] : []).map((row) => usable(row, held, sealed, cutDoc, live)).filter(Boolean);
   const rise = list("singlesRising", false);
   const fall = list("singlesFalling", false);
   const box = list("sealedRising", true);
@@ -63,9 +72,9 @@ export function pickWall(doc, cutDoc, hold) {
   return out.length >= 3 ? out : [];
 }
 
-export function wallHtml(doc, cutDoc, hold) {
+export function wallHtml(doc, cutDoc, hold, live = null) {
   const day = dayText(doc && doc.asOf);
-  const rows = day ? pickWall(doc, cutDoc, hold) : [];
+  const rows = day ? pickWall(doc, cutDoc, hold, live) : [];
   if (!rows.length) return HOME_WALL_MARK;
   const cards = rows.map((row, i) => {
     const up = row.pct >= 0;
@@ -88,7 +97,12 @@ export async function paintHomeWall(html, fetchImpl = fetch) {
       loadJson("sealed-cutouts.json", fetchImpl).catch(() => null),
       loadJson("price-hold.json", fetchImpl).catch(() => null),
     ]);
-    block = wallHtml(doc, cut, hold);
+    const ids = [];
+    for (const [key, n] of [["singlesRising", 5], ["sealedRising", 4], ["singlesFalling", 3]]) {
+      for (const row of (Array.isArray(doc && doc[key]) ? doc[key] : []).slice(0, n)) if (row && row.id) ids.push(String(row.id));
+    }
+    const live = await bucketRowsKvFirst(ids, fetchImpl);
+    block = wallHtml(doc, cut, hold, live);
   } catch {
     block = HOME_WALL_MARK;
   }

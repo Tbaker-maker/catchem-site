@@ -27,7 +27,7 @@ t("a held price is left out", !held.some((p) => p.id === "tcgcsv-101") && held.l
 const html = wallHtml(doc, cut, null);
 t("each card shows its price in cents and its own window", html.includes("$2,667.74") && html.includes("$4,050.00") && html.includes("<small>7d</small>") && html.includes("<small>30d</small>"));
 t("the chip sign matches the change", /chip up"[^>]*>\u25B2 22%/.test(html) && /chip down"[^>]*>\u25BC 26\.8%/.test(html));
-t("the wall names its source and day", html.includes("TCGplayer market, Dec 2."));
+t("the wall stamp carries the year", html.includes("TCGplayer market, Dec 2, 2026."));
 t("names are escaped", html.includes("Fake &lt;Card&gt; &amp; C") && !html.includes("<Card>"));
 t("first two photos load eagerly and the rest lazily", (html.match(/fetchpriority="high"/g) || []).length === 2 && (html.match(/loading="lazy"/g) || []).length === 4);
 const visible = html.replace(/<[^>]+>/g, " ");
@@ -42,11 +42,19 @@ const page = `<header>${HOME_WALL_MARK}</header>`;
 const miss = await paintHomeWall(page, async () => { throw new Error("offline"); });
 t("a failed read leaves the empty slot, so the page still renders", miss === page);
 const files = { "movers.json": doc, "sealed-cutouts.json": cut, "price-hold.json": { ids: {} } };
-const fakeFetch = async (url) => {
+// Card rows as the product page reads them. tcgcsv-301 is the Generations case: no current price, so the page says "Price being checked".
+const allRows = [...doc.singlesRising, ...doc.singlesFalling, ...doc.sealedRising].map((r) => ({ id: r.id, name: r.name, price: r.id === "tcgcsv-301" ? null : r.price, kind: r.href.startsWith("/p/") ? "sealed" : "single" }));
+const makeFetch = (rows) => async (url) => {
   const name = Object.keys(files).find((n) => String(url).endsWith("/" + n));
-  return name ? new Response(JSON.stringify(files[name]), { status: 200, headers: { "content-type": "application/json" } }) : new Response("no", { status: 404 });
+  if (name) return new Response(JSON.stringify(files[name]), { status: 200, headers: { "content-type": "application/json" } });
+  if (/buckets\/\d+\.json$/.test(String(url))) return new Response(JSON.stringify(rows), { status: 200, headers: { "content-type": "application/json" } });
+  return new Response("no", { status: 404 });
 };
-const painted = await paintHomeWall(page, fakeFetch);
+const painted = await paintHomeWall(page, makeFetch(allRows));
+t("a price the product page is holding back never shows on the wall", !painted.includes("$4,050.00") && painted.includes("$2,667.74"));
+const liveOk = new Map(allRows.map((r) => [r.id, r]));
+t("with every card row priced, the wall keeps the case", wallHtml(doc, cut, null, liveOk).includes("$2,838.93") && pickWall(doc, cut, null, new Map(allRows.map((r) => [r.id, { ...r, price: doc.sealedRising.concat(doc.singlesRising, doc.singlesFalling).find((x) => x.id === r.id).price }]))).some((p) => p.id === "tcgcsv-301"));
+t("a card row at a different price than movers.json is left out", !pickWall(doc, cut, null, new Map(allRows.map((r) => [r.id, { ...r, price: 1 }]))).length);
 t("a good read fills the slot", painted.includes('class="wc wc1 side"') && painted.includes('class="wc wc3 side r"') && painted.includes("wall-src"));
 
 if (fail) process.exit(1);
