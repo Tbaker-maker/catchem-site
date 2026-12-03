@@ -136,7 +136,9 @@ export function sealedCutoutSrc(row, cutDoc) {
   if (!/^cutouts\/[A-Za-z0-9._-]+\.(webp|png)$/.test(file)) return null;
   const src = "/data/" + file;
   if (/\.jpe?g(?:$|\?)/i.test(src) || src.includes("/api/card-img")) return null;
-  return { src, crop: false, alts: [] };
+  const w = Number(hit.width);
+  const h = Number(hit.height);
+  return { src, crop: false, alts: [], ...(w > 0 && h > 0 ? { width: Math.round(w), height: Math.round(h) } : {}) };
 }
 
 export function officialSrc(row, map, opts) {

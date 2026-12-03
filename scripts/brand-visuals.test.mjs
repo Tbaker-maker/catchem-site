@@ -263,6 +263,10 @@ export function runBrandVisualTests() {
   const imgTags = manyHeat.match(/<img [^>]*bv-?[^>]*>|<img alt="" style="[^>]*>/g) || [];
   t("only the first 8 heatmap rows fetch right away", imgTags.filter((x) => x.includes('loading="eager"') && x.includes('fetchpriority="high"')).length === 8 && imgTags.filter((x) => x.includes('loading="lazy"')).length === imgTags.length - 8, String(imgTags.length));
   t("a heatmap picture reserves its height", imgTags.every((x) => /style="height:\d+px"/.test(x)) && imgTags.length > 8);
+  // Dec 2 re-check: pictures still waiting to load sat at 0 width on the left edge. Passed cutouts carry their own size.
+  const sized = { products: [{ ...cutDoc.products[0], width: 700, height: 900 }, cutDoc.products[1]] };
+  const sizedTags = (heatmapHtml(Array.from({ length: 12 }, () => PULSE_SAMPLE[0]), { cutouts: sized }).match(/<img alt=""[^>]*>/g) || []);
+  t("a heatmap picture carries its width and height so a waiting one still holds its space", sizedTags.length === 12 && sizedTags.every((x) => x.includes('width="700" height="900"')) && sizedTags.some((x) => x.includes('loading="lazy"')));
   return fail;
 }
 

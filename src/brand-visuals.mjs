@@ -378,9 +378,13 @@ const EAGER_ROWS = 8;
 function stage(row, cutDoc, index = 99) {
   const h = kindHeight(row.type);
   const src = productImage(row, cutDoc);
+  // The picture's own width and height let the page reserve its width before a lazy picture loads. Without them
+  // an unloaded picture is 0 wide and the row jumps when it arrives.
+  const cut = src ? sealedCutoutSrc(row, cutDoc) : null;
+  const dims = cut && cut.width > 0 && cut.height > 0 ? ` width="${cut.width}" height="${cut.height}"` : "";
   const load = index < EAGER_ROWS ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"';
   const inner = src
-    ? `<img alt="" style="height:${h}px" ${load} decoding="async" src="${esc(src)}">`
+    ? `<img alt=""${dims} style="height:${h}px" ${load} decoding="async" src="${esc(src)}">`
     : `<span class="bv-ph" style="height:${h}px" aria-hidden="true"></span>`;
   return `<span class="bv-stage" data-baseline="${BASELINE}" data-kind="${esc(row.type)}" data-h="${h}">${inner}</span>`;
 }
