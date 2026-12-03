@@ -36,9 +36,22 @@ async function scanPage(ctx, spec) {
   const page = await ctx.newPage();
   const seen = new Set();
   const add = (m) => { if (!seen.has(m)) { seen.add(m); problems.push(m); } };
-  page.on("response", (r) => { if (r.status() >= 400) add(`HTTP ${r.status()} ${r.url().slice(0, 150)}`); });
+  // A card with no photo upstream (the image proxy answers 404) is reported but does not fail the check.
+  const noPhoto = new Set();
+  let consoleErrors = 0;
+  const isNoPhoto = (u) => u.includes("/api/card-img");
+  page.on("response", (r) => {
+    if (r.status() < 400) return;
+    if (r.status() === 404 && isNoPhoto(r.url())) { if (!noPhoto.has(r.url())) { noPhoto.add(r.url()); console.log(`       note: no card photo upstream ${r.url().slice(0, 120)}`); } return; }
+    add(`HTTP ${r.status()} ${r.url().slice(0, 150)}`);
+  });
   page.on("requestfailed", (r) => add(`request failed (${r.failure()?.errorText}) ${r.url().slice(0, 150)}`));
-  page.on("console", (m) => { if (m.type() === "error") add(`console error: ${m.text().slice(0, 200)}`); });
+  page.on("console", (m) => {
+    if (m.type() !== "error") return;
+    const t = m.text();
+    if (t.startsWith("Failed to load resource") && ++consoleErrors <= noPhoto.size) return; // that is the no-photo 404 above
+    add(`console error: ${t.slice(0, 200)}`);
+  });
   page.on("pageerror", (e) => add(`page error: ${String(e).slice(0, 200)}`));
   try {
     await page.goto(BASE + spec.path, { waitUntil: "load", timeout: 30000 });
@@ -55,7 +68,7 @@ async function scanPage(ctx, spec) {
     const info = await page.evaluate(() => ({
       broken: [...document.images].filter((i) => i.getAttribute("src") && (!i.complete || i.naturalWidth === 0)).map((i) => (i.currentSrc || i.src).slice(0, 150)),
     }));
-    for (const b of info.broken) add(`image did not load: ${b}`);
+    for (const b of info.broken) if (!isNoPhoto(b)) add(`image did not load: ${b}`);
     for (const c of spec.checks) {
       const n = await page.evaluate((s) => document.querySelectorAll(s).length, c.sel);
       if (n < c.min) add(`empty section: ${c.sel} has ${n}, needs at least ${c.min}`);
