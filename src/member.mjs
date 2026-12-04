@@ -326,9 +326,11 @@ export function renderCollection(stamp, opts = {}) {
   const check = opts.collectionCheck === true
     ? `<p><a class="tap" href="/collection-check">Collection check</a></p>`
     : "";
-  const body = `<h1>My collection</h1>
+  const body = `<h1>Collection management assistance</h1>
+<p class="muted">Price with its date. Sealed rows show listings counted. A selling view shows gross and modeled net from keep rates on those listings. Collection Score follows the goal you pick. Morning Brief shows what changed.</p>
+<p class="muted">Pick one goal. Your score and Morning Brief follow it. Singles keep a condition. Sealed items do not.</p>
+<p class="muted">Saved in this browser.</p>
 <p id="sign-picks"><a class="tap sign-line" href="/auth/discord?next=/collection">Sign in with Discord to save your picks. Free.</a></p>
-<p class="muted">Pick one goal. Your score and Morning Brief follow it. Singles keep a condition. Sealed items do not. Totals use TCGplayer market price and the date on each line.</p>
 ${check}
 <section id="onboard" class="onboard" aria-labelledby="onboard-h" data-onboard="1" hidden>
 <h2 id="onboard-h">Add 3 cards or sealed products you own</h2>
@@ -437,7 +439,7 @@ ${check}
 <script>
 ${CLIENT}
 </script>`;
-  return shell("My collection", "My collection", body, stamp);
+  return shell("Collection management assistance", "Collection", body, stamp);
 }
 
 export function renderAlerts(stamp) {
@@ -452,7 +454,7 @@ export function renderAlerts(stamp) {
 <button type="submit">Save settings</button>
 <p id="pref-note" class="muted"></p>
 </form>
-<p>Alert notes save on this device. Discord is optional, and it is not a paid plan.</p>
+<p>Saved in this browser. Discord is optional, and it is not a paid plan.</p>
 <div id="skel" class="skel" aria-hidden="true"></div>
 <div id="rows"></div>
 <script>
@@ -463,7 +465,7 @@ ${ALERT_JS}
 
 export function renderAccount(stamp) {
   const body = `<h1>Account</h1>
-<p>Catch'em stores the Discord id, the name and avatar Discord sends, the Feed picks, and whether a paid Discord role is on the account. The watchlist, collection, alert settings, and Feed picks stay on the account when you are signed in, and on this device when you are not.</p>
+<p>Catch'em stores the Discord id, the name and avatar Discord sends, the Feed picks, and whether a paid Discord role is on the account. The watchlist, collection, alert settings, and Feed picks stay on the account when you are signed in.</p>
 <p><a class="tap" href="/api/me/export">Export my data</a></p>
 <p><button type="button" id="ask-delete" class="quiet">Delete my account</button></p>
 <form id="delete-form" hidden>
@@ -898,7 +900,7 @@ document.querySelectorAll("[data-goal]").forEach(function(btn){
       a.download="catchem-set-complete.svg";
       a.click();
       setTimeout(function(){ try{ URL.revokeObjectURL(a.href); }catch(err){} }, 1500);
-      if(note) note.textContent="Card saved on this device.";
+      if(note) note.textContent="Saved in this browser.";
     }).catch(function(){ if(note) note.textContent="Download failed."; });
   };
   if(sh) sh.onclick=function(){
@@ -959,7 +961,7 @@ document.getElementById("csv-template").onclick=function(){
   a.click();
   setTimeout(function(){ try{ URL.revokeObjectURL(a.href); }catch(err){} }, 1500);
   var note=document.getElementById("csv-note");
-  if(note) note.textContent="Template saved on this device. Example rows are marked in the note column.";
+  if(note) note.textContent="Saved in this browser. Example rows are marked in the note column.";
 };
 
 document.getElementById("csv-file").onchange=function(ev){
@@ -1003,7 +1005,7 @@ document.getElementById("csv-confirm").onclick=function(){
       rows.forEach(function(r){ byId[r.id]=r; });
       var next=Object.keys(byId).map(function(k){ return byId[k]; });
       saveLocal(next); paint(next, summarise(next));
-      document.getElementById("csv-note").textContent="Saved "+rows.length+" rows on this device.";
+      document.getElementById("csv-note").textContent="Saved "+rows.length+" rows in this browser.";
       document.getElementById("csv-confirm").hidden=true;
     });
   }).catch(function(){ document.getElementById("csv-note").textContent="Save failed."; });
@@ -1026,7 +1028,7 @@ document.getElementById("brief-email-save").onclick=function(){
   saveBriefEmailLocal(prefs);
   signedIn().then(function(view){
     if(!(view&&view.signedIn)){
-      document.getElementById("brief-email-note").textContent="Saved on this device. Sign in to keep it on the account.";
+      document.getElementById("brief-email-note").textContent="Saved in this browser. Sign in to keep it on the account.";
       return;
     }
     fetch("/api/me",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:"brief-email",optIn:prefs.optIn,email:prefs.email,goal:prefs.goal})})
@@ -1099,7 +1101,7 @@ document.getElementById("add-form").onsubmit=function(ev){
     }
     var rows=localRows().filter(function(item){ return item.id!==sku; });
     rows.unshift(row); saveLocal(rows); paint(rows, summarise(rows));
-    document.getElementById("add-note").textContent="Saved on this device.";
+    document.getElementById("add-note").textContent="Saved in this browser.";
   });
 };
 function onboardDismissed(){ try { return localStorage.getItem("catchem-onboard")==="done"; } catch(err){ return false; } }
@@ -1344,7 +1346,7 @@ function loadSample(){
     }
     saveLocal(rows); paint(rows, summarise(rows));
     var note=document.getElementById("onboard-note");
-    if(note) note.textContent="Sample saved on this device. Scroll to your Morning Brief.";
+    if(note) note.textContent="Saved in this browser. Scroll to your Morning Brief.";
     maybeCelebrate(rows);
   });
 }
@@ -1407,14 +1409,14 @@ function paint(rows, signedIn){
       var next=localAlerts().filter(function(item){ return (item.sku||item.id)!==(body.sku||body.id) && item.id!==body.id; });
       next.unshift(body);
       saveLocalAlerts(next.slice(0,25));
-      if(!signedIn){ note.textContent="Saved on this device."; return; }
+      if(!signedIn){ note.textContent="Saved in this browser."; return; }
       fetch("/api/alerts",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)})
         .then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); })
         .then(function(res){
           if(res.ok && !(res.j && res.j.deviceOnly)) note.textContent="Saved.";
-          else note.textContent="Saved on this device.";
+          else note.textContent="Saved in this browser.";
         })
-        .catch(function(){ note.textContent="Saved on this device."; });
+        .catch(function(){ note.textContent="Saved in this browser."; });
     };
     box.appendChild(card);
   });
@@ -1441,8 +1443,8 @@ document.getElementById("prefs").onsubmit=function(ev){
   fetch("/api/me",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)})
     .then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); })
     .then(function(res){
-      document.getElementById("pref-note").textContent=(res.ok && !(res.j && res.j.error))?"Settings saved.":"Settings saved on this device.";
+      document.getElementById("pref-note").textContent=(res.ok && !(res.j && res.j.error))?"Settings saved.":"Saved in this browser.";
     })
-    .catch(function(){ document.getElementById("pref-note").textContent="Settings saved on this device."; });
+    .catch(function(){ document.getElementById("pref-note").textContent="Saved in this browser."; });
 };
 `;

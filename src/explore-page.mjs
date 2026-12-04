@@ -78,7 +78,7 @@ export function exploreMain() {
     <label for="tf-sort">Sort</label>
     <select id="tf-sort"><option value="name">Name</option><option value="file">On the page first</option></select>
     <section aria-labelledby="tf-now-h"><h2 id="tf-now-h">Interesting right now</h2><div class="tf-row">${now}</div></section>
-    <section aria-labelledby="tf-recent-h"><h2 id="tf-recent-h">Recently viewed</h2><p id="tf-recent">Nothing viewed on this device yet.</p></section>
+    <section aria-labelledby="tf-recent-h"><h2 id="tf-recent-h">Recently viewed</h2><p id="tf-recent">Nothing viewed yet.</p></section>
     <ul id="tf-list">${items}</ul>
     <p><a class="tf-surprise" id="tf-surprise" href="${esc(CATALOG[4].href)}">Surprise me</a></p>
     ${keepRow("/explore")}

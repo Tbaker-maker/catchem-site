@@ -477,7 +477,7 @@ export function morningBrief(input = {}) {
     moved: {
       id: "moved",
       title: "Moved since your last look",
-      empty: "No price change on file since the last save on this device.",
+      empty: "No price change on file since the last save.",
       rows: moved,
     },
     gaps: {

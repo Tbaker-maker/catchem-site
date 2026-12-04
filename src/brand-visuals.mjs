@@ -735,7 +735,7 @@ ${brandBand(asOf)}
   <a href="/">Back</a>
   <a href="/collection">Collection</a>
   <a href="/heatmap" aria-current="page">Heatmap</a>
-  <a href="/rip">Rip value</a>
+  <a href="/rip">Estimated rip value</a>
   <a href="/reads">Reads</a>
 </nav>
 <main id="main" tabindex="-1">

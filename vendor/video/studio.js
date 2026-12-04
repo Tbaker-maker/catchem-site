@@ -270,7 +270,7 @@ function stepLine(delta) {
   if (delta) state.line = Math.max(0, Math.min(scenes.length - 1, state.line + delta));
   const sc = scenes[state.line];
   $("prompter").textContent = sc.spoken;
-  const take = state.takes.has(sc.id) ? "Line recorded on this device." : "No take for this line yet.";
+  const take = state.takes.has(sc.id) ? "Line recorded in this browser." : "No take for this line yet.";
   $("line-note").textContent = `Line ${state.line + 1} of ${scenes.length}. ${take}`;
 }
 

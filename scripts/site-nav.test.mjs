@@ -25,7 +25,7 @@ const dockOf = (html) => {
 const expectedNav = norm(siteNavInner());
 const expectedDock = norm(siteDockInner());
 t("closed nav has five primary links, search, and no Post Office or graded", expectedNav.includes('href="/feed"') && expectedNav.includes('href="/explore"') && expectedNav.includes('href="/rip"') && expectedNav.includes('href="/heatmap"') && expectedNav.includes('href="/collection"') && expectedNav.includes(">Search<") && !expectedNav.includes("/post-office") && !expectedNav.includes("/graded") && (siteNavInner().match(/<p class="nav-group">/g) || []).length === 3);
-t("dock is Feed, Explore, Rip value, Heatmap, Collection", (siteDockInner().match(/<a /g) || []).length === 5 && expectedDock.includes(">Feed<") && expectedDock.includes(">Explore<") && expectedDock.includes(">Ripvalue<") && expectedDock.includes(">Heatmap<") && expectedDock.includes(">Collection<") && !expectedDock.includes("/reads") && !expectedDock.includes("/releases"));
+t("dock is Feed, Explore, Rip, Heatmap, Collection", (siteDockInner().match(/<a /g) || []).length === 5 && expectedDock.includes(">Feed<") && expectedDock.includes(">Explore<") && expectedDock.includes(">Rip<") && expectedDock.includes(">Heatmap<") && expectedDock.includes(">Collection<") && !expectedDock.includes("/reads") && !expectedDock.includes("/releases"));
 
 const footer = siteFooterInner();
 t("footer names methodology, status, corrections, terms, privacy, disclaimer", ["/methodology", "/status", "/corrections", "/terms", "/privacy", "/disclaimer"].every((href) => footer.includes(`href="${href}"`)) && !footer.includes("/how-it-works") && !footer.includes("/graded"));

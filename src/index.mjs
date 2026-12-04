@@ -1300,7 +1300,7 @@ export async function renderPath(pathname, fetchImpl = fetch, opts = {}) {
       if (set.era) eras[set.slug] = set.era;
       if (set.logo) logos[set.slug] = set.logo;
     }
-    return html(pageChrome("Rip value", ripBody(doc, { eras, logos, products: redirects?.products }), "Rip value", stamp, "", pageOpts.feed === true));
+    return html(pageChrome("Estimated rip value", ripBody(doc, { eras, logos, products: redirects?.products }), "Estimated rip value", stamp, "", pageOpts.feed === true));
   }
   if (kind === "index") {
     const key = decodeURIComponent(path.slice("/indexes/".length));
