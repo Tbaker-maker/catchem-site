@@ -1,8 +1,11 @@
-// Palette guard. Fails CI when a blue color is painted outside the heatmap allowlist.
+// Palette guard. Fails CI when a blue color is painted outside heatmap cell backgrounds.
 // Blue means a named blue, or hue 180 to 260 with saturation at least 0.18.
-// Near-black and near-white are ignored. Heatmap green and pink cells stay.
+// Near-black and near-white are ignored.
+// Heatmap green and red stay only as cell backgrounds. Anchors, text, and borders in a heatmap row are checked.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { BRAND_CSS, heatmapHtml, PULSE_SAMPLE } from "../src/brand-visuals.mjs";
+import { withOwnerButtons } from "../src/post-office/owner.mjs";
 
 let fail = 0;
 const t = (name, ok) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) fail++; };
@@ -83,6 +86,20 @@ function walk(dir, out = []) {
   return out;
 }
 
+function inHeatmapCellBackground(file, text, index) {
+  if (!file.endsWith("brand-visuals.mjs") && !file.endsWith("design.mjs")) return false;
+  const before = text.slice(0, index);
+  const open = before.lastIndexOf("{");
+  if (open < 0) return false;
+  const prevClose = before.lastIndexOf("}");
+  const sel = text.slice(prevClose + 1, open);
+  if (!/\.bv-cell|\.bv-up|\.bv-down|\.bv-blank|\.bv-swatch|\.heat-/.test(sel)) return false;
+  if (/\bpo-make\b|\ba\b/.test(sel)) return false;
+  const propStart = Math.max(before.lastIndexOf(";"), before.lastIndexOf("{"));
+  const prop = text.slice(propStart + 1, index);
+  return /background/.test(prop) && !/border/.test(prop);
+}
+
 const root = new URL("..", import.meta.url).pathname;
 const files = [
   ...walk(join(root, "src")),
@@ -97,6 +114,7 @@ for (const file of files) {
   let text = "";
   try { text = readFileSync(file, "utf8"); } catch { continue; }
   for (const m of text.matchAll(colorRe)) {
+    if (inHeatmapCellBackground(file, text, m.index)) continue;
     if (literalBlue(m[0])) {
       const line = text.slice(0, m.index).split("\n").length;
       hits.push(`${file}:${line} ${m[0]}`);
@@ -107,8 +125,31 @@ for (const file of files) {
     hits.push(`${file}:${line} named ${m[1]}`);
   }
 }
-t("no blue outside the heatmap allowlist", hits.length === 0);
+t("no blue outside heatmap cell backgrounds", hits.length === 0);
 if (hits.length) console.log(hits.slice(0, 40).join("\n"));
+
+const LINK_BLUE = /#0000ee\b|#551a8b\b|#2d5bff\b|#14182b\b|rgba?\(\s*0\s*,\s*0\s*,\s*238|rgba?\(\s*45\s*,\s*91\s*,\s*255|rgba?\(\s*20\s*,\s*24\s*,\s*43|\b(?:blue|navy|azure|cyan|royalblue|dodgerblue)\b/i;
+
+function heatmapRowLinkIsBlue(css) {
+  const rules = [...String(css || "").matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+  const linkRules = rules.filter((m) => /po-make|\.bv-row\s+a|\.bv-name\s+a/.test(m[1]));
+  if (linkRules.some((m) => LINK_BLUE.test(m[2]) || LINK_BLUE.test(m[1]))) return true;
+  const covered = linkRules.some((m) => {
+    const sel = m[1];
+    const body = m[2];
+    const states = /:visited/.test(sel) && /:hover/.test(sel);
+    const ink = /color:\s*(?:var\(--ink\)|#161616)/.test(body);
+    const line = /text-decoration:\s*underline/.test(body);
+    return states && ink && line;
+  });
+  return !covered;
+}
+
+const heatRow = withOwnerButtons(heatmapHtml(PULSE_SAMPLE.slice(0, 1)), true);
+t("owner mode paints Make a post inside a heatmap row", /class="bv-row"[\s\S]*class="po-make"[\s\S]*Make a post/.test(heatRow));
+t("a blue link inside a heatmap row fails", heatmapRowLinkIsBlue(".bv-row a,.bv-row a:visited,.bv-row a:hover{color:#2D5BFF;text-decoration:underline}"));
+t("a heatmap row link with no color fails", heatmapRowLinkIsBlue(".bv-cell{background:#0B7A43}"));
+t("heatmap Make a post is ink and underlined", heatmapRowLinkIsBlue(BRAND_CSS) === false);
 
 const accent = readFileSync(join(root, "src/design.mjs"), "utf8");
 t("accent token is black", /accent:\s*"#161616"/.test(accent) && !/#2D5BFF/i.test(accent));
