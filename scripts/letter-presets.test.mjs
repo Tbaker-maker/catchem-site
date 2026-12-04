@@ -1,4 +1,4 @@
-import { cleanLetterName, gatePlan, planFromFields, renderReadsPage } from "../src/reads.mjs";
+import { cleanLetterName, gatePlan, planFromFields, renderReadsPage, sampleLinkHtml } from "../src/reads.mjs";
 import { breadthSectionHtml, renderArticle } from "../src/reads-article.mjs";
 
 let fail = 0;
@@ -34,6 +34,9 @@ t("a missing payload or a flag off omits the section", breadthSectionHtml(null, 
 
 const page = renderReadsPage({ signedIn: false, breadth: payload, plan: { points: ["breadth"], letterName: "Monday letter", sets: ["me-30th-celebration"], watch: [], addons: {} } });
 t("the phone picker collapses groups and names the letter", page.includes("Name your letter") && page.includes('class="rd-group"') && page.includes("Market breadth") && page.includes('name="letter_name"') && page.includes('id="rd-letter-name">Monday letter</p>'));
+const unnamed = renderReadsPage({ signedIn: false, plan: { sets: ["me-30th-celebration"], watch: [], addons: {} } });
+t("an unnamed letter is not titled Untitled", !unnamed.includes("Untitled") && unnamed.includes('id="rd-letter-name"></p>'));
+t("a preview link uses the product id and the catalog name", sampleLinkHtml({ sets: ["me-30th-celebration"] }, { "set:me-30th-celebration": [{ id: "tcgcsv-717607", name: "Mew R/RGB" }, { id: "nope", name: "Mew" }] }).includes('href="/c/tcgcsv-717607"') && sampleLinkHtml({ sets: ["me-30th-celebration"] }, { "set:me-30th-celebration": [{ id: "tcgcsv-717607", name: "Mew R/RGB" }] }).includes("Mew R/RGB") && !sampleLinkHtml({ sets: ["me-30th-celebration"] }, { "set:me-30th-celebration": [{ id: "nope", name: "Mew" }] }));
 t("preview shows breadth when that point is on and hides it when it is off", page.includes('<div id="rd-breadth">') && !page.includes('id="rd-breadth" hidden') && renderReadsPage({ signedIn: false, breadth: payload, plan: { points: [], sets: ["me-30th-celebration"], watch: [], addons: {} } }).includes('id="rd-breadth" hidden'));
 t("a missing file does not draw a blank breadth block", !renderReadsPage({ signedIn: false }).includes('id="rd-breadth"'));
 t("other point ids stay off the first picker", !page.includes('value="top"') && !page.includes('value="listings"'));
