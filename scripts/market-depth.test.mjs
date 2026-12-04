@@ -72,7 +72,9 @@ for (let i = 400; i >= 0; i--) days.push([new Date(Date.parse("2026-11-12T00:00:
 const ranged = renderCard({ id: "tcgcsv-8", name: "Test Card", kind: "single", set: "Test", price: 90, asOf: "2026-11-12", low: 12, hist: days }, "stamp", { marketDepth: depth, itemListings: { n: 4, day: "2026-11-11" }, listingSeries: [{ date: "2026-11-12", listingCount: 9 }] });
 t("key stats use the item-read count when it disagrees with the chart", ranged.includes("<dt>12-month low</dt>") && ranged.includes("<dt>12-month high</dt>") && ranged.includes("<dt>Listings counted</dt>") && ranged.includes("4 on Nov 11, 2026") && ranged.includes("4 listings counted") && !ranged.includes("9 listings counted") && !ranged.includes("<dt>Sold comps</dt>") && ranged.includes("66316 graded across BGS and PSA, as of 2026-11-01") && ranged.includes("€247.50, Nov 11, 2026") && !ranged.includes("<dt>Market</dt>") && !ranged.includes("<dt>Date</dt>") && ranged.includes("$90.00") && !ranged.includes("Sold median"));
 const noDepth = renderCard({ id: "tcgcsv-8", name: "Test Card", kind: "single", set: "Test", price: 90, asOf: "2026-11-12", hist: price }, "stamp", {});
-t("without depth the page says no sold", !/\bsold\b/i.test(visible(noDepth)));
+const withoutLedger = (html) => String(html || "").replace(/<section class="pc-ledger"[\s\S]*?<\/section>/g, "");
+t("without depth the page says no sold", !/\bsold\b/i.test(visible(withoutLedger(noDepth))));
+t("the price check names hidden sources and does not print a missing sold line", noDepth.includes("About these prices") && noDepth.includes("Collectr, Shiny and eBay sold") && !noDepth.includes("eBay sold not on file") && !noDepth.includes("Collectr price not on file") && !noDepth.includes("Shiny price not on file") && !noDepth.includes("Confidence rules are not on file"));
 
 // loader: a missing bucket or id is null, never a throw
 const fake = (body, status = 200) => async () => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });

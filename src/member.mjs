@@ -9,6 +9,7 @@ import { buildSmartPayload, defaultGoal, normalizeBriefPrefs, normalizeGoal } fr
 import { previewImport, holdingsFromPreview } from "./collection-import.mjs";
 import { morningBriefEmailArmed, readBriefEmailPrefs, saveBriefEmailPrefs, normalizeBriefEmailPrefs } from "./morning-brief-email.mjs";
 import { normalizePicks } from "./picks.mjs";
+import { priceLedgerPublicHtml } from "./price-check.mjs";
 
 const CONDITIONS = ["NM", "LP", "MP", "HP", "DMG"];
 
@@ -329,6 +330,7 @@ export function renderCollection(stamp, opts = {}) {
   const body = `<h1>My collection</h1>
 <p id="sign-picks"><a class="tap sign-line" href="/auth/discord?next=/collection">Sign in with Discord to save your picks. Free.</a></p>
 <p class="muted">Pick one goal. Your score and Morning Brief follow it. Singles keep a condition. Sealed items do not. Totals use TCGplayer market price and the date on each line.</p>
+${priceLedgerPublicHtml(opts.priceLedgerItem || null, { rules: opts.priceLedgerRules || null, asOf: opts.asOf || "" })}
 ${check}
 <section id="onboard" class="onboard" aria-labelledby="onboard-h" data-onboard="1" hidden>
 <h2 id="onboard-h">Add 3 cards or sealed products you own</h2>
