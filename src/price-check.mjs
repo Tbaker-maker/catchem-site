@@ -112,6 +112,7 @@ export function itemFromProduct(card, opts = {}) {
     vintage: opts.vintage === true,
     japanese: opts.japanese === true,
     played: !sealed && ["LP", "MP", "HP", "DMG"].includes(playedKey),
+    collectrImported: opts.collectrImported === true,
     catchem: price != null && dayOk(date) ? { price, date, n: null, label: "TCGplayer market" } : null,
     collectr: normalizeSource(opts.collectr),
     shiny: normalizeSource(opts.shiny),
@@ -351,8 +352,64 @@ const CSS = `.pc-ledger{margin:16px 0;padding:16px;border-radius:18px;background
 .pc-ledger p,.pc-ledger li{font:500 15px/1.4 var(--sans,sans-serif);margin:0 0 8px}
 .pc-ledger ol{margin:0;padding-left:18px}
 .pc-ledger .pc-flag{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;background:#e0b000;color:#16140f;font:600 12px/1.3 var(--sans,sans-serif)}
-.pc-ledger .pc-take,.pc-ledger .pc-note{font-size:14px}
+.pc-ledger .pc-take,.pc-ledger .pc-note,.pc-ledger .pc-about p{font-size:14px}
+.pc-ledger summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font:600 15px/1.3 var(--sans,sans-serif);color:#16140f}
 @media(max-width:390px){.pc-ledger{padding:12px}.pc-ledger p,.pc-ledger li{font-size:14px}}`;
+
+const ABOUT_ALL = "Collectr, Shiny and eBay sold prices aren't shown because their terms don't allow automated reading.";
+
+function aboutLine(shown) {
+  const hidden = [];
+  if (!shown.has("collectr")) hidden.push("Collectr");
+  if (!shown.has("shiny")) hidden.push("Shiny");
+  if (!shown.has("ebaySold")) hidden.push("eBay sold");
+  if (!hidden.length) return "";
+  if (hidden.length === 3) return ABOUT_ALL;
+  const list = hidden.length === 1 ? hidden[0] : `${hidden[0]} and ${hidden[1]}`;
+  return `${list} prices aren't shown because their terms don't allow automated reading.`;
+}
+
+function publicRows(item, ledger) {
+  if (!ledger) return [];
+  return ledger.rows.filter((row) => {
+    if (row.key === "shiny") return false;
+    if (row.key === "collectr") return item?.collectrImported === true && row.price != null;
+    if (row.key === "ebaySold") return row.price != null;
+    if (row.key === "catchem") return row.price != null;
+    if (row.key === "ebayListings") return row.price != null || row.n != null;
+    return false;
+  });
+}
+
+// Public pages. The ledger function still names every missing source.
+// This view draws a row only when that source can show a price here.
+export function priceLedgerPublicHtml(item, ctx = {}) {
+  const rules = ctx.rules || null;
+  const asOf = ctx.asOf || item?.catchem?.date || "";
+  const ledger = item ? priceLedger(item, rules, asOf) : null;
+  const rows = publicRows(item, ledger);
+  const shown = new Set(rows.map((row) => row.key));
+  const priced = rows.filter((row) => row.price != null);
+  const catchRow = priced.find((row) => row.key === "catchem");
+  const gaps = catchRow && priced.length >= 2
+    ? ledger.gaps.filter((gap) => shown.has(gap.key))
+    : [];
+  const extra = [];
+  if (ledger?.ofCollectr && shown.has("collectr")) extra.push(`<p>${esc(ledger.ofCollectr.line)}</p>`);
+  if (ledger && typeof ledger.confidence.score === "number" && Number.isFinite(ledger.confidence.score)) extra.push(`<p>${esc(ledger.confidence.text)}</p>`);
+  if (ledger?.itemNotes?.length) extra.push(`<p>${esc(ledger.itemNotes.join(" "))}</p>`);
+  if (gaps.length) {
+    extra.push("<h3>Gaps</h3>");
+    for (const gap of gaps) {
+      extra.push(`<p>${esc(gap.line)} Gross gap ${esc(money(gap.gapDollar))} (${esc(pctText(gap.gapPct))}). After 13% fees, proceeds are ${esc(money(gap.proceedsOther))} at ${esc(gap.name)} and ${esc(money(gap.proceedsCatch))} at our price. Gap after fees ${esc(money(gap.gapAfterFees))}.</p>`);
+    }
+  }
+  const lines = rows.map(renderRow).join("");
+  const list = lines ? `<ol>${lines}</ol>` : "";
+  const about = aboutLine(shown);
+  const aboutHtml = about ? `<details class="pc-about"><summary>About these prices</summary><p>${esc(about)}</p></details>` : "";
+  return `<section class="pc-ledger" aria-label="Price check" data-pc="1"><style>${CSS}</style><h2>Price check</h2><p class="pc-take">${esc(TAKE_LINE)}</p>${list}${extra.join("")}${aboutHtml}<p class="pc-note">${esc(DISCLAIMER)}</p></section>`;
+}
 
 export function priceLedgerHtml(item, ctx = {}) {
   const rules = ctx.rules || null;

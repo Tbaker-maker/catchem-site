@@ -74,7 +74,7 @@ t("key stats use the item-read count when it disagrees with the chart", ranged.i
 const noDepth = renderCard({ id: "tcgcsv-8", name: "Test Card", kind: "single", set: "Test", price: 90, asOf: "2026-11-12", hist: price }, "stamp", {});
 const withoutLedger = (html) => String(html || "").replace(/<section class="pc-ledger"[\s\S]*?<\/section>/g, "");
 t("without depth the page says no sold", !/\bsold\b/i.test(visible(withoutLedger(noDepth))));
-t("the price check says eBay sold is not on file", noDepth.includes("eBay sold not on file"));
+t("the price check names hidden sources and does not print a missing sold line", noDepth.includes("About these prices") && noDepth.includes("Collectr, Shiny and eBay sold") && !noDepth.includes("eBay sold not on file") && !noDepth.includes("Collectr price not on file") && !noDepth.includes("Shiny price not on file") && !noDepth.includes("Confidence rules are not on file"));
 
 // loader: a missing bucket or id is null, never a throw
 const fake = (body, status = 200) => async () => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });

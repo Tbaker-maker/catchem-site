@@ -8,6 +8,7 @@ import {
   money,
   priceLedger,
   priceLedgerHtml,
+  priceLedgerPublicHtml,
   selfCheckItem,
 } from "../src/price-check.mjs";
 
@@ -92,6 +93,46 @@ t("the view carries the take line and the disclaimer", html.includes(TAKE_LINE) 
 t("the view does not say No data", !/No data/i.test(html) && !/[\u2013\u2014]/.test(html));
 const empty = priceLedgerHtml(null);
 t("an empty view still names each missing source", ["Catch'em price not on file", "Collectr price not on file", "Shiny price not on file", "eBay sold not on file", "eBay listings counted not on file"].every((line) => empty.includes(line)));
+
+const pub = priceLedgerPublicHtml({
+  id: "pub",
+  name: "Public card",
+  catchem: { price: 10, date: "2026-12-01", label: "TCGplayer market" },
+}, { asOf: "2026-12-01" });
+t("a public product hides blocked missing lines", !pub.includes("Shiny price not on file") && !pub.includes("Collectr price not on file") && !pub.includes("eBay sold not on file"));
+t("the About control names the hidden sources", pub.includes("About these prices") && pub.includes("Collectr, Shiny and eBay sold prices aren't shown because their terms don't allow automated reading."));
+t("one source has no gap and no empty confidence line", pub.includes("$10.00") && !pub.includes("<h3>Gaps</h3>") && !pub.includes("Confidence rules are not on file"));
+const both = priceLedgerPublicHtml({
+  id: "both",
+  catchem: { price: 100, date: "2026-12-01", label: "TCGplayer market" },
+  ebayListings: { price: 112, date: "2026-12-01", n: 15 },
+}, { asOf: "2026-12-01" });
+t("Catch'em and listings counted show the gap", both.includes("$100.00") && both.includes("$112.00") && both.includes("eBay listings counted is 12% above our price"));
+const countOnly = priceLedgerPublicHtml({
+  id: "count",
+  catchem: { price: 10, date: "2026-12-01", label: "TCGplayer market" },
+  ebayListings: { date: "2026-12-01", n: 4 },
+}, { asOf: "2026-12-01" });
+t("a count without a price is a line and not a gap", countOnly.includes("4 listings counted") && !countOnly.includes("<h3>Gaps</h3>"));
+const shinyHidden = priceLedgerPublicHtml({
+  id: "shiny",
+  catchem: { price: 10, date: "2026-12-01", label: "TCGplayer market" },
+  shiny: { price: 9, date: "2026-12-01" },
+}, { asOf: "2026-12-01" });
+t("Shiny never renders on the public view", !shinyHidden.includes("$9.00"));
+const publicCollectr = priceLedgerPublicHtml({
+  id: "pubc",
+  catchem: { price: 100, date: "2026-12-01", label: "TCGplayer market" },
+  collectr: { price: 118, date: "2026-12-01" },
+}, { asOf: "2026-12-01" });
+t("a public page does not render a Collectr price", !publicCollectr.includes("$118.00") && !publicCollectr.includes("80% of Collectr"));
+const imported = priceLedgerPublicHtml({
+  id: "own",
+  collectrImported: true,
+  catchem: { price: 100, date: "2026-12-01", label: "TCGplayer market" },
+  collectr: { price: 118, date: "2026-12-01" },
+}, { asOf: "2026-12-01" });
+t("Collectr stays off until the item is the user's own import", imported.includes("$118.00") && imported.includes("80% of Collectr is $94.40"));
 
 const src = readFileSync(new URL("../src/price-check.mjs", import.meta.url), "utf8");
 t("verdicts stay blocked or needs a key", SOURCE_VERDICTS.collectr === "blocked" && SOURCE_VERDICTS.shiny === "blocked" && SOURCE_VERDICTS.ebaySold === "needs-a-key");

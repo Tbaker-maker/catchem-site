@@ -1,5 +1,5 @@
 import { ROOT_CSS, HEAD_LINKS, logoHtml } from "./design.mjs";
-import { itemFromProduct, priceLedgerHtml } from "./price-check.mjs";
+import { itemFromProduct, priceLedgerPublicHtml } from "./price-check.mjs";
 import { canonicalView, FEED_VIEW_STYLE, isContentView, switcherHtml, viewListHtml } from "./feed-views.mjs";
 import { openDataHref, ITEM_SECTIONS } from "./open-data.mjs";
 import { artType, artTypeSource } from "./art-type.mjs";
@@ -3143,9 +3143,13 @@ function renderSingleCard({ card, opts, price, endDay, hist, priceSeries, rangeR
   const printRun = isRotatedSet(card) ? `<p class="print-run">${esc(PRINT_RUN_LINE)} <a href="/rotation">Rotation and print runs</a>.</p>` : "";
   const range = held ? null : yearRange(priceSeries, endDay);
   const listRow = held ? null : pageListings(opts.fact, opts.listingSeries, endDay, opts.itemListings, "single");
-  const ledgerHtml = priceLedgerHtml(itemFromProduct(card, {
-    endDay,
-    price: held ? null : Number(card.price),
+  // The headline uses the selected condition price. The catalog price is a
+  // different number and must not be printed beside that headline.
+  const headlinePrice = held ? null : (view.selected ? Number(view.selected.amount) : Number(card.price));
+  const headlineDay = view.selected && view.selected.date ? view.selected.date : endDay;
+  const ledgerHtml = priceLedgerPublicHtml(itemFromProduct(card, {
+    endDay: headlineDay,
+    price: headlinePrice,
     listingsN: listRow && listRow.n,
     listingsDate: listRow && listRow.day,
     conditionKey: view.selected ? view.selected.key : "",
@@ -3424,7 +3428,7 @@ export function renderCard(card, stamp, opts = {}) {
   if (!sealed) {
     return chrome("", renderSingleCard({ card, opts, price, endDay, hist, priceSeries: held ? [] : priceSeries, rangeRow: held ? "" : rangeRow, img, setBit, held }), card.name, stamp, "", feedNav(opts));
   }
-  const ledgerHtml = priceLedgerHtml(itemFromProduct(card, {
+  const ledgerHtml = priceLedgerPublicHtml(itemFromProduct(card, {
     endDay,
     price: held ? null : Number(shown),
     listingsN: sealedListings && sealedListings.n,
