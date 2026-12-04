@@ -541,7 +541,7 @@ export function heatmapHtml(rows = PULSE_SAMPLE, opts = {}) {
 
 export const BRAND_CSS = `
 .bv-page{margin:0;background:${BRAND.paper};color:${BRAND.ink};font:16px/1.4 ${BRAND.font};padding:20px 16px 48px}
-.bv-mark{color:${TOKENS.accent};font:600 28px/1 ${BRAND.font};letter-spacing:-0.03em;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+.bv-mark{color:${TOKENS.ink};font:600 28px/1 ${BRAND.font};letter-spacing:-0.03em;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
 .bv-band{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;position:sticky;top:0;z-index:30;background:${BRAND.paper};padding:0 0 8px}
 .bv-band .bv-asof{margin:0}
 @media (max-width:390px){.bv-band{display:flex;position:sticky;top:0;background:${BRAND.paper}}}
@@ -549,11 +549,11 @@ export const BRAND_CSS = `
 .bv-nav{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
 .bv-nav a{min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;border:1px solid ${BRAND.line};color:${BRAND.ink};text-decoration:none;font:600 15px/1 ${BRAND.font}}
 .bv-nav a[aria-current="page"]{background:${BRAND.gold};color:var(--brand-ink);border-color:${BRAND.gold}}
-.bv-kicker{margin:14px 0 0;color:${TOKENS.accent};font:600 12px/1 ${BRAND.font};letter-spacing:.08em;text-transform:uppercase}
+.bv-kicker{margin:14px 0 0;color:${TOKENS.ink};font:600 12px/1 ${BRAND.font};letter-spacing:.08em;text-transform:uppercase}
 .bv-page h1{margin:8px 0 6px;font:600 34px/1.05 ${BRAND.font};letter-spacing:-0.03em}
 .bv-src{margin:0 0 2px;color:${BRAND.dim};font:15px/1.4 ${BRAND.font}}
 .bv-asof{margin:0 0 16px;color:${BRAND.ink};font:600 20px/1.3 ${BRAND.font};letter-spacing:-0.02em}
-.bv-asof span{color:${TOKENS.accent}}
+.bv-asof span{color:${TOKENS.ink}}
 .bv-card{background:var(--surface);border:1px solid ${BRAND.line};border-radius:22px;padding:14px}
 .bv-scroll{overflow:auto;max-height:calc(100vh - 220px);border-radius:16px;-webkit-overflow-scrolling:touch}
 .bv-heat{display:flex;flex-direction:column;gap:6px;min-width:calc(var(--name-w,224px) + var(--m) * 102px)}
@@ -570,7 +570,7 @@ export const BRAND_CSS = `
 .bv-filters select{flex:0 1 auto}
 .bv-filters .bv-clear{border-radius:999px;padding:0 18px;background:${BRAND.gold};color:var(--brand-ink);font-weight:600;border-color:${BRAND.gold}}
 .bv-toggle{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:${BRAND.ink};font:15px/1.3 ${BRAND.font}}
-.bv-toggle input{width:18px;height:18px;accent-color:${TOKENS.accent}}
+.bv-toggle input{width:18px;height:18px;accent-color:${TOKENS.ink}}
 .bv-count,.bv-empty{margin:8px 0 0;color:${BRAND.dim};font:14px/1.4 ${BRAND.font}}
 .bv-stage{height:${BASELINE}px;display:flex;align-items:flex-end;justify-content:center;flex:0 0 auto;width:72px;padding:4px 4px 0;border-radius:12px;background:rgba(239,233,222,.16)}
 .bv-stage img,.bv-ph{width:auto;max-width:64px;display:block;object-fit:contain;object-position:center bottom;border-radius:8px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.65)) drop-shadow(0 0 1px rgba(0,0,0,.4))}
@@ -584,9 +584,9 @@ export const BRAND_CSS = `
 .bv-blank{min-width:44px;min-height:44px;border-radius:14px;background:transparent}
 .bv-up{background:rgba(46,110,72,var(--wash));color:${BRAND.ink}}
 .bv-down{background:rgba(140,55,55,var(--wash));color:${BRAND.ink}}
-.bv-cell:focus-visible{outline:2px solid ${TOKENS.accent};outline-offset:2px}
+.bv-cell:focus-visible{outline:2px solid ${TOKENS.ink};outline-offset:2px}
 .bv-legend{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:12px 2px 0;color:${BRAND.dim};font:13px/1.3 ${BRAND.font}}
-.bv-legend-k{color:${TOKENS.accent};font-weight:600;letter-spacing:.04em;text-transform:uppercase;font-size:11px;margin-right:4px}
+.bv-legend-k{color:${TOKENS.ink};font-weight:600;letter-spacing:.04em;text-transform:uppercase;font-size:11px;margin-right:4px}
 .bv-legend-lab{margin-right:4px}
 .bv-swatch{width:18px;height:18px;border-radius:6px;display:inline-block;flex:0 0 auto}
 .bv-swatch-down{background:rgba(140,55,55,.75)}
@@ -946,7 +946,7 @@ ${img}
 ${lineHtml}
 <text x="72" y="${footY}" fill="${BRAND.dim}" font-family="${BRAND.font}" font-size="30">${esc(card.source)}</text>
 <text x="72" y="${footY + 44}" fill="${BRAND.dim}" font-family="${BRAND.font}" font-size="30">${esc(card.date)}</text>
-<text x="72" y="${footY + 94}" fill="${TOKENS.accent}" font-family="${BRAND.font}" font-size="30">${esc(String(card.href || "").replace("https://", ""))}</text>
+<text x="72" y="${footY + 94}" fill="${TOKENS.ink}" font-family="${BRAND.font}" font-size="30">${esc(String(card.href || "").replace("https://", ""))}</text>
 </svg>`;
 }
 

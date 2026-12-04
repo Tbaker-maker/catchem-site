@@ -275,9 +275,9 @@ const CSS = `
 .ex-form button{background:var(--brand);color:var(--brand-ink);font-weight:600}
 .ex-count-line{color:var(--dim);margin:0 0 10px}
 .ex-row{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:0 0 10px}
-.ex-k{margin:0 0 4px;color:var(--accent);font:600 12px/1 var(--sans);letter-spacing:.04em}
+.ex-k{margin:0 0 4px;color:var(--ink);font:600 12px/1 var(--sans);letter-spacing:.04em}
 .ex-row h2{font-family:Georgia,"Times New Roman",serif;font-weight:500;font-size:22px;line-height:1.25;margin:0 0 4px}
-.ex-row h2 a{color:var(--accent);text-decoration:none}
+.ex-row h2 a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
 .ex-detail,.ex-count{margin:0 0 4px}
 .ex-src,.ex-date{margin:0;color:var(--dim);font-size:14px}
 .ex-pages{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 0}
@@ -332,8 +332,8 @@ export function renderExploreDocument(rows, query = {}) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Explore · Catch'em</title>
 <style>${ROOT_CSS}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 var(--sans)}
-a{color:var(--accent)}.wrap{max-width:1040px;margin:0 auto;padding:22px 16px 48px}
-.logo{font:600 28px/1 Georgia,serif;color:var(--ink);text-decoration:none;min-height:44px;display:inline-flex;align-items:center}.logo span{color:var(--accent)}
+a,a:visited,a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:2px}.wrap{max-width:1040px;margin:0 auto;padding:22px 16px 48px}
+.logo{font:600 28px/1 Georgia,serif;color:var(--ink);text-decoration:none;min-height:44px;display:inline-flex;align-items:center}.logo span{color:var(--ink)}
 </style></head><body>
 <header style="max-width:1040px;margin:0 auto;padding:16px 16px 0">${logoHtml("/")}</header>
 ${body}

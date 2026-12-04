@@ -88,7 +88,7 @@ t("a feed read is attached and a held feed read is not", fed[0].readId === "deep
 const stopUrl = "https://catchemtcg.com/reads/email/stop?id=" + ID + "&t=abc";
 const html = readsEmailHtml({ lead: "Your weekly Catch'em read, Oct 18.", day: "2026-10-18", reads: [good, sealed], stopUrl });
 const text = readsEmailText({ lead: "Your weekly Catch'em read, Oct 18.", day: "2026-10-18", reads: [good, sealed], stopUrl });
-t("the letter is branded and rounded", html.includes("Catch'em") && html.includes("border-radius:22px") && html.includes("min-height:44px") && html.includes("color:#545A6E") && html.includes("Buy on TCGplayer") && html.includes("Buy on eBay") && html.includes("small commission"));
+t("the letter is branded and rounded", html.includes("Catch'em") && html.includes("border-radius:22px") && html.includes("min-height:44px") && html.includes("color:#5C564C") && html.includes("Buy on TCGplayer") && html.includes("Buy on eBay") && html.includes("small commission"));
 t("the letter links each read and has a stop link", html.includes("https://catchemtcg.com/feed/r/move-tcgcsv-9001") && html.includes("https://catchemtcg.com/feed/r/sealed-tcgcsv-77") && html.includes("/reads/email/stop?id=" + ID) && html.includes("Unsubscribe"));
 t("the letter has rounded chips with no strength dots and no dashes or forbidden words", html.includes("border-radius:999px") && !/ of 5\)/.test(text) && !html.includes("width:8px;height:8px;border-radius:999px") && !/[\u2013\u2014]/.test(html) && !/\b(sold|sales)\b/i.test(text) && !/price being checked/i.test(html) && !html.includes(TO));
 t("the letter copy passes the checker", emailCopyOk(text) && readsSubject("2026-10-18") === "Your Catch'em reads, Oct 18, 2026" && !/[\u2013\u2014]/.test(readsSubject("2026-10-18")));
