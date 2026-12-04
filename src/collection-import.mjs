@@ -1,14 +1,16 @@
 // Collection CSV import. Preview before save. Fill setSlug from catalogue when missing.
+// A value column is the user's own import. It is not a public price.
 // Copy rules: no em/en dashes, listings counted, no NM on sealed, no advice.
+import { gapMath, money, pctText, shortDate } from "./price-check.mjs";
 
 const CONDITIONS = ["NM", "LP", "MP", "HP", "DMG"];
 
-export const CSV_TEMPLATE_HEADERS = ["id", "name", "set", "qty", "condition", "kind", "note"];
+export const CSV_TEMPLATE_HEADERS = ["id", "name", "set", "qty", "condition", "kind", "value", "value_date", "note"];
 
 // Two clearly marked example rows. Importer accepts them when they match the catalogue.
 export const CSV_TEMPLATE_ROWS = [
-  ["tcgcsv-1", "Alpha", "Demo Set", "1", "NM", "single", "example"],
-  ["tcgcsv-9", "Box", "Demo Set", "1", "", "sealed", "example"],
+  ["tcgcsv-1", "Alpha", "Demo Set", "1", "NM", "single", "", "", "example"],
+  ["tcgcsv-9", "Box", "Demo Set", "1", "", "sealed", "", "", "example"],
 ];
 
 export function csvTemplateText() {
@@ -28,6 +30,41 @@ export function isExampleRow(mapped, headers, cells) {
   const name = String(mapped?.name || "").trim();
   if (/^\[example\]/i.test(name) || /^example\b/i.test(name)) return true;
   return false;
+}
+
+function cleanMoney(raw) {
+  const text = String(raw ?? "").trim();
+  if (!text) return { empty: true, price: null };
+  const n = Number(text.replace(/[$,]/g, ""));
+  if (!Number.isFinite(n) || n <= 0) return { empty: false, price: null };
+  return { empty: false, price: Math.round(n * 100) / 100 };
+}
+
+function dayOk(value) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(String(value || "").slice(0, 10));
+}
+
+export function importLine(catchPrice, importValue, importDate) {
+  const price = cleanMoney(importValue);
+  if (price.empty || price.price == null) return "";
+  const when = shortDate(String(importDate || "").slice(0, 10));
+  const bits = [`Your import, ${money(price.price)}${when ? `, dated ${when}` : ""}.`];
+  const base = Number(catchPrice);
+  if (base > 0) {
+    const math = gapMath(base, price.price);
+    if (math.gapPct === 0) bits.push("Your import matches our price.");
+    else bits.push(`Your import is ${pctText(math.gapPct)} ${math.gapPct > 0 ? "above" : "under"} our price.`);
+  }
+  return bits.join(" ");
+}
+
+export function stripImportFields(row) {
+  if (!row || typeof row !== "object") return row;
+  const copy = { ...row };
+  delete copy.importValue;
+  delete copy.importDate;
+  delete copy.importLine;
+  return copy;
 }
 
 export function validSku(value) {
@@ -115,44 +152,51 @@ export function mapCsvRow(headers, cells) {
   const setSlugRaw = get(["setslug", "set_slug", "slug"]).toLowerCase();
   const setSlug = /^[a-z0-9-]+$/.test(setSlugRaw) ? setSlugRaw : "";
   const kindRaw = get(["kind", "type"]).toLowerCase();
-  const kind = kindRaw === "sealed" || /booster|etb|box|tin|bundle|collection box/.test(name.toLowerCase())
-    ? "sealed"
-    : kindRaw === "single"
-      ? "single"
-      : "";
-  const qtyRaw = Number(get(["qty", "quantity", "count", "amount"]));
-  const qty = Number.isFinite(qtyRaw) && qtyRaw > 0 ? Math.min(99, Math.round(qtyRaw)) : 1;
+  const kind = kindRaw === "sealed" ? "sealed" : kindRaw === "single" ? "single" : "";
+  const qtyText = get(["qty", "quantity", "count", "amount"]);
+  const qtyNum = Number(qtyText);
+  const qtyBad = qtyText !== "" && (!Number.isFinite(qtyNum) || qtyNum <= 0);
+  const qty = !qtyBad && qtyText !== "" ? Math.min(99, Math.round(qtyNum)) : 1;
   const condRaw = get(["condition", "cond"]).toUpperCase();
   const condition = CONDITIONS.includes(condRaw) ? condRaw : "";
-  return { id, name, set: setName, setSlug, kind, qty, condition };
+  const moneyCell = cleanMoney(get(["value", "import_value", "your_value", "imported"]));
+  const importDate = dayOk(get(["value_date", "import_date", "your_date", "as_of"])) ? get(["value_date", "import_date", "your_date", "as_of"]).slice(0, 10) : "";
+  return {
+    id,
+    name,
+    set: setName,
+    setSlug,
+    kind,
+    qty,
+    qtyBad,
+    condition,
+    importValue: moneyCell.price,
+    importValueBad: !moneyCell.empty && moneyCell.price == null,
+    importDate,
+  };
 }
 
 export function matchCatalogue(row, catalogue) {
   const list = Array.isArray(catalogue) ? catalogue.filter(Boolean) : [];
   if (row.id) {
-    const hit = list.find((c) => c.sku === row.id || c.id === row.id);
-    if (hit) return hit;
+    return list.find((c) => c.sku === row.id || c.id === row.id) || null;
   }
-  const wantName = String(row.name || "").toLowerCase();
-  const wantSet = String(row.set || "").toLowerCase();
+  const wantName = String(row.name || "").trim().toLowerCase();
+  const wantSet = String(row.set || "").trim().toLowerCase();
   if (!wantName) return null;
-  const scored = [];
+  const hits = [];
   for (const c of list) {
-    const n = String(c.name || "").toLowerCase();
-    if (!n) continue;
-    if (n !== wantName && !n.includes(wantName) && !wantName.includes(n)) continue;
-    let score = n === wantName ? 10 : 5;
-    const set = String(c.set || "").toLowerCase();
-    const slug = String(c.setSlug || "").toLowerCase();
-    if (wantSet && (set === wantSet || set.includes(wantSet) || wantSet.includes(set))) score += 5;
-    if (row.setSlug && slug === row.setSlug) score += 5;
-    if (row.kind && c.kind === row.kind) score += 2;
-    scored.push({ score, c });
+    const n = String(c.name || "").trim().toLowerCase();
+    if (!n || n !== wantName) continue;
+    const set = String(c.set || "").trim().toLowerCase();
+    if (wantSet && set !== wantSet) continue;
+    hits.push(c);
   }
-  scored.sort((a, b) => b.score - a.score);
-  if (!scored.length) return null;
-  if (scored.length > 1 && scored[0].score === scored[1].score) return null; // ambiguous
-  return scored[0].score >= 5 ? scored[0].c : null;
+  return hits.length === 1 ? hits[0] : null;
+}
+
+function heldRow(mapped, note) {
+  return { ok: false, held: true, reason: note, note, input: mapped, holding: null };
 }
 
 export function previewImport({ text, catalogue }) {
@@ -167,6 +211,7 @@ export function previewImport({ text, catalogue }) {
   const out = [];
   let accepted = 0;
   let rejected = 0;
+  const seen = new Set();
   for (const cells of parsed.rows.slice(0, 500)) {
     const mapped = mapCsvRow(headers, cells);
     const example = isExampleRow(mapped, headers, cells);
@@ -174,21 +219,38 @@ export function previewImport({ text, catalogue }) {
       mapped.name = String(mapped.name || "").replace(/^\[example\]\s*/i, "").replace(/^example\s*[:\-]?\s*/i, "").trim();
       mapped.example = true;
     }
+    if (!mapped.id && !mapped.name) {
+      rejected += 1;
+      out.push(heldRow(mapped, "Held. Missing id and name."));
+      continue;
+    }
+    if (mapped.qtyBad) {
+      rejected += 1;
+      out.push(heldRow(mapped, "Held. Quantity is not a positive number."));
+      continue;
+    }
+    if (mapped.importValueBad) {
+      rejected += 1;
+      out.push(heldRow(mapped, "Held. The value is not a price."));
+      continue;
+    }
     const hit = matchCatalogue(mapped, catalogue);
     if (!hit) {
       rejected += 1;
-      out.push({
-        ok: false,
-        reason: mapped.id || mapped.name ? "No catalogue match." : "Missing id or name.",
-        input: mapped,
-        holding: null,
-      });
+      out.push(heldRow(mapped, "Held. No exact catalogue match. Not guessed."));
       continue;
     }
     const kind = mapped.kind || (hit.kind === "sealed" ? "sealed" : "single");
+    const id = hit.sku || hit.id;
+    if (seen.has(id)) {
+      rejected += 1;
+      out.push(heldRow(mapped, "Held. Duplicate. The first row was kept."));
+      continue;
+    }
+    seen.add(id);
     const holding = {
-      id: hit.sku || hit.id,
-      sku: hit.sku || hit.id,
+      id,
+      sku: id,
       name: hit.name || mapped.name,
       kind,
       condition: kind === "sealed" ? null : (mapped.condition || "NM"),
@@ -202,15 +264,23 @@ export function previewImport({ text, catalogue }) {
       change90: hit.change90 ?? null,
       listings: kind === "sealed" && hit.listings != null ? hit.listings : null,
       listingsAsOf: kind === "sealed" && hit.listingsAsOf ? hit.listingsAsOf : "",
-      href: kind === "sealed" ? `/p/${hit.sku || hit.id}` : `/c/${hit.sku || hit.id}`,
+      href: kind === "sealed" ? `/p/${id}` : `/c/${id}`,
       source: "TCGplayer market price",
     };
     if (kind === "sealed" && holding.name) {
       holding.name = String(holding.name).replace(/\bNM\b/g, "").replace(/\s+/g, " ").trim();
     }
+    if (mapped.importValue != null) {
+      holding.importValue = mapped.importValue;
+      holding.importDate = mapped.importDate;
+      holding.importLine = importLine(holding.price, mapped.importValue, mapped.importDate);
+    }
+    const notes = [];
+    if (kind === "sealed" && mapped.condition) notes.push("Sealed rows do not use a condition.");
+    if (example) notes.push("Example row.");
     accepted += 1;
     if (example) holding.example = true;
-    out.push({ ok: true, reason: example ? "Example row." : "", input: mapped, holding });
+    out.push({ ok: true, reason: example ? "Example row." : "", note: notes.join(" "), input: mapped, holding });
   }
   return {
     ok: true,

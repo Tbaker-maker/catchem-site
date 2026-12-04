@@ -6,7 +6,7 @@ import { readUser, avatarUrl } from "./quota.mjs";
 import { WATCH_CAP } from "./watch-cap.mjs";
 import { pushWatches } from "./feed-api.mjs";
 import { buildSmartPayload, defaultGoal, normalizeBriefPrefs, normalizeGoal } from "./smart-collection.mjs";
-import { previewImport, holdingsFromPreview } from "./collection-import.mjs";
+import { previewImport, holdingsFromPreview, stripImportFields } from "./collection-import.mjs";
 import { morningBriefEmailArmed, readBriefEmailPrefs, saveBriefEmailPrefs, normalizeBriefEmailPrefs } from "./morning-brief-email.mjs";
 import { normalizePicks } from "./picks.mjs";
 import { priceLedgerPublicHtml } from "./price-check.mjs";
@@ -160,7 +160,7 @@ export async function handleCollectionImport(request) {
     return json(preview, preview.ok ? 200 : 400);
   }
   if (action === "holdings") {
-    const holdings = holdingsFromPreview(body.preview).map(normalizeHolding).filter(Boolean);
+    const holdings = holdingsFromPreview(body.preview).map(stripImportFields).map(normalizeHolding).filter(Boolean);
     return json({ ok: true, holdings, n: holdings.length });
   }
   return json({ ok: false, error: "Unknown import action." }, 400);
@@ -317,6 +317,8 @@ const CSS = `
 .mem .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:40;max-width:min(92vw,420px);padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--surface);box-shadow:0 8px 28px rgba(0,0,0,.35);display:none;gap:10px;align-items:center;flex-wrap:wrap}
 .mem .toast.is-on{display:flex}
 .mem .toast[hidden]{display:none!important}
+.mem #import>summary{min-height:44px;display:flex;align-items:center}
+.mem .your-import{margin:8px 0 0;padding:10px 12px;border-radius:14px;background:#f6f1e7;color:#16140f;border:1px solid #16140f;font:500 14px/1.4 var(--sans,sans-serif)}
 `;
 
 function shell(title, active, body, stamp) {
@@ -411,7 +413,7 @@ ${check}
 </details>
 <details id="import" class="rowcard" aria-labelledby="import-h">
 <summary id="import-h">Import a CSV</summary>
-<p class="muted">Upload a file with product ids, or names and sets. Preview first. Nothing saves until you confirm.</p>
+<p class="muted">Paste your own rows, or upload a CSV. Nothing is read from another site. A value column is your import. It stays in this browser, on your collection only. It is not a public price.</p>
 <p><button type="button" class="quiet" id="csv-template">Download CSV template</button></p>
 <label>CSV file<input id="csv-file" type="file" accept=".csv,text/csv"></label>
 <textarea id="csv-text" rows="4" placeholder="id,name,set,qty,condition,kind" aria-label="CSV text"></textarea>
@@ -500,6 +502,33 @@ function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ if(
 function signedIn(){ return fetch("/api/session").then(function(r){ return r.json(); }).catch(function(){ return {signedIn:false}; }); }
 function localRows(){ try { var cur=JSON.parse(localStorage.getItem("catchem-collection")||"[]"); return Array.isArray(cur)?cur:[]; } catch(err){ return []; } }
 function saveLocal(rows){ try { localStorage.setItem("catchem-collection", JSON.stringify(rows)); } catch(err) {} }
+function loadImportMap(){ try { var m=JSON.parse(localStorage.getItem("catchem-import-values")||"{}"); return m&&typeof m==="object"?m:{}; } catch(err){ return {}; } }
+function saveImportMap(m){ try { localStorage.setItem("catchem-import-values", JSON.stringify(m||{})); } catch(err){} }
+function rememberImports(rows){
+  var map=loadImportMap();
+  (rows||[]).forEach(function(row){
+    if(row&&row.id&&Number(row.importValue)>0) map[row.id]={ importValue:row.importValue, importDate:row.importDate||"", importLine:row.importLine||"" };
+  });
+  saveImportMap(map);
+}
+function forgetImport(id){ var map=loadImportMap(); if(map[id]){ delete map[id]; saveImportMap(map); } }
+function applyImports(rows){
+  var map=loadImportMap();
+  return (rows||[]).map(function(row){
+    var extra=map[row&&row.id];
+    if(!extra||!(Number(extra.importValue)>0)) return row;
+    var copy={}; Object.keys(row).forEach(function(k){ copy[k]=row[k]; });
+    copy.importValue=extra.importValue; copy.importDate=extra.importDate||""; copy.importLine=extra.importLine||"";
+    return copy;
+  });
+}
+function withoutImport(rows){
+  return (rows||[]).map(function(row){
+    var copy={};
+    Object.keys(row||{}).forEach(function(k){ if(k==="importValue"||k==="importDate"||k==="importLine") return; copy[k]=row[k]; });
+    return copy;
+  });
+}
 function snapRows(){ try { var cur=JSON.parse(localStorage.getItem("catchem-collection-snap")||"null"); return cur && Array.isArray(cur.rows)?cur.rows:[]; } catch(err){ return []; } }
 function saveSnap(rows){ try { localStorage.setItem("catchem-collection-snap", JSON.stringify({ at:new Date().toISOString().slice(0,10), rows:rows })); } catch(err) {} }
 function loadGoal(){ try { return String(localStorage.getItem("catchem-collection-goal")||""); } catch(err){ return ""; } }
@@ -828,6 +857,7 @@ function refreshSmart(rows, summary){
   }).catch(function(){});
 }
 function paint(rows, summary){
+  rows = applyImports(rows||[]);
   document.getElementById("skel").hidden=true;
   var total=document.getElementById("total");
   var value=summary && summary.value>0 ? money(summary.value) : "not on file";
@@ -855,7 +885,8 @@ function paint(rows, summary){
     card.className="rowcard";
     var cond=row.kind==="sealed"?"":(" "+(row.condition||"NM"));
     var listed=row.kind==="sealed" ? (row.listings!=null && row.listingsAsOf ? "Listings counted "+row.listings+", "+dayLabel(row.listingsAsOf)+"." : "Listings counted: not on file.") : "";
-    card.innerHTML="<h3><a href=\\""+esc(row.href||"#")+"\\" data-view=\\""+esc(row.id)+"\\">"+esc(row.name)+"</a></h3><span hidden data-po-slot data-po-id=\\""+esc(row.id)+"\\" data-kind=\\""+(row.kind==="sealed"?"sealed":"single")+"\\"></span><p>"+esc(money(row.price)||"No market price on file")+" x "+esc(row.qty)+esc(cond)+"</p><p class=\\"muted\\">"+esc(sourceLine(row))+"</p>"+(listed?"<p class=\\"muted\\">"+esc(listed)+"</p>":"")+"<button type=\\"button\\" class=\\"quiet\\" data-id=\\""+esc(row.id)+"\\">Remove</button>";
+    var imp=row.importLine ? "<p class=\\"your-import\\">"+esc(row.importLine)+"</p>" : "";
+    card.innerHTML="<h3><a href=\\""+esc(row.href||"#")+"\\" data-view=\\""+esc(row.id)+"\\">"+esc(row.name)+"</a></h3><span hidden data-po-slot data-po-id=\\""+esc(row.id)+"\\" data-kind=\\""+(row.kind==="sealed"?"sealed":"single")+"\\"></span><p>"+esc(money(row.price)||"No market price on file")+" x "+esc(row.qty)+esc(cond)+"</p><p class=\\"muted\\">"+esc(sourceLine(row))+"</p>"+(listed?"<p class=\\"muted\\">"+esc(listed)+"</p>":"")+imp+"<button type=\\"button\\" class=\\"quiet\\" data-id=\\""+esc(row.id)+"\\">Remove</button>";
     card.querySelector("button").onclick=function(){ remove(row.id); };
     card.querySelector("[data-view]").addEventListener("click", function(){ bumpView(row.id); });
     box.appendChild(card);
@@ -864,6 +895,7 @@ function paint(rows, summary){
   saveSnap(rows);
 }
 function remove(id){
+  forgetImport(id);
   signedIn().then(function(view){
     if(view && view.signedIn){
       fetch("/api/me",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:"remove",id:id})})
@@ -945,15 +977,17 @@ function paintImportPreview(preview){
   box.innerHTML=(preview.rows||[]).slice(0,40).map(function(row){
     if(row.ok){
       var h=row.holding;
-      return "<p>"+esc(h.name)+(h.setSlug?" · "+esc(h.setSlug):"")+" · "+esc(h.kind)+" x "+esc(h.qty)+(h.condition?" · "+esc(h.condition):"")+"</p>";
+      var imp=h.importLine?" · "+h.importLine:"";
+      var note=row.note?" · "+row.note:"";
+      return "<p>"+esc(h.name)+(h.setSlug?" · "+esc(h.setSlug):"")+" · "+esc(h.kind)+" x "+esc(h.qty)+(h.condition?" · "+esc(h.condition):"")+esc(imp)+esc(note)+"</p>";
     }
-    return "<p class=\\"muted\\">Skip: "+esc((row.input&& (row.input.name||row.input.id))||"?")+" ("+esc(row.reason)+")</p>";
+    return "<p class=\\"muted\\">Held: "+esc((row.input&& (row.input.name||row.input.id))||"row")+" ("+esc(row.note||row.reason||"")+")</p>";
   }).join("")+(preview.rows.length>40?"<p class=\\"muted\\">Showing first 40 preview lines.</p>":"");
   confirm.hidden=!(preview.accepted>0);
 }
 
 document.getElementById("csv-template").onclick=function(){
-  var text="id,name,set,qty,condition,kind,note\\ntcgcsv-1,Alpha,Demo Set,1,NM,single,example\\ntcgcsv-9,Box,Demo Set,1,,sealed,example\\n";
+  var text="id,name,set,qty,condition,kind,value,value_date,note\\ntcgcsv-1,Alpha,Demo Set,1,NM,single,,,example\\ntcgcsv-9,Box,Demo Set,1,,sealed,,,example\\n";
   var blob=new Blob([text],{type:"text/csv;charset=utf-8"});
   var a=document.createElement("a");
   a.href=URL.createObjectURL(blob);
@@ -961,7 +995,7 @@ document.getElementById("csv-template").onclick=function(){
   a.click();
   setTimeout(function(){ try{ URL.revokeObjectURL(a.href); }catch(err){} }, 1500);
   var note=document.getElementById("csv-note");
-  if(note) note.textContent="Template saved on this device. Example rows are marked in the note column.";
+  if(note) note.textContent="Saved in this browser. Example rows are marked in the note column.";
 };
 
 document.getElementById("csv-file").onchange=function(ev){
@@ -989,12 +1023,14 @@ document.getElementById("csv-confirm").onclick=function(){
   }).then(function(r){ return r.json(); }).then(function(j){
     var rows=(j&&j.holdings)||[];
     if(!rows.length){ document.getElementById("csv-note").textContent="Nothing to save."; return; }
+    var fromPreview=(importPreview.rows||[]).filter(function(row){ return row.ok&&row.holding; }).map(function(row){ return row.holding; });
+    rememberImports(fromPreview);
     signedIn().then(function(view){
       if(view&&view.signedIn){
-        fetch("/api/me",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:"merge",rows:rows})})
+        fetch("/api/me",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:"merge",rows:withoutImport(rows)})})
           .then(function(r){ return r.json(); })
           .then(function(me){
-            document.getElementById("csv-note").textContent="Saved "+rows.length+" rows to the account.";
+            document.getElementById("csv-note").textContent="Saved "+rows.length+" rows to the account. Your import stays in this browser.";
             if(me&&me.collection) paint(me.collection, me.summary||summarise(me.collection));
             document.getElementById("csv-confirm").hidden=true;
           });
@@ -1002,10 +1038,10 @@ document.getElementById("csv-confirm").onclick=function(){
       }
       var local=localRows();
       var byId={}; local.forEach(function(r){ byId[r.id]=r; });
-      rows.forEach(function(r){ byId[r.id]=r; });
+      applyImports(rows).forEach(function(r){ byId[r.id]=r; });
       var next=Object.keys(byId).map(function(k){ return byId[k]; });
       saveLocal(next); paint(next, summarise(next));
-      document.getElementById("csv-note").textContent="Saved "+rows.length+" rows on this device.";
+      document.getElementById("csv-note").textContent="Saved "+rows.length+" rows in this browser.";
       document.getElementById("csv-confirm").hidden=true;
     });
   }).catch(function(){ document.getElementById("csv-note").textContent="Save failed."; });
