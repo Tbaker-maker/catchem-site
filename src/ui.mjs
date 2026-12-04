@@ -1419,7 +1419,7 @@ img,svg,canvas,video,iframe{border-radius:var(--r-xs)}iframe,table{border-radius
 ${ROOT_CSS}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.5 var(--sans)}
 body{overflow-x:hidden;padding-bottom:88px}
-a{color:var(--accent)}
+a,a:visited,a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .skip{position:fixed;top:8px;left:12px;z-index:80;transform:translateY(-200%);background:var(--gold);color:var(--brand-ink);padding:8px 12px;border-radius:8px;font-weight:600;min-height:44px;display:inline-flex;align-items:center}
 .skip:focus,.skip:focus-visible{transform:none}
@@ -1442,7 +1442,7 @@ a{color:var(--accent)}
 .status-list{list-style:none;padding:0;margin:0}
 .status-list li{padding:8px 0;border-bottom:1px solid var(--line)}
 .site-bar .logo{font:600 26px/1 var(--serif);color:var(--txt);text-decoration:none;letter-spacing:-.03em;min-height:44px;display:inline-flex;align-items:center}
-.site-bar .logo span{color:var(--accent)}
+.site-bar .logo span{color:var(--ink)}
 a.tap,.site-foot a{min-height:44px;display:inline-flex;align-items:center}
 .menu-btn{display:none;min-height:44px}
 .site-bar nav{display:flex;flex-wrap:wrap;gap:8px 14px}
@@ -1578,7 +1578,7 @@ button.primary{background:var(--gold);color:var(--brand-ink);border-color:transp
 .po-beta{display:inline-flex;align-items:center;justify-content:center;margin-left:8px;padding:4px 9px;border-radius:999px;background:var(--brand);color:var(--brand-ink);font:600 11px/1 var(--sans);letter-spacing:.04em;white-space:nowrap}
 .po-beta-link{gap:8px;white-space:nowrap}
 .nav-more-list{display:flex;flex-direction:column}
-.nav-group{margin:10px 8px 2px;color:var(--accent);font:600 12px/1.3 var(--sans);letter-spacing:.04em}
+.nav-group{margin:10px 8px 2px;color:var(--ink);font:600 12px/1.3 var(--sans);letter-spacing:.04em}
 .nav-more>summary{list-style:none;cursor:pointer;color:var(--dim);font:500 14px/1 var(--sans);min-height:44px;display:inline-flex;align-items:center;padding:0 8px;border-radius:12px}
 .nav-more>summary::-webkit-details-marker{display:none}
 @media (min-width:1024px){
@@ -1803,7 +1803,7 @@ const ERA_SHORT = { "Mega Evolution": "ME", "Scarlet & Violet": "SV", "Sword & S
 const BROWSE_CSS = `.sb-head{display:flex;flex-direction:column;gap:12px;margin:8px 0 4px}
 .sb-head h1{margin:0;font-size:30px;letter-spacing:-.02em}
 .sb-search{width:100%;box-sizing:border-box;min-height:44px;padding:10px 16px;border-radius:14px;border:1px solid var(--line);background:var(--paper);color:inherit;font:inherit;font-size:16px;outline:none;transition:border-color .2s}
-.sb-search:focus{border-color:var(--accent)}
+.sb-search:focus{border-color:var(--ink)}
 .sb-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0;-webkit-overflow-scrolling:touch}
 .sb-chips::-webkit-scrollbar{display:none}
 .sb-chip{flex:none;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--dim);font:inherit;font-size:14px;display:inline-flex;align-items:center;cursor:pointer;text-decoration:none;transition:background .2s,border-color .2s,color .2s}
@@ -1835,7 +1835,7 @@ a.sb-card:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.sb-face{animation:none}a.sb-card{transition:none}}
 .sb-name{font-size:14px;font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .sb-meta{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim);flex-wrap:wrap}
-.sb-pill{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--raised);color:var(--accent);border:1px solid var(--line)}
+.sb-pill{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--raised);color:var(--ink);border:1px solid var(--line)}
 .sb-count{font-size:12px;color:var(--dim)}
 .sb-none{text-align:center;color:var(--dim);padding:40px 0}`;
 const BROWSE_JS = `<script>(function(){var q=document.getElementById("q"),cards=[].slice.call(document.querySelectorAll("a.sb-card")),eras=[].slice.call(document.querySelectorAll("section.sb-era")),none=document.getElementById("sb-none"),sort="new",era="",sealed=false;
@@ -2772,7 +2772,7 @@ const SINGLE_CSS = `
 .cp-set a{color:inherit;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
 .card-page h1{margin:0;font:600 34px/1.05 var(--serif);letter-spacing:-.03em;overflow-wrap:anywhere}
 .cp-price{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:8px;margin:12px 0 2px;max-width:100%;min-width:0;white-space:normal}
-.cp-now{font:600 34px/1.1 var(--serif);color:var(--accent);letter-spacing:-.03em;min-width:0;overflow-wrap:anywhere}
+.cp-now{font:600 34px/1.1 var(--serif);color:var(--ink);letter-spacing:-.03em;min-width:0;overflow-wrap:anywhere}
 .cp-date{font:500 13px/1 var(--sans);color:var(--dim)}
 .cp-src{margin:0 0 8px;color:var(--dim);font:500 13px/1.3 var(--sans)}
 .cp-wins{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0 0}
@@ -2782,7 +2782,7 @@ const SINGLE_CSS = `
 .cond-block{margin:10px 0 0;min-width:0;max-width:100%}
 .cond-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;min-width:0;max-width:100%;overflow-x:clip}
 .cond-chip{appearance:none;min-height:44px;min-width:44px;max-width:100%;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--veil);color:inherit;font:600 14px/1.2 var(--sans);overflow-wrap:anywhere;text-align:center}
-.cond-chip[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.cond-chip[aria-pressed="true"]{border-color:var(--ink);color:var(--ink)}
 .cond-chip small{display:block;font:500 12px/1.25 var(--sans);color:var(--dim);font-weight:500}
 .cond-print{margin:8px 0 4px;color:var(--dim);font:600 13px/1.2 var(--sans)}
 .cp-cond,.cp-gap{margin:6px 0 0;font:500 14px/1.35 var(--sans)}
@@ -3447,9 +3447,9 @@ export function renderCard(card, stamp, opts = {}) {
   const factsHtml = renderFacts(held ? {} : { market: shown, low: Number(fact?.low) > 0 ? fact.low : (Number(card.low) > 0 ? card.low : null), lowDate: endDay, date: showMarket ? "" : endDay, source: sourceLine(card), extras: statExtras });
   const askFallback = !price && Number(card.askPrice) > 0 ? money(card.askPrice) : "";
   const priceHtml = price
-    ? `<p class="px"><span style="font:600 40px/1 var(--serif);color:var(--accent)">${price}</span>${priceKnow(card, endDay, opts)}</p>`
+    ? `<p class="px"><span style="font:600 40px/1 var(--serif);color:var(--ink)">${price}</span>${priceKnow(card, endDay, opts)}</p>`
     : (askFallback
-      ? `<p class="px"><span style="font:600 40px/1 var(--serif);color:var(--accent)">${askFallback}</span>${priceKnow(card, endDay, opts, "eBay asks")}</p>`
+      ? `<p class="px"><span style="font:600 40px/1 var(--serif);color:var(--ink)">${askFallback}</span>${priceKnow(card, endDay, opts, "eBay asks")}</p>`
       : `<p class="px">Price being checked</p>`);
   const factCopy = productCopyFact({ card, opts, endDay, series: held ? [] : priceSeries, held: held || !(Number(shown) > 0), price: shown, listings: sealedListings });
   const body = withItemSections(`<main id="main" tabindex="-1" class="wrap product-glance">
@@ -4896,7 +4896,7 @@ export function renderDive(doc, stamp, opts = {}) {
 <h1>${esc(doc.name || doc.id)}</h1>
 ${imageTag(officialSrc({ id: doc.tcgcsvId, kind: "sealed", name: doc.name, subtype: latest.subtype }, null).src, "card", doc.name || "", { kind: "sealed", name: doc.name, subtype: latest.subtype, catalogueCrop: false })}
 <p class="muted">${esc(latest.set || "")} · ${esc(latest.subtype || "")} · as of ${esc(doc.asOf || "")}</p>
-<p class="price" style="font:600 28px/1 var(--serif);color:var(--accent)">${price || naChip()}</p>
+<p class="price" style="font:600 28px/1 var(--serif);color:var(--ink)">${price || naChip()}</p>
 <p class="muted">${esc(priceLabel)}. ${esc(medianNote)}.${hasAsk ? ` ${listingsHtml} eBay listings counted.` : ""}</p>
 ${buyoutLine}
 ${chartBox(hist, hasAsk ? "Median ask, daily" : "TCGplayer market, daily")}
@@ -5103,7 +5103,7 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
   .fl-scroll.up-strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:12px;max-height:none;overflow:visible;padding:4px 0 14px;-webkit-mask-image:none;mask-image:none}
   .up-strip .fl-item{width:auto;min-width:0}
   .up-strip .fl-row{align-items:center;min-height:112px}
-  .up-strip .fl-row img,.up-strip .fl-ph{flex:0 0 84px;width:84px;height:116px;border-radius:12px;box-shadow:0 8px 18px rgba(20,24,43,.12)}
+  .up-strip .fl-row img,.up-strip .fl-ph{flex:0 0 84px;width:84px;height:116px;border-radius:12px;box-shadow:0 8px 18px rgba(22,22,22,.12)}
   .fl-copy{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:4px}
   .fl-pill{display:inline-flex;align-items:center;align-self:flex-start;min-height:28px;padding:0 8px;border-radius:999px;background:var(--veil);font:600 12px/1 var(--sans)}
   .fl-pill.is-up{color:var(--up)}
@@ -5138,7 +5138,7 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
   .track-sheet.open{display:flex;flex-direction:column;gap:10px;position:fixed;z-index:30;left:12px;right:12px;bottom:12px;max-width:440px;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px}
   .track-sheet label{min-height:44px;display:flex;gap:8px;align-items:center}
   .track-sheet button,.track-sheet input,.track-sheet select{min-height:44px}
-  .feed-card .price{font:600 28px/1 var(--serif);color:var(--accent);margin:0}
+  .feed-card .price{font:600 28px/1 var(--serif);color:var(--ink);margin:0}
   .feed-card .chg{display:flex;flex-wrap:wrap;gap:8px}
   .feed-card .chg b{font-weight:600}
   .feed-acts{display:flex;flex-wrap:wrap;gap:8px}
@@ -5164,7 +5164,7 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
   .deep-bar-v{text-align:right;font-variant-numeric:tabular-nums}
   .read-nav button{min-height:44px;flex:1 1 0}
   .feed-slide .read-nav{position:absolute;left:0;right:0;top:72px;z-index:2;justify-content:space-between;pointer-events:none;gap:0}
-  .feed-slide .read-nav button{pointer-events:auto;min-width:44px;width:44px;flex:0 0 44px;padding:0;background:transparent;border-color:transparent;color:var(--accent);font:600 34px/1 var(--sans);opacity:.9}
+  .feed-slide .read-nav button{pointer-events:auto;min-width:44px;width:44px;flex:0 0 44px;padding:0;background:transparent;border-color:transparent;color:var(--ink);font:600 34px/1 var(--sans);opacity:.9}
   .feed-slide .read-nav.hint button{opacity:.4}
   .feed-slide.no-art{padding-top:48px}
   .feed-slide.no-art .read-nav{top:0}
@@ -5196,7 +5196,7 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
   .feed-stage .feed-card.fact-card,.feed-stage.is-news .feed-card{flex:0 0 auto;width:100%}
   .news-bar{position:static;z-index:4;background:var(--bg);padding:8px 0 0}
   .news-bar .read-nav{position:static;pointer-events:auto;gap:8px}
-  .news-bar .read-nav button,.news-bar .read-nav.hint button{width:auto;flex:1 1 0;min-height:44px;padding:0 12px;background:var(--surface);border:1px solid var(--accent);color:var(--accent);border-radius:12px;font:600 16px/1 var(--sans);opacity:1}
+  .news-bar .read-nav button,.news-bar .read-nav.hint button{width:auto;flex:1 1 0;min-height:44px;padding:0 12px;background:var(--surface);border:1px solid var(--ink);color:var(--ink);border-radius:12px;font:600 16px/1 var(--sans);opacity:1}
   .swipe-hint{margin:0 0 6px;text-align:center;color:var(--dim);font:500 13px/1.3 var(--sans)}
   .mon-btn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;background:var(--paper);color:var(--accent);border:1px solid var(--brand);border-radius:10px;min-height:48px;padding:0 16px;font:600 16px/1 var(--sans);text-decoration:none}
   .mon-list{display:flex;flex-direction:column;gap:6px;margin:0}
@@ -8260,8 +8260,8 @@ export function renderPractice(sets, slug, setDoc, pool, stamp, opts = {}) {
 .pp-front{transform:rotateY(180deg);background:transparent}.pp-front img,.pp-front .tile{width:100%;height:100%;object-fit:contain;background:transparent;border-radius:10px}
 .pp-card img.card-face{width:100%;border-radius:10px;background:transparent}
 .pp-hit .pp-front{box-shadow:0 0 0 3px var(--gold),0 0 28px 6px rgba(232,192,90,.75)}
-.pp-hit .pp-front::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,var(--veil) 45%,rgba(120,220,255,.35) 52%,transparent 65%);background-size:250% 100%;mix-blend-mode:screen;animation:ppShine 1.6s linear infinite}
-.pp-rh .pp-front::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,0,150,.18),rgba(0,200,255,.18),rgba(255,230,0,.18));mix-blend-mode:screen}
+.pp-hit .pp-front::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,var(--veil) 45%,rgba(255,210,63,.45) 52%,transparent 65%);background-size:250% 100%;mix-blend-mode:screen;animation:ppShine 1.6s linear infinite}
+.pp-rh .pp-front::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,210,63,.28),rgba(255,210,63,.18),rgba(255,230,0,.18));mix-blend-mode:screen}
 @keyframes ppShine{from{background-position:150% 0}to{background-position:-100% 0}}
 .pp-shake{animation:ppShake .4s}@keyframes ppShake{0%,100%{transform:none}25%{transform:translate(-4px,2px)}50%{transform:translate(4px,-2px)}75%{transform:translate(-2px,1px)}}
 .pp-burst{position:absolute;inset:0;pointer-events:none;overflow:visible}.pp-burst i{position:absolute;left:50%;top:40%;width:8px;height:12px;border-radius:2px;animation:ppPop 1s ease-out forwards}

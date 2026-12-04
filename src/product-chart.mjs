@@ -191,7 +191,7 @@ html.pc-cam .cp-photo{grid-column:1;grid-row:1}
 html.pc-cam .cp-id > h1,html.pc-cam .cp-id > .cp-price,html.pc-cam .cp-id > .cp-src,html.pc-cam .cp-id > .sum-strip,html.pc-cam .cp-id > .list-note,html.pc-cam .cp-id > .chg,html.pc-cam .cp-id > .chg-src{grid-column:1}
 html.pc-cam .cp-id > *:not(h1):not(.cp-price):not(.cp-src):not(.sum-strip):not(.list-note):not(.chg):not(.chg-src){display:none!important}
 html.pc-cam .cp-charts{grid-column:2;grid-row:1;align-self:start;margin:0}
-html.pc-cam .cp-now{font:600 64px/1 var(--serif)!important;color:var(--accent)}
+html.pc-cam .cp-now{font:600 64px/1 var(--serif)!important;color:var(--ink)}
 html.pc-cam .cp-date,html.pc-cam .cp-src{font:500 22px/1.3 var(--sans)!important}
 html.pc-cam .md-sold,html.pc-cam .md-pop{display:none!important}
 .md-cam{display:none}
@@ -310,7 +310,7 @@ function cam(on){document.documentElement.classList.toggle("pc-cam",on);document
 function mount(fig){if(fig.dataset.ready)return;fig.dataset.ready="1";
 var P=JSON.parse(fig.getAttribute("data-p")||"[]"),L0=JSON.parse(fig.getAttribute("data-l")||"[]"),S=JSON.parse(fig.getAttribute("data-s")||"[]"),L=L0;
 var svg=fig.querySelector(".hc-svg"),plot=fig.querySelector(".hc-plot"),tip=fig.querySelector(".hc-tip"),gls=fig.querySelector(".hc-gls"),tags=fig.querySelector(".pc-tags"),ax=fig.querySelector(".hc-axis"),ul=fig.querySelector(".pc-ul"),ur=fig.querySelector(".pc-ur"),priceEl=fig.querySelector(".hc-price"),dateEl=fig.querySelector(".hc-date");
-var W=600,H=220,PT=16,PB=6,GOLD="var(--accent)",GREEN="var(--up)",gid="pg"+Math.random().toString(36).slice(2,8);
+var W=600,H=220,PT=16,PB=6,GOLD="var(--ink)",GREEN="var(--up)",gid="pg"+Math.random().toString(36).slice(2,8);
 var view=fig.getAttribute("data-view")||"price",days=0,st={};
 var Preal=function(arr){return arr.filter(function(p){return !p[3];});};
 function draw(){

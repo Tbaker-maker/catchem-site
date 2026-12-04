@@ -776,7 +776,7 @@ const SITE_SKIN = `<link rel="stylesheet" href="https://fonts.googleapis.com/css
 img,svg,canvas,video,iframe{border-radius:var(--r-xs)}iframe,table{border-radius:var(--r-md)}input,select,textarea,button{border-radius:var(--r-sm)}dialog{border-radius:var(--r-lg)}.dock{border-radius:var(--r-lg) var(--r-lg) 0 0}img.card-face,.card-face{border-radius:var(--r-card)!important}
 ${ROOT_CSS}
 html,body{background:var(--paper);color:var(--ink);font:400 16px/1.5 var(--sans)}
-a{color:var(--accent)}
+a,a:visited,a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
 body>header{display:none}
 main{max-width:1040px;padding:18px 16px calc(28px + env(safe-area-inset-bottom))}
 .banner{font:500 28px/1.15 var(--display);letter-spacing:-.02em;color:var(--ink);border-bottom:1px solid var(--line)}
@@ -789,7 +789,7 @@ main{max-width:1040px;padding:18px 16px calc(28px + env(safe-area-inset-bottom))
 }
 .ghost,.media button.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
 textarea,input[type="search"],.tiny{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:10px;font-family:var(--sans)}
-button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--accent)}
+button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--ink)}
 @media(max-width:389px){.banner{font-size:22px}}
 @media(max-height:800px){#banner{display:block}}
 </style>`;

@@ -278,7 +278,7 @@ const CSS = `
 .brief-sec{display:flex;flex-direction:column;gap:8px}
 .brief-sec header{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .brief-sec h3{margin:0;font:600 16px/1.3 var(--sans)}
-.score-pill{font:600 28px/1.1 var(--serif);color:var(--accent)}
+.score-pill{font:600 28px/1.1 var(--serif);color:var(--ink)}
 .progress{height:10px;border-radius:999px;background:var(--paper);overflow:hidden;margin:6px 0}
 .progress>span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--brand),var(--brand));width:0;transition:width .45s ease}
 .celebrate{padding:12px 14px;border-radius:16px;border:1px solid rgba(212,175,55,.45);background:rgba(212,175,55,.10);color:var(--accent);font:600 16px/1.35 var(--sans)}
@@ -286,13 +286,13 @@ const CSS = `
 .celebrate .share-actions{display:flex;flex-wrap:wrap;gap:8px}
 .celebrate .share-actions button{min-height:44px;min-width:44px;padding:0 14px;border-radius:999px;border:1px solid rgba(212,175,55,.45);background:var(--scrim);color:var(--ink);font:600 14px/1 var(--sans);cursor:pointer}
 .celebrate .share-preview{width:min(100%,280px);height:auto;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
-.streak{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);font:600 13px/1.2 var(--sans);color:var(--accent)}
+.streak{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);font:600 13px/1.2 var(--sans);color:var(--dim)}
 .mem details.rowcard{gap:10px}
 .mem details.rowcard>summary{cursor:pointer;font:600 18px/1.3 var(--sans);list-style:none}
 .mem details.rowcard>summary::-webkit-details-marker{display:none}
 .mem .empty-cta{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
 @media(max-width:700px){.grid2,.goal-row{grid-template-columns:1fr}}
-.mem .muted{color:var(--accent);opacity:1}
+.mem .muted{color:var(--dim);opacity:1}
 .mem button.quiet,.mem a.quiet{min-height:44px;min-width:44px;padding:0 12px}
 .mem #hits{display:flex;flex-direction:column;gap:6px}
 .mem #hits button{width:100%;justify-content:flex-start;text-align:left}
