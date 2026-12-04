@@ -23,10 +23,10 @@ assert.ok(page.includes("Price as of "), "a stale row is labelled with its date"
 const dateScript = page.slice(page.indexOf("function priceLine"), page.indexOf("function pidOf"));
 const dateCtx = { result: "" };
 vm.runInNewContext("function html(s){return String(s==null?'':s)}\n" + dateScript + "\nresult = priceLine({ priceDate: '2026-10-17', stale: true, price: 13.99 });", dateCtx);
-assert.ok(dateCtx.result.includes("Price as of 2026-10-17") && dateCtx.result.includes("promo-old"), "stale fixture shows its own date and the stale label");
+assert.ok(dateCtx.result.includes("Price as of Oct 17, 2026") && dateCtx.result.includes("promo-old") && !dateCtx.result.includes("2026-10-17"), "stale fixture shows its own date and the stale label");
 const freshCtx = { result: "" };
 vm.runInNewContext("function html(s){return String(s==null?'':s)}\n" + dateScript + "\nresult = priceLine({ priceDate: '2026-12-03', price: 14.15 });", freshCtx);
-assert.ok(freshCtx.result.includes("2026-12-03") && !freshCtx.result.includes("Price as of"), "a current row shows its date without the old label");
+assert.ok(freshCtx.result.includes("Dec 3, 2026") && !freshCtx.result.includes("Price as of") && !freshCtx.result.includes("2026-12-03"), "a current row shows its date without the old label");
 const promoJs = page.slice(page.indexOf("function priceLine"), page.indexOf("function draw"));
 assert.ok(promoJs.includes("if(row.set)") && promoJs.includes("if(row.variant)") && promoJs.includes("priceLine(row)") && !promoJs.includes("var when="), "set, number, variant, and the row's own date");
 assert.ok(!page.includes("Near Mint") && !/\bNM\b/.test(page.slice(page.indexOf("promo-page"))), "no condition label");

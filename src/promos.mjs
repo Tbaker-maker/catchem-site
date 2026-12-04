@@ -83,9 +83,20 @@ function arrow(trend){
   return '<span class="promo-trend '+dir+'">'+mark+" "+html(text)+" "+html(trend.label)+"</span>";
 }
 function priceLine(row){
-  var day="";
-  if(row&&row.priceDate) day=String(row.priceDate);
-  else if(row&&row.trend&&row.trend.to) day=String(row.trend.to);
+  function spoken(iso){
+    var s=String(iso||"").slice(0,10);
+    var p=s.split("-");
+    if(p.length!==3 || p[0].length!==4 || p[1].length!==2 || p[2].length!==2) return "";
+    var months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    var mo=Number(p[1]);
+    var da=Number(p[2]);
+    if(!(mo>=1 && mo<=12 && da>=1 && da<=31)) return "";
+    return months[mo-1]+" "+da+", "+p[0];
+  }
+  var raw="";
+  if(row&&row.priceDate) raw=String(row.priceDate);
+  else if(row&&row.trend&&row.trend.to) raw=String(row.trend.to);
+  var day=spoken(raw);
   if(!day) return "";
   var text=row.stale?("Price as of "+day):day;
   var cls=row.stale?"muted promo-old":"muted";
