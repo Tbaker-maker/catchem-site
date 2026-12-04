@@ -2,7 +2,7 @@
 import { banGuard } from "../src/advice-rules.mjs";
 // Whole pages carry code comments, so dashes are checked by their own assertion here.
 const PAGE = { skipKinds: ["house"] };
-import { readSheet, cleanTitle, applyLeadWindow, feeNoteText, numbersTable } from "../src/read-sheet.mjs";
+import { readSheet, cleanTitle, applyLeadWindow, feeNoteText, numbersTable, factCards, honestGapHeadline, readWindowLine } from "../src/read-sheet.mjs";
 import { historyChart } from "../src/history-chart.mjs";
 let fail = 0;
 const t = (n, c) => { if (c) console.log("ok  ", n); else { fail++; console.error("FAIL", n); } };
@@ -72,5 +72,59 @@ t("tooltip names the source", chart.includes("srcOf(p)") || !chart.includes("<sc
   t("a lead from a different window is not copied", other.fromPrice == null);
   const empty = numbersTable({ ...bare, windowDays: 0, startDate: "", endDate: "" }, { id: bare.id });
   t("a high read with no window and no lead omits the price rows", cellOf(empty, "Change") === "" && cellOf(empty, "Start price") === "" && cellOf(empty, "Fee note") === "" && !empty.includes("<td>-</td>"));
+}
+{
+  const g = {
+    id: "streak-tcgcsv-728590", price: 71.65, changePct: 94.1,
+    startDate: "2026-11-25", endDate: "2026-12-02", windowDays: 7,
+    headline: "Up 42% in a week: from $50.58 on Nov 25 to $71.65 on Dec 2.",
+  };
+  const receipt = { facts: [{ nums: { lead: { from: ["2026-11-25", 50.58], to: ["2026-12-02", 71.65], days: 7 } } }] };
+  const filled = applyLeadWindow(g, receipt);
+  const table = numbersTable(filled, { id: g.id, item: { price: 71.65, priceAsOf: "2026-12-02" } });
+  const fee = feeNoteText(50.58, 71.65);
+  t("the change cell, the lead and the fee note share one start", filled.changePct === 41.7 && filled.fromPrice === 50.58 && cellOf(table, "Change") === "+41.7%" && cellOf(table, "Fee note") === fee && !cellOf(table, "Change").includes("94.1"));
+}
+{
+  const read = {
+    id: "deep-recovery-tcgcsv-84773", price: 365, startDate: "2026-08-31", endDate: "2026-12-02",
+    tiles: { price: { pct: 19, days: 21, from: 306.66, fromDate: "2026-11-11" } },
+    chart: { points: [["2026-08-31", 800], ["2026-09-07", 800], ["2026-12-02", 365]] },
+  };
+  const facts = {
+    id: read.id, asOf: "2026-12-02",
+    item: { price: 365, priceAsOf: "2026-12-02" },
+    line: "86 days after the $800.00 high (Sep 7, 2026).",
+    range: { from: "2026-08-31", high: { price: 800, date: "2026-09-07" }, low: { price: 164.89, date: "2026-09-12" }, daysSinceHigh: 86, fromHighPct: 54.4, now: { price: 365, date: "2026-12-02" } },
+    change: { d7: { pct: 19, from: "2026-11-11", to: "2026-12-02", p0: 306.66, p1: 365 } },
+  };
+  const table = numbersTable(read, facts);
+  t("one window: the chart start, not the 21-day tile", cellOf(table, "Change") === "-54.4%" && cellOf(table, "Period") === "93 days" && cellOf(table, "Start price") === "$800.00" && cellOf(table, "Start date") === "Aug 31, 2026" && !table.includes("306.66") && !table.includes("+19.0%"));
+  const sheet = readSheet(read, { facts, reads: [] });
+  t("the peak date is the first day of that same series", sheet.includes("High $800.00 on Aug 31, 2026") && !sheet.includes("Sep 7"));
+  t("a trend line from another window is dropped", readWindowLine("Up 121.4% from Sep 26 to Dec 2. Up over 7 days.", read) === "");
+  t("a trend line on the read's own dates stays", readWindowLine("Down 54.4% from Aug 31 to Dec 2.", read).includes("Aug 31"));
+  t("a read with no dates keeps its trend line", readWindowLine("Up 10% from Sep 1 to Oct 13.", { headline: "Quiet" }).includes("Sep 1"));
+}
+{
+  const gap = { id: "deep-sealedgap-sv5-pack", startDate: "2026-09-26", endDate: "2026-12-02", chart: { points: [["2026-09-26", 10.3], ["2026-12-02", 7]] } };
+  const facts = { id: gap.id, item: { price: 10.95, priceAsOf: "2026-12-02" }, change: { d7: { pct: 1.2, from: "2026-11-25", to: "2026-12-02", p0: 10.82, p1: 10.95 } } };
+  const table = numbersTable(gap, facts);
+  t("a ratio chart is not a dollar window and does not borrow a 7-day move", cellOf(table, "Change") === "" && cellOf(table, "Period") === "" && cellOf(table, "Start price") === "" && !table.includes("10.82") && !table.includes("+1.2%"));
+}
+{
+  const head = "Gastly costs 4.2x the sealed price on Dec 2, from 10.3x on Sep 26.";
+  const lines = ["Temporal Forces Booster Pack: $9.45 (Sep 26) to $10.95 (Dec 2).", "Gastly: $97.30 (Sep 26) to $76.69 (Dec 2)."];
+  const fixed = honestGapHeadline(head, lines);
+  t("a displayed ratio is recomputed from the dollar lines", fixed.includes("costs 7x") && fixed.includes("from 10.3x") && !fixed.includes("4.2x"));
+  const bare = honestGapHeadline("Gastly costs 4.2x the sealed price on Dec 2, from 3.3x on Sep 26.", ["Pack: $10.95 (Dec 2).", "Gastly: $76.69 (Dec 2)."]);
+  t("a past ratio is dropped when a past price is missing", bare.includes("costs 7x") && !/from\s+[\d.]+x/.test(bare) && !bare.includes("Sep 26"));
+}
+{
+  const lag = numbersTable(
+    { id: "deep-recovery-tcgcsv-84773", price: 365, endDate: "2026-12-02" },
+    { id: "deep-recovery-tcgcsv-84773", item: { price: 365, priceAsOf: "2026-12-02" }, listings: { n: 2, date: "2026-12-01" } },
+  );
+  t("listings keep their own day when the price day is later", cellOf(lag, "Listings counted") === "2 on Dec 1, 2026" && cellOf(lag, "Price").includes("Dec 2, 2026") && !cellOf(lag, "Listings counted").includes("Dec 2"));
 }
 if (fail) process.exit(1);

@@ -1,6 +1,6 @@
 // 12-month low and high under the price chart. Numbers come from the series passed in.
 import { mergeHistory } from "../src/history-chart.mjs";
-import { renderCard, yearRange, yearRangeHtml } from "../src/ui.mjs";
+import { renderCard, yearRange, yearRangeHtml, rangeMarker, seriesFacts } from "../src/ui.mjs";
 
 let fail = 0;
 function iso(off, from = "2026-10-12") {
@@ -35,7 +35,13 @@ const yearHtml = yearRangeHtml(yearPts, "2026-10-12");
 check("12-month line", yearHtml.startsWith('<div class="yr"><p class="yr-line">12-month low $5.00') && yearHtml.includes(" · high $20.00 (") && !/\u2014|No data/i.test(yearHtml));
 
 const tied = yearRange([["2026-10-01", 5], ["2026-10-05", 5], ["2026-10-12", 9]], "2026-10-12");
-check("a tied low keeps the later date", tied && tied.lowDate === "2026-10-05" && tied.highDate === "2026-10-12" && tied.at === 100);
+check("a tied low keeps the first day it was reached", tied && tied.lowDate === "2026-10-01" && tied.highDate === "2026-10-12" && tied.at === 100);
+const tiedHigh = yearRange([["2026-10-01", 9], ["2026-10-05", 9], ["2026-10-12", 4]], "2026-10-12");
+check("a tied high keeps the first day", tiedHigh && tiedHigh.highDate === "2026-10-01" && tiedHigh.lowDate === "2026-10-12");
+const marker = rangeMarker([[iso(-200), 3], [iso(-100), 9], [iso(-40), 9], [iso(0), 6]], "2026-10-12");
+check("a tied 6-month high is the first day", marker.text.includes("6-month high $9.00 on " + iso(-100)) && !marker.text.includes(iso(-40)));
+const series = seriesFacts([["2026-12-02", 3010.39], ["2026-12-03", 3010.39]], "2026-12-03");
+check("a tied series high is the first day", series && series.highOn === "2026-12-02" && series.lowOn === "2026-12-02");
 const flat = yearRange([["2026-10-01", 5], ["2026-10-12", 5]], "2026-10-12");
 check("a flat series sits in the middle", flat && flat.at === 50 && flat.text.includes("low $5.00") && flat.text.includes("high $5.00"));
 check("one price is not a range", yearRangeHtml([["2026-10-12", 5]], "2026-10-12") === "");

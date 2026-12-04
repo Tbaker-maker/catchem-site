@@ -313,9 +313,17 @@ export function factCards(f, read) {
   const r = f.range;
   let range = "";
   if (r && r.high && r.low && dayLabel(r.high.date) && dayLabel(r.low.date) && r.high.date !== r.low.date) {
+    const seriesHi = seriesHighPoint(read?.chart?.points);
+    let high = r.high;
+    let daysSinceHigh = r.daysSinceHigh;
+    if (seriesHi && Math.abs(seriesHi[1] - Number(r.high.price)) <= 0.02) {
+      high = { price: Number(r.high.price), date: seriesHi[0] };
+      const nowDay = String(r.now?.date || f.asOf || "").slice(0, 10);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(nowDay)) daysSinceHigh = daysBetween(seriesHi[0], nowDay);
+    }
     const lines = [
-      `High ${money(r.high.price)} on ${dayLabel(r.high.date)}. Low ${money(r.low.price)} on ${dayLabel(r.low.date)}.`,
-      r.daysSinceHigh > 0 && Number.isFinite(r.fromHighPct) ? `${r.daysSinceHigh} ${r.daysSinceHigh === 1 ? "day" : "days"} since the last high, now ${Math.abs(r.fromHighPct)}% under it.` : (r.daysSinceHigh === 0 ? "At its high on file tonight." : ""),
+      `High ${money(high.price)} on ${dayLabel(high.date)}. Low ${money(r.low.price)} on ${dayLabel(r.low.date)}.`,
+      daysSinceHigh > 0 && Number.isFinite(r.fromHighPct) ? `${daysSinceHigh} ${daysSinceHigh === 1 ? "day" : "days"} since the last high, now ${Math.abs(r.fromHighPct)}% under it.` : (daysSinceHigh === 0 ? "At its high on file tonight." : ""),
       f.rank && f.rank.rank > 0 ? `No. ${f.rank.rank} of ${f.rank.of} by price in ${f.rank.set}.` : "",
     ].filter(Boolean);
     range = `<article class="rd-card" data-bd="range"><h3>${esc(dayLabel(r.from) ? `High and low, ${dayLabel(r.from)} to ${dayLabel(r.now?.date || f.asOf)}` : "High and low")}</h3>${lines.map((x) => `<p>${esc(x)}</p>`).join("")}<p class="muted">${esc(`TCGplayer market, ${dayLabel(r.from)} to ${dayLabel(r.now?.date || f.asOf)}`)}</p></article>`;
@@ -422,29 +430,141 @@ export function feeNoteText(start, end) {
   return `At a ${Math.round(FEE_RATE * 100)}% selling fee the move is ${signedOne(gross)} gross and ${signedOne(net)} net. Fees vary by marketplace.`;
 }
 
+// The Nx on a sealed-vs-top headline has to be the two dollar lines. A past ratio stays only when both past prices are on those lines.
+export function honestGapHeadline(headline, lines) {
+  const times = (num, den) => {
+    const n = Number(num) / Number(den);
+    if (!(n > 0) || !Number.isFinite(n)) return null;
+    return n < 1 ? Math.round(n * 100) / 100 : Math.round(n * 10) / 10;
+  };
+  const dollars = (line) => [...String(line || "").matchAll(/\$(\d{1,3}(?:,\d{3})*(?:\.\d+)?|\d+(?:\.\d+)?)/g)].map((m) => Number(String(m[1]).replace(/,/g, "")));
+  const h = String(headline || "");
+  if (!/costs\s+[\d.]+x/i.test(h)) return h;
+  const rows = (Array.isArray(lines) ? lines : []).map(dollars).filter((xs) => xs.length);
+  if (rows.length < 2) return h;
+  const sealed = rows[0];
+  const card = rows[1];
+  const sealedNow = sealed.length >= 2 ? sealed[1] : sealed[0];
+  const cardNow = card.length >= 2 ? card[1] : card[0];
+  const sealedPast = sealed.length >= 2 ? sealed[0] : null;
+  const cardPast = card.length >= 2 ? card[0] : null;
+  const nowX = times(cardNow, sealedNow);
+  if (!(nowX > 0)) return h;
+  let out = h.replace(/costs\s+[\d.]+x/i, "costs " + nowX + "x");
+  const thenX = sealedPast > 0 && cardPast > 0 ? times(cardPast, sealedPast) : null;
+  if (!(thenX > 0)) out = out.replace(/,\s*from\s+[\d.]+x\s+on\s+[^.]*/i, "");
+  else out = out.replace(/from\s+[\d.]+x/i, "from " + thenX + "x");
+  return out.replace(/\s+\./g, ".").replace(/\.\.+/g, ".");
+}
+
+// A "from Mon D to Mon D" line stays only when those dates are this read's window.
+export function readWindowLine(line, read) {
+  const text = String(line || "");
+  const m = text.match(/\b(?:Up|Down)\s+[0-9.,]+%\s+from\s+([A-Z][a-z]{2}\s+\d{1,2})(?:\s+to\s+([A-Z][a-z]{2}\s+\d{1,2}))?/);
+  if (!m) return text;
+  const label = (iso) => {
+    const s = String(iso || "").slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return "";
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    return months[Number(s.slice(5, 7)) - 1] + " " + Number(s.slice(8, 10));
+  };
+  const start = label(read && read.startDate);
+  const end = label(read && read.endDate);
+  if (!start || !end) return text;
+  if (m[1] !== start) return "";
+  if (m[2] && m[2] !== end) return "";
+  return text;
+}
+
+// A facts sentence that names a different high date than this read's series is left out.
+export function seriesHighLine(text, read) {
+  const line = String(text || "");
+  const hi = seriesHighPoint(read?.chart?.points);
+  if (!hi || !line) return line;
+  const m = line.match(/high(?:[^.]{0,80}?)\b((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2})(?:,\s*\d{4})?/i);
+  if (!m) return line;
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const short = months[Number(hi[0].slice(5, 7)) - 1] + " " + Number(hi[0].slice(8, 10));
+  return m[1] === short ? line : "";
+}
+
 function daysBetween(a, b) {
   const x = Date.parse(String(a || "").slice(0, 10));
   const y = Date.parse(String(b || "").slice(0, 10));
   return Number.isFinite(x) && Number.isFinite(y) && y > x ? Math.round((y - x) / 86400000) : 0;
 }
 
+// First day of the highest price. A later day at the same price is not a new high.
+export function seriesHighPoint(points) {
+  let hi = null;
+  const pts = [];
+  for (const p of points || []) {
+    if (!Array.isArray(p)) continue;
+    const day = String(p[0] || "").slice(0, 10);
+    const val = Number(p[1]);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !(val > 0)) continue;
+    pts.push([day, val]);
+  }
+  pts.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+  for (const p of pts) if (!hi || p[1] > hi[1]) hi = p;
+  return hi;
+}
+
+// Dollar points only. A ratio chart (7, 10.3) is not a price, so the end point has to match the read's price.
+function dollarSeries(read) {
+  const pts = [];
+  for (const p of read?.chart?.points || []) {
+    if (!Array.isArray(p)) continue;
+    const day = String(p[0] || "").slice(0, 10);
+    const val = Number(p[1]);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !(val > 0)) continue;
+    pts.push([day, val]);
+  }
+  if (pts.length < 2) return null;
+  pts.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+  const end = pts[pts.length - 1];
+  const price = Number(read?.toPrice > 0 ? read.toPrice : read?.price);
+  const endDate = String(read?.endDate || "").slice(0, 10);
+  if (!(price > 0) || Math.abs(end[1] - price) > 0.02) return null;
+  if (endDate && end[0] !== endDate) return null;
+  return pts;
+}
+
 // The read's own dates, when that window has a price. Otherwise the priced window on the facts file.
-// A dated window with no start price is not used: it is how a high read showed dashes under a sentence that named the dollars.
+// A dated window with no start price and no own change is left out. It must not borrow another window.
 function pickWindow(read, f) {
   const own = {
     from: String(read?.startDate || "").slice(0, 10),
     to: String(read?.endDate || "").slice(0, 10),
   };
   if (dayLabel(own.from) && dayLabel(own.to) && own.to > own.from) {
-    const p0 = Number(read?.fromPrice ?? read?.tiles?.price?.from);
-    const p1 = Number(read?.toPrice ?? read?.price);
-    const given = read?.changePct != null && read?.changePct !== "" ? Number(read.changePct) : NaN;
+    const series = dollarSeries(read);
+    let p0 = Number(read?.fromPrice);
+    if (!(p0 > 0) && series) {
+      const hit = series.find((p) => p[0] === own.from);
+      if (hit) p0 = hit[1];
+    }
+    const tile = read?.tiles?.price;
+    if (!(p0 > 0) && tile && String(tile.fromDate || "").slice(0, 10) === own.from && Number(tile.from) > 0) p0 = Number(tile.from);
+    let p1 = Number(read?.toPrice);
+    if (!(p1 > 0) && series) {
+      const end = series[series.length - 1];
+      if (end[0] === own.to) p1 = end[1];
+    }
+    if (!(p1 > 0)) p1 = Number(read?.price);
     const fromPrice = p0 > 0 ? p0 : 0;
     const toPrice = p1 > 0 ? p1 : 0;
-    const pct = Number.isFinite(given) ? given : (fromPrice && toPrice ? ((toPrice - fromPrice) / fromPrice) * 100 : null);
+    const given = read?.changePct != null && read?.changePct !== "" ? Number(read.changePct) : NaN;
+    let pct = null;
+    if (fromPrice > 0 && toPrice > 0) pct = ((toPrice - fromPrice) / fromPrice) * 100;
+    else if (Number.isFinite(given)) pct = given;
     if ((fromPrice > 0 && toPrice > 0) || Number.isFinite(pct)) {
-      return { from: own.from, to: own.to, days: Number(read?.windowDays) > 0 ? Number(read.windowDays) : daysBetween(own.from, own.to), p0: fromPrice, p1: toPrice, pct };
+      const span = daysBetween(own.from, own.to);
+      const stored = Number(read?.windowDays) > 0 ? Number(read.windowDays) : 0;
+      const days = fromPrice > 0 && toPrice > 0 ? span : (stored || span);
+      return { from: own.from, to: own.to, days, p0: fromPrice, p1: toPrice, pct };
     }
+    return null;
   }
   const c = f?.change || {};
   for (const key of ["d30", "d90", "d7", "y1"]) {
@@ -482,15 +602,16 @@ export function applyLeadWindow(read, receipt) {
   const re = String(read.endDate || "").slice(0, 10);
   if (rs && rs !== start) return read;
   if (re && re !== end) return read;
-  const pct = Math.round(((p1 - p0) / p0) * 1000) / 10;
-  const given = read.changePct != null && read.changePct !== "" && Number.isFinite(Number(read.changePct));
+  const fromPrice = Number(read.fromPrice) > 0 ? Number(read.fromPrice) : p0;
+  const toPrice = Number(read.toPrice) > 0 ? Number(read.toPrice) : p1;
+  const shown = Math.round(((toPrice - fromPrice) / fromPrice) * 1000) / 10;
   return {
     ...read,
     startDate: rs || start,
     endDate: re || end,
-    fromPrice: Number(read.fromPrice) > 0 ? Number(read.fromPrice) : p0,
-    toPrice: Number(read.toPrice) > 0 ? Number(read.toPrice) : p1,
-    changePct: given ? Number(read.changePct) : pct,
+    fromPrice,
+    toPrice,
+    changePct: shown,
     windowDays: Number(read.windowDays) > 0 ? Number(read.windowDays) : (Number(lead.days) > 0 ? Number(lead.days) : undefined),
   };
 }
@@ -565,7 +686,7 @@ export function readSheet(read, ctx = {}) {
     ? `<div class="rd-hero">${face ? `<img class="rd-face" alt="" src="${esc(face)}" width="240" height="336" decoding="async" onerror="this.remove()">` : ""}<div>${fields ? `<div class="rd-fields">${fields}</div>` : ""}</div></div>`
     : "";
   const fc = factCards(facts || {}, read);
-  const bdLine = oneSentence(String(facts?.line || facts?.breakdown?.sections?.[0]?.text || "").trim());
+  const bdLine = oneSentence(seriesHighLine(String(facts?.line || facts?.breakdown?.sections?.[0]?.text || "").trim(), read));
   const bdHtml = bdLine && !/[\u2014\u2013]/.test(bdLine) ? `<p class="rd-line">${esc(bdLine)}</p>` : "";
   const bitsAsk = priceBits(read);
   const chipRow = [...(facts ? factChips(facts, { table: true }) : []), bitsAsk.ask ? chip(bitsAsk.ask) : "", bitsAsk.gap ? chip(bitsAsk.gap) : "", ...rotTagChips(read, ctx)].filter(Boolean).join("");

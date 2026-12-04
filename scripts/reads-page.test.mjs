@@ -36,6 +36,7 @@ t("no start price: date row is shown in words, never an invented price", noStart
 const defs = renderDefinitions("stamp", {});
 for (const term of ["Listings counted", "High and low on file", "Set index", "Chain-linked", "Usual premium", "Usual move", "Cooling", "Data on file bars"]) t(`definitions page defines ${term}`, defs.includes(term));
 t("definitions page: no em or en dash, no advice words", !/[\u2014\u2013]/.test(defs) && !/\b(buy now|should buy|hidden gem|No data)\b/i.test(defs) && DEFINITIONS.length >= 8);
+t("a tied high is dated the first day, not the most recent", defs.includes("the low and the high are each dated the first day that price was reached") && !defs.includes("most recent day"));
 
 // Read sheet: single, sealed, pattern contradiction.
 const facts = {

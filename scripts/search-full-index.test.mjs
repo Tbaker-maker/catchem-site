@@ -96,3 +96,49 @@ const settle = async () => { for (let i = 0; i < 40; i++) await new Promise((r) 
 
 if (fail) process.exit(1);
 console.log("search full index ok");
+
+{
+  const many = [];
+  for (let i = 0; i < 45; i++) many.push(["tcgcsv-" + (8000 + i), "Rayquaza " + i, "SV: Fake", (i + 1) + "/100", "", "single", 2.3 + i, "sv-fake", "Rare", []]);
+  const page = renderSearch({});
+  const script = (page.match(/<script type="module">([\s\S]*?)<\/script>/) || ["", ""])[1];
+  const log = [];
+  const ids = ["q", "vtag", "list", "meta", "finder", "art-chips", "sugg"];
+  const { byId, document } = fakeDom(ids);
+  let html = "";
+  Object.defineProperty(byId.list, "innerHTML", {
+    get() { return html; },
+    set(v) {
+      html = String(v);
+      if (html.includes('id="s-more"')) {
+        if (!byId["s-more"]) byId["s-more"] = el("s-more");
+      } else delete byId["s-more"];
+    },
+  });
+  const send = (body) => ({ ok: true, status: 200, json: async () => JSON.parse(JSON.stringify(body)) });
+  const ctx = {
+    document, setTimeout, clearTimeout, console, Promise, URLSearchParams,
+    fetch: async (url) => {
+      log.push(String(url));
+      if (String(url) === "/data/search-lite.json") return send(many);
+      if (String(url).endsWith(".json")) return send(String(url).includes("manifest") ? { shards: {} } : {});
+      return { ok: false, status: 404, json: async () => ({}) };
+    },
+    location: { href: "/search", search: "?q=Rayquaza" },
+    Event: class { constructor(type) { this.type = type; } },
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    window: {}, navigator: {},
+  };
+  ctx.window = ctx;
+  byId.q.dispatchEvent = function (ev) { this.fire(ev.type); };
+  try { vm.runInNewContext(script, ctx); } catch (e) { t("show more script runs (" + e.message + ")", false); }
+  await settle();
+  const before = (byId.list.innerHTML.match(/Rayquaza/g) || []).length;
+  const btn = byId["s-more"];
+  if (btn && typeof btn.onclick === "function") btn.onclick();
+  await settle();
+  const after = (byId.list.innerHTML.match(/Rayquaza/g) || []).length;
+  t("show more keeps the matches and closes the finder", before >= 1 && after > before && byId.finder.hidden === true && !byId.list.innerHTML.includes("skel-row"));
+}
+
+if (fail) process.exit(1);
