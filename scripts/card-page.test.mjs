@@ -111,10 +111,11 @@ const shown = renderCard(card, "stamp", {
 });
 const shownMain = shown.slice(shown.indexOf("<main"), shown.indexOf("</main>"));
 t("rating and release cycle sit after card facts", shownMain.includes("Key stats") && shownMain.indexOf("Key stats") < shownMain.indexOf(">Rating<") && shownMain.indexOf(">Rating<") < shownMain.indexOf("Release cycle") && shownMain.indexOf("Release cycle") < shownMain.indexOf("See the math") && shownMain.includes("Oct 13, 2026") && shown.includes("border-radius:22px") && !/No data/i.test(shownMain));
-t("no listings, no reads, and no empty copy", !quiet.includes("eBay listings counted") && !quiet.includes("Where it sits") && !quiet.includes("Reads about this card") && !quiet.includes(">Rating<") && !quiet.includes("Release cycle") && !quiet.includes("No reads on file") && !/No data/i.test(quiet) && !quiet.includes("7d") && !quiet.includes(">Normal<") && quiet.includes("$15.00"));
+const dropLedger = (html) => String(html || "").replace(/<section class="pc-ledger"[\s\S]*?<\/section>/g, "");
+t("no listings, no reads, and no empty copy", !dropLedger(quiet).includes("eBay listings counted") && !quiet.includes("Where it sits") && !quiet.includes("Reads about this card") && !quiet.includes(">Rating<") && !quiet.includes("Release cycle") && !quiet.includes("No reads on file") && !/No data/i.test(quiet) && !quiet.includes("7d") && !quiet.includes(">Normal<") && quiet.includes("$15.00") && quiet.includes("eBay listings counted not on file"));
 
 const noList = renderCard(card, "stamp", { sitReads: [], boardReads: [] });
-t("a price chart without counts hides the listings chart", noList.includes("class=\"hc pc\"") && !noList.includes("eBay listings counted") && !noList.includes('data-view="listings"'));
+t("a price chart without counts hides the listings chart", noList.includes("class=\"hc pc\"") && !dropLedger(noList).includes("eBay listings counted") && !noList.includes('data-view="listings"'));
 
 const sealed = renderCard({
   id: "tcgcsv-2",
@@ -139,7 +140,7 @@ const yearCard = renderCard({ ...card, hist: [[day(-365), 10], [end, 15]] }, "st
 });
 t("summary chips use the exact year, the listing count, and the rotation mark", yearCard.includes("$15.00") && !yearCard.includes("NM $") && yearCard.includes("<dt>1Y</dt><dd class=\"up\">+50%</dd>") && yearCard.includes("18 listings counted, Oct 13") && yearCard.includes("G · Standard"));
 const bare = renderCard({ id: "tcgcsv-3", name: "No Price", kind: "single", set: "S" }, "stamp", {});
-t("empty summary chips stay off", !bare.includes('<p class="sum-strip">') && !/sum-chip[^>]*>1Y /.test(bare) && !bare.includes("listings counted"));
+t("empty summary chips stay off", !bare.includes('<p class="sum-strip">') && !/sum-chip[^>]*>1Y /.test(bare) && !dropLedger(bare).includes("listings counted") && bare.includes("eBay listings counted not on file"));
 
 // Live sweep Nov 25: /pokemon/umbreon printed catalogue import prices dated Aug 22.
 {

@@ -1,4 +1,5 @@
 import { ROOT_CSS, HEAD_LINKS, logoHtml } from "./design.mjs";
+import { itemFromProduct, priceLedgerHtml } from "./price-check.mjs";
 import { canonicalView, FEED_VIEW_STYLE, isContentView, switcherHtml, viewListHtml } from "./feed-views.mjs";
 import { openDataHref, ITEM_SECTIONS } from "./open-data.mjs";
 import { artType, artTypeSource } from "./art-type.mjs";
@@ -3142,6 +3143,14 @@ function renderSingleCard({ card, opts, price, endDay, hist, priceSeries, rangeR
   const printRun = isRotatedSet(card) ? `<p class="print-run">${esc(PRINT_RUN_LINE)} <a href="/rotation">Rotation and print runs</a>.</p>` : "";
   const range = held ? null : yearRange(priceSeries, endDay);
   const listRow = held ? null : pageListings(opts.fact, opts.listingSeries, endDay, opts.itemListings, "single");
+  const ledgerHtml = priceLedgerHtml(itemFromProduct(card, {
+    endDay,
+    price: held ? null : Number(card.price),
+    listingsN: listRow && listRow.n,
+    listingsDate: listRow && listRow.day,
+    conditionKey: view.selected ? view.selected.key : "",
+    asOf: endDay,
+  }), { rules: opts.priceLedgerRules || null, asOf: endDay });
   const keyDl = renderFacts(held ? {} : {
     low: Number(opts.fact?.low) > 0 ? opts.fact.low : (Number(card.low) > 0 ? card.low : null),
     lowDate: endDay,
@@ -3172,6 +3181,7 @@ ${artType(card) ? `<p class="artchip-row"><span class="artchip">${esc(artType(ca
 ${opts.comesFrom ? `<p class="comes-from">Comes from <a href="/p/${esc(opts.comesFrom.id)}">${esc(opts.comesFrom.name)}</a></p>` : ""}
 ${/promo/i.test(String(card.rarity || "") + " " + String(card.set || "") + " " + String(card.setSlug || "")) ? `<p><a href="/promos">All promos</a></p>` : ""}
 ${held || !showPrice ? `<p class="cp-price"><span class="cp-cond-label">${view.selected ? esc(view.selected.key) : ""}</span><span class="cp-now">Price being checked</span></p>` : `<p class="cp-price">${view.selected ? `<span class="cp-cond-label">${esc(view.selected.key)}</span> ` : ""}<span class="cp-now">${showPrice}</span>${when ? `<span class="cp-date">${esc(when)}</span>` : ""}</p>${view.selected ? "" : `<p class="cp-src">${esc(sourceLine(card))}${priceKnow(card, endDay, opts)}</p>`}`}
+${ledgerHtml}
 ${view.html}
 ${held ? "" : chips}
 ${strip}
@@ -3414,6 +3424,14 @@ export function renderCard(card, stamp, opts = {}) {
   if (!sealed) {
     return chrome("", renderSingleCard({ card, opts, price, endDay, hist, priceSeries: held ? [] : priceSeries, rangeRow: held ? "" : rangeRow, img, setBit, held }), card.name, stamp, "", feedNav(opts));
   }
+  const ledgerHtml = priceLedgerHtml(itemFromProduct(card, {
+    endDay,
+    price: held ? null : Number(shown),
+    listingsN: sealedListings && sealedListings.n,
+    listingsDate: sealedListings && sealedListings.day,
+    sealed: true,
+    asOf: endDay,
+  }), { rules: opts.priceLedgerRules || null, asOf: endDay });
   const allReadsHtml = itemReadsHtml(opts.allReads, { feed: !!opts.feed, sealed: true });
   const released = priceDay(String(card.release || "").slice(0, 10));
   void also;
@@ -3474,6 +3492,7 @@ ${card.exclusive === "Costco" ? `<p class="muted">Costco exclusive${card.region 
 ${card.contents ? `<p>Inside: ${esc(card.contents)}</p>` : ""}
 ${opts.signalCard ? signalRowHtml(opts.signalCard, { href: "" }) : ""}
 ${priceHtml}
+${ledgerHtml}
 ${factCopy}
 ${sealedStrip}
 ${returnActions(card, { asOf: endDay, series: held ? [] : priceSeries, price: held ? 0 : Number(shown), track: opts.trackLine || "" })}
