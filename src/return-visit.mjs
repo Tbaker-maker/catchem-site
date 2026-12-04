@@ -552,7 +552,7 @@ export function feedShareButton(asOf) {
 export function watchDocument() {
   return `<main id="main" tabindex="-1" class="wrap watch-page" data-rv-page="watch">
 <h1>Watch</h1>
-<p class="rv-device" id="rv-device">This list lives on this device. Clearing browser data removes it.</p>
+<p class="rv-device" id="rv-device">Saved in this browser. Clearing browser data removes it.</p>
 <p class="rv-confirm" id="rv-confirm" hidden></p>
 <p class="rv-empty" id="rv-empty">Nothing saved on this device yet. Tap Watch on a product page.</p>
 <div id="rv-saved" class="rv-cards"></div>

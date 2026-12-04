@@ -16,7 +16,7 @@ const rows = savedWatchRows(products, ["tcgcsv-9001", "tcgcsv-9002"], "2026-12-0
 t("a watched fixture keeps its name, price, source and date", rows[0].name === "Fixture Charizard" && rows[0].price === 12.5 && rows[0].source === "TCGplayer market" && rows[0].date === "2026-12-03");
 t("an id with no movers row stays visible and names the gap", rows[1].id === "tcgcsv-9002" && rows[1].price === null && rows[1].missing === "Price is not on the movers file.");
 const page = watchDocument();
-t("the watch page keeps the device line and a saved slot", page.includes("This list lives on this device. Clearing browser data removes it.") && page.includes('id="rv-saved"') && page.includes('id="rv-confirm"'));
+t("the watch page keeps the device line and a saved slot", page.includes("Saved in this browser. Clearing browser data removes it.") && page.includes('id="rv-saved"') && page.includes('id="rv-confirm"'));
 t("the boot renders a saved card and an undo", RETURN_BOOT.includes("function savedCard") && RETURN_BOOT.includes("rv-undo") && RETURN_BOOT.includes("rv-remove") && RETURN_BOOT.includes("showSaved"));
 let bootOk = true;
 try { new Function(RETURN_BOOT); } catch (err) { bootOk = false; t("boot parses", false, String(err)); }
