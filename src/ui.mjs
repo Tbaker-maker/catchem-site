@@ -3496,6 +3496,7 @@ ${card.exclusive === "Costco" ? `<p class="muted">Costco exclusive${card.region 
 ${card.contents ? `<p>Inside: ${esc(card.contents)}</p>` : ""}
 ${opts.signalCard ? signalRowHtml(opts.signalCard, { href: "" }) : ""}
 ${priceHtml}
+${opts.packMathHtml || ""}
 ${ledgerHtml}
 ${factCopy}
 ${sealedStrip}

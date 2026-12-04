@@ -32,6 +32,7 @@ import { officialSrc, imageForId, editorImageFallbacks, sealedCutoutSrc } from "
 import { ensureAffiliation } from "./affiliation.mjs";
 import { HISTORY_CSS, HISTORY_JS } from "./history-chart.mjs";
 import { marketDepthFor } from "./market-depth.mjs";
+import { packMathRowFor, renderPackMath } from "./pack-math.mjs";
 import { homeFinderSource } from "./home-finder.mjs";
 const withChartKit = (page) => {
   let html = String(page);
@@ -1212,15 +1213,18 @@ export async function renderPath(pathname, fetchImpl = fetch, opts = {}) {
       priceRead = null;
     }
     let msrp = null;
+    let packMathHtml = "";
     if (sealedPage) {
-      const [msrpDoc, redirects] = await Promise.all([
+      const [msrpDoc, redirects, packDoc] = await Promise.all([
         loadCatalogue("msrp-sourced.json", fetchImpl).catch(() => null),
         loadJson("redirects.json", fetchImpl).catch(() => null),
+        loadCatalogue("derived/pack-math.json", fetchImpl).catch(() => null),
       ]);
       msrp = msrpOf({ keys: [sealedId, card.id, cardId], pid: card.tcgPlayerId || cardId, redirects, pageId: cardId }, msrpDoc);
+      packMathHtml = renderPackMath(packMathRowFor(packDoc, card.id || cardId, redirects));
     }
     const marketDepth = await depthP;
-    const pageBody = renderCard(premiumCard, stamp, { ...pageOpts, msrp, marketDepth, signalCard, priceCheck, priceHeld, conditionLadder, listingsHtml, notMovedHtml, rotationHtml, rotationFact, ratingHtml, cycleHtml, fact, diveHref, catalogueSrc: hit.src, catalogueCrop: hit.crop, catalogueAlts: hit.alts || [], listingSeries, productReads, sitReads, boardReads, patternRead, priceRead, conditionNote, pokemon, setLogo, ebayAsk, rip, itemReadHtml, comesFrom, promosInside, allReads });
+    const pageBody = renderCard(premiumCard, stamp, { ...pageOpts, msrp, packMathHtml, marketDepth, signalCard, priceCheck, priceHeld, conditionLadder, listingsHtml, notMovedHtml, rotationHtml, rotationFact, ratingHtml, cycleHtml, fact, diveHref, catalogueSrc: hit.src, catalogueCrop: hit.crop, catalogueAlts: hit.alts || [], listingSeries, productReads, sitReads, boardReads, patternRead, priceRead, conditionNote, pokemon, setLogo, ebayAsk, rip, itemReadHtml, comesFrom, promosInside, allReads });
     if (card) await Promise.resolve(writeProductHtml(opts, cardId, pageBody));
     return html(pageBody, card ? 200 : 404);
   }
