@@ -146,6 +146,21 @@ t("a TCGplayer product photo is kept as is", thumbSrc({ href: "/p/fake-box", ima
 t("this site's logo and brand tile are kept", thumbSrc({ image: "https://catchemtcg.com/img/fake1/logo.png" }) === "https://catchemtcg.com/img/fake1/logo.png" && thumbSrc({ image: "https://catchemtcg.com/og.png" }) === "https://catchemtcg.com/og.png");
 t("a picture on another host or over http is dropped", thumbSrc({ image: "https://example.com/a.png" }) === "" && thumbSrc({ image: "http://images.pokemontcg.io/fake1/1.png" }) === "" && !factCard({ view: "facts", headline: "Fact.", image: "https://example.com/a.png" }).includes("<img"));
 t("a site picture path is kept", thumbSrc({ image: "/data/editor/tcg/fake1/12_hires.png" }) === "/data/editor/tcg/fake1/12_hires.png" && thumbSrc({ image: "/img/a.png" }) === "/img/a.png");
+{
+  const setRead = readCard({ view: "reads", id: "breadth-set-me01", headline: "Mega Evolution this week", href: "/feed?f=set&set=ME01%3A%20Mega%20Evolution", image: "https://catchemtcg.com/og.png" });
+  t("a set read opens its own page", setRead.includes('href="/feed/r/breadth-set-me01"') && !setRead.includes("f=set"));
+  t("a brand tile is not an image box", !setRead.includes("<img") && !setRead.includes("og.png"));
+  const localOg = readCard({ view: "reads", id: "breadth-set-cr", headline: "Chilling Reign this week", href: "/feed?f=set&set=CR", image: "/og.png" });
+  t("a root brand tile is not an image box", !localOg.includes("<img"));
+  const ray = readCard({ view: "reads", id: "deep-printings-rayquaza", headline: "Every Rayquaza card we price", href: "/search?q=Rayquaza", image: "/data/editor/tcg/fake1/1.png" });
+  t("a search href still opens the read page", ray.includes('href="/feed/r/deep-printings-rayquaza"') && !ray.includes("/search") && ray.includes("<img"));
+  const fact = factCard({ view: "facts", id: "fact-1", headline: "A fact.", href: "/feed?f=set&set=X", image: "" });
+  t("a fact row opens its own page", fact.includes('href="/feed/r/fact-1"') && !fact.includes("f=set"));
+  const pat = patternCard({ view: "patterns", id: "pat-1", name: "Quiet high", href: "/search?q=Lugia" });
+  t("a pattern row opens its own page", pat.includes('href="/feed/r/pat-1"') && !pat.includes("/search"));
+  const mover = moverCard({ view: "movers", name: "Fake Mover", href: "/c/tcgcsv-4242", id: "tcgcsv-4242", price: 10, changePct: 5, windowDays: 30, asOf: "2026-12-02", image: "" });
+  t("a mover keeps its product page", mover.includes('href="/c/tcgcsv-4242"') && !mover.includes("/feed/r/"));
+}
 
 if (fail) {
   console.log(fail + " failed");

@@ -181,7 +181,7 @@ export function thumbSrc(row) {
 
 function thumb(row) {
   const ok = thumbSrc(row);
-  if (!ok) return "";
+  if (!ok || /\/og\.png(?:$|\?)/.test(ok)) return "";
   return `<img class="fv-thumb" alt="" width="84" height="116" src="${esc(ok)}">`;
 }
 
@@ -198,6 +198,10 @@ function safeHttp(value) {
 }
 
 function readHref(row) {
+  const view = String(row && row.view || "");
+  if ((view === "reads" || view === "facts" || view === "patterns") && row && row.id) {
+    return "/feed/r/" + encodeURIComponent(String(row.id));
+  }
   const href = safeHttp(row && row.href);
   if (href.startsWith("/")) return href;
   return row && row.id ? "/feed/r/" + encodeURIComponent(String(row.id)) : "";

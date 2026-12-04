@@ -11,7 +11,7 @@ import { historyChart, mergeHistory, HISTORY_CSS, HISTORY_JS } from "./history-c
 import { productChart } from "./product-chart.mjs";
 import { copyFactHtml, readFactInput, COPY_FACT_CSS, COPY_FACT_JS } from "./copy-fact.mjs";
 import { marketDepthHtml, soldSeries, cameraLine, gradedPopLabel } from "./market-depth.mjs";
-import { readSheet, patternSentence, priceBits, beatOddsText } from "./read-sheet.mjs";
+import { readSheet, patternSentence, priceBits, beatOddsText, honestGapHeadline, readWindowLine } from "./read-sheet.mjs";
 import { readShareUrl } from "./share-card.mjs";
 import { BUILD_SHA } from "./build-stamp.mjs";
 import { DISCORD_INVITE, INVITE_LINE } from "./auth.mjs";
@@ -2211,7 +2211,7 @@ export function checkedLabel(iso) {
   return `Checked ${CHECK_MONTHS[Number(s.slice(5, 7)) - 1]} ${Number(s.slice(8, 10))}, ${s.slice(0, 4)} PT`;
 }
 
-function seriesFacts(hist, asOf) {
+export function seriesFacts(hist, asOf) {
   const pts = (hist || []).filter((p) => Array.isArray(p) && /^\d{4}-\d{2}-\d{2}$/.test(String(p[0])) && Number(p[1]) > 0);
   if (pts.length < 2) return null;
   const end = pts[pts.length - 1];
@@ -2233,8 +2233,8 @@ function seriesFacts(hist, asOf) {
   let hi = use[0];
   let lo = use[0];
   for (const p of use) {
-    if (p[1] > hi[1] || (p[1] === hi[1] && p[0] > hi[0])) hi = p;
-    if (p[1] < lo[1] || (p[1] === lo[1] && p[0] > lo[0])) lo = p;
+    if (p[1] > hi[1]) hi = p;
+    if (p[1] < lo[1]) lo = p;
   }
   const days = Math.round((Date.parse(`${endDate}T00:00:00Z`) - Date.parse(`${hi[0]}T00:00:00Z`)) / 86400000);
   return { change7: at(7), change30: at(30), change90: at(90), high: hi[1], highOn: hi[0], low: lo[1], lowOn: lo[0], daysSinceHigh: days };
@@ -2371,8 +2371,8 @@ export function rangeMarker(hist, endDate) {
   let hi = use[0];
   let lo = use[0];
   for (const point of use) {
-    if (point[1] > hi[1] || (point[1] === hi[1] && point[0] > hi[0])) hi = point;
-    if (point[1] < lo[1] || (point[1] === lo[1] && point[0] > lo[0])) lo = point;
+    if (point[1] > hi[1]) hi = point;
+    if (point[1] < lo[1]) lo = point;
   }
   if (!covers) return { text: `History since ${pts[0][0]}. 6-month high and low show once we have 6 months.` };
   const end = pts.find((point) => point[0] === endDay);
@@ -2419,8 +2419,8 @@ export function yearRange(points, endDate) {
   let hiD = use[0];
   for (const day of use) {
     const val = byDay.get(day);
-    if (val < byDay.get(loD) || (val === byDay.get(loD) && day > loD)) loD = day;
-    if (val > byDay.get(hiD) || (val === byDay.get(hiD) && day > hiD)) hiD = day;
+    if (val < byDay.get(loD)) loD = day;
+    if (val > byDay.get(hiD)) hiD = day;
   }
   const nowD = byDay.has(endDay) ? endDay : days.at(-1);
   const now = byDay.get(nowD);
@@ -4472,7 +4472,8 @@ function paintFinder(hits){
     return '<a class="finder-opt" role="option" id="finder-opt-'+i+'" href="'+href+'" aria-selected="'+(on?"true":"false")+'">'+img+'<span class="finder-copy"><b>'+html(r[1])+'</b><span>'+html(r[2]||"")+'</span></span><span class="finder-type">'+html(typeLabel(r))+'</span></a>';
   }).join("");
 }
-async function draw(){
+async function draw(opts){
+  const growing=!!(opts&&opts.more);
   const n=++drawN;
   const q=document.getElementById("q").value.trim();
   const vtag=document.getElementById("vtag").value;
@@ -4481,7 +4482,7 @@ async function draw(){
   const hasTag=function(r){return Array.isArray(r[9])&&r[9].indexOf(vtag)>=0;};
   const hasArt=function(r){return !art || (r[5]!=="sealed" && artType({kind:"single",name:r[1],num:r[3],rarity:r[8],tags:Array.isArray(r[9])?r[9]:[]})===art);};
   if(q.length<2 && !vtag && !art){document.getElementById("list").innerHTML="";paintFinder([]);document.getElementById("meta").textContent="Type at least 2 letters, or pick a variant or an art type.";return}
-  document.getElementById("list").innerHTML='<div class="skel-row" aria-hidden="true"></div><div class="skel-row" aria-hidden="true"></div><div class="skel-row" aria-hidden="true"></div>';
+  if(!growing) document.getElementById("list").innerHTML='<div class="skel-row" aria-hidden="true"></div><div class="skel-row" aria-hidden="true"></div><div class="skel-row" aria-hidden="true"></div>';
   if(q.length<2 && (vtag || art)){
     try{ await ensureBags(); if(!usedLite) await ensureLite(); }catch(e){ document.getElementById("meta").textContent="Search did not load."; return; }
     if(n!==drawN) return;
@@ -4495,14 +4496,15 @@ async function draw(){
   }
   try{ await ensureBags(); await ensureRows(q); }catch(e){ document.getElementById("meta").textContent="Search did not load."; return; }
   if(n!==drawN) return;
-  if(!usedLite) ensureLite().then(function(){ if(n===drawN) draw(); }).catch(function(){});
+  if(!usedLite) ensureLite().then(function(){ if(n===drawN) draw(limit>40?{more:true}:undefined); }).catch(function(){});
   const src=rows;
   var hits, found;
   { const rows=(vtag||art)?src.filter(function(r){return (!vtag||hasTag(r))&&hasArt(r);}):src;
   hits=rankCatalog(q, rows, limit+1, codes);
   found=hits.length?{hits:hits,nearest:[]}:(typeof searchCatalog==="function"?searchCatalog(q, rows, limit+1):{hits:rankCatalog(q, rows, limit+1),nearest:[]}); }
   buildTwins(found.hits);
-  paintFinder((found.hits&&found.hits.length?found.hits:found.nearest)||[]);
+  if(growing) paintFinder([]);
+  else paintFinder((found.hits&&found.hits.length?found.hits:found.nearest)||[]);
   const more=found.hits.length>limit;
   const shown=take(found.hits);
   const near=take(found.nearest);
@@ -4527,7 +4529,7 @@ async function draw(){
   const lead=fixed ? fixedQ : "";
   document.getElementById("meta").textContent=shown.length.toLocaleString("en-US")+" shown"+(lead?". Showing matches for \u201c"+lead+"\u201d.":"");
   document.getElementById("list").innerHTML=shown.map(rowHtml).join("")+(more?'<p><button type="button" id="s-more" class="win" style="min-height:44px;padding:0 18px;border-radius:12px">Show 40 more</button></p>':"");
-  const sm=document.getElementById("s-more"); if(sm) sm.onclick=function(){ limit+=40; draw(); };
+  const sm=document.getElementById("s-more"); if(sm) sm.onclick=function(){ limit+=40; draw({more:true}); };
 }
 document.getElementById("q").addEventListener("input",function(){ limit=40; finderActive=-1; draw(); });
 document.getElementById("q").addEventListener("keydown",function(ev){
@@ -4634,7 +4636,7 @@ export function renderMethod(counts, stamp, opts = {}) {
 
 export const DEFINITIONS = [
   ["Listings counted", "The number of active eBay listings we counted for a product on the date shown. Each night we ask eBay for listings that match the product's category, condition and title rules, look at a sample of them, and scale the total by the share that matched. It is a count of listings for sale, not sales. The 7-day change on this line is the change in that count, not in price."],
-  ["High and low on file", "The highest and lowest TCGplayer market price in the days we have on file for that product, from the start date shown in the heading to the date shown. If the same price appears on several days, the low is dated the first day it was reached and the high the most recent day it was reached."],
+  ["High and low on file", "The highest and lowest TCGplayer market price in the days we have on file for that product, from the start date shown in the heading to the date shown. If the same price appears on several days, the low and the high are each dated the first day that price was reached."],
   ["Set index", "A line that shows how the priced cards or products of one set moved together. Singles and sealed products are never mixed in one index. The level on the chart is the index level on that day, not a price in dollars."],
   ["Chain-linked", "Each day's index level is the day before multiplied by that day's move across the products that have a price on both days. A product that joins or leaves does not cause a jump, and a day without a price is left as a gap."],
   ["Usual premium", "A flag that compares a product's latest price with its own usual price, the middle of its earlier daily prices. Below its usual premium means it sits under that usual level by more than a set margin. Above means over it by more than a set margin. For a card, the flag is the one for its set's booster box. The margins are not published."],
@@ -5291,6 +5293,8 @@ ${readMove.toString()}
 ${moveFace.toString()}
 ${reasonLine.toString()}
 ${openDataHref.toString()}
+${honestGapHeadline.toString()}
+${readWindowLine.toString()}
 ${readSeen.toString()}
 ${markSeen.toString()}
 const lead=JSON.parse(document.getElementById("feed-lead").textContent);
@@ -5769,14 +5773,22 @@ function dataFacts(card, facts){
   let low=Number(row.low);
   let highOn=row.highOn||"";
   let lowOn=row.lowOn||"";
+  const hist=card.hist||[];
+  const cents=function(n){ return Math.round(Number(n)*100); };
   if(!(high>0) || !(low>0)){
-    const hist=card.hist||[];
     for(let i=0;i<hist.length;i++){
       const v=Number(hist[i][1]);
       if(!(v>0)) continue;
       if(!(high>0) || v>high){ high=v; highOn=hist[i][0]; }
       if(!(low>0) || v<low){ low=v; lowOn=hist[i][0]; }
     }
+  }
+  for(let i=0;i<hist.length;i++){
+    const v=Number(hist[i][1]);
+    const day=String(hist[i][0]||"");
+    if(!(v>0) || !day) continue;
+    if(high>0 && cents(v)===cents(high) && (!highOn || day<highOn)) highOn=day;
+    if(low>0 && cents(v)===cents(low) && (!lowOn || day<lowOn)) lowOn=day;
   }
   return {
     high: high>0?high:null,
@@ -6216,15 +6228,17 @@ function deepEl(card){
   const el=document.createElement("article");
   el.className="feed-card deep-card";
   el.id="r-"+card.id;
+  const shownHead=honestGapHeadline(card.headline||"", card.lines||[]);
   const faces=Array.isArray(card.lineCards)?card.lineCards:[];
-  const lines=(Array.isArray(card.lines)?card.lines:[]).slice(0,6).map(function(l,i){
+  const rawLines=(Array.isArray(card.lines)?card.lines:[]).map(function(l){ return readWindowLine(l, card); }).filter(Boolean);
+  const lines=rawLines.slice(0,6).map(function(l,i){
     const row=faces[i]||{};
     const pics=Array.isArray(row.cards)?row.cards:(row.image?[{image:row.image}]:[]);
     const thumbs=pics.filter(function(c){return c&&c.image;}).map(function(c){return '<img class="card-thumb" alt="" src="'+html(c.image)+'">';}).join("");
     return '<li class="deep-line">'+thumbs+"<span>"+html(l)+"</span></li>";
   }).join("");
   const go=card.href&&!/^https?:/.test(card.href)?'<p><a class="open-data" href="'+html(openDataHref(card))+'">Open it</a></p>':"";
-  el.innerHTML='<p class="news-kicker"><span class="k">DEEP READ</span></p>'+glanceChips(card)+signalBits(card)+'<h2>'+html(card.headline||card.name||"")+'</h2>'+(card.headline?'<p class="one-line">'+html(listingsWording(card.headline))+'</p>':"")+'<details class="deep-more"><summary>Tap for the full read</summary><ul class="deep-lines">'+lines+"</ul>"+deepChartSvg(card.chart)+'<p class="muted">'+html(card.source||"")+"</p></details>"+go;
+  el.innerHTML='<p class="news-kicker"><span class="k">DEEP READ</span></p>'+glanceChips(card)+signalBits(card)+'<h2>'+html(shownHead||card.name||"")+'</h2>'+(shownHead?'<p class="one-line">'+html(listingsWording(shownHead))+'</p>':"")+'<details class="deep-more"><summary>Tap for the full read</summary><ul class="deep-lines">'+lines+"</ul>"+deepChartSvg(card.chart)+'<p class="muted">'+html(card.source||"")+"</p></details>"+go;
   bindShare(el, card);
   return el;
 }
