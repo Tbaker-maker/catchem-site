@@ -15,6 +15,8 @@ const INTENDED = [
   ["/heatmap", "Sealed Market Pulse", "Sealed month changes, dated."],
   ["/reads", "Your reads", "Dated reads on cards, sets, and sealed you follow."],
   ["/releases", "Release calendar", "Upcoming Pokémon TCG releases with a confirmed date and source."],
+  ["/rip", "Estimated rip value", "Pull rates, price, source, and sample size."],
+  ["/collection", "Collection management assistance", "Price, date, listings counted, and what changed."],
 ];
 
 const env = {

@@ -345,7 +345,7 @@ export function factCards(f, read) {
   if (rip && rip.contentsEV > 0 && rip.price > 0) {
     const odds = beatOddsText(rip.beatChance, rip.sims);
     const oddsBit = odds ? ` ${odds} beat the price.` : "";
-    byId.rip = card("Rip value", `Expected contents ${money(rip.contentsEV)} vs ${money(rip.price)} sealed (${pp(rip.roiPct)}).${oddsBit}`, `History-based estimate from dated pull rates, ${dayLabel(rip.asOf)}. Not advice`).replace("<article class=\"rd-card\">", "<article class=\"rd-card\" data-bd=\"rip\">");
+    byId.rip = card("Estimated rip value", `Expected contents ${money(rip.contentsEV)} vs ${money(rip.price)} sealed (${pp(rip.roiPct)}).${oddsBit}`, `History-based estimate from dated pull rates, ${dayLabel(rip.asOf)}. Not advice`).replace("<article class=\"rd-card\">", "<article class=\"rd-card\" data-bd=\"rip\">");
   }
   const sims = (Array.isArray(f.similar) ? f.similar : []).filter((x) => safeSrc(scanSrc(x.image)) && String(x.href || "").startsWith("/") && (!sealed || (money(x.price) && String(x.href).startsWith("/p/")))).slice(0, 4).map((x) =>
     `<a class="rd-sim" href="${esc(x.href)}">${simThumb(safeSrc(scanSrc(x.image)))}<span><b>${esc(cleanTitle(x.name))}</b><small>${esc([sealed ? "" : x.number, money(x.price)].filter(Boolean).join(" · "))}</small></span></a>`).join("");
@@ -539,7 +539,7 @@ export function readSheet(read, ctx = {}) {
     contextCard("Rarity band", peers.find((row) => row.readKind === "rarity-band" && (sameName(row.receipt?.set, setName) || sameName(row.name, setName)))),
     contextCard("Artist band", peers.find((row) => row.readKind === "artist-band" && (sameName(row.receipt?.artist, artistName) || sameName(row.name, artistName)))),
     contextCard("Release cycle", peers.find((row) => row.readKind === "release-cycle" && (sameName(row.name, setName) || sameName(row.set, setName)))),
-    contextCard("Rip value", peers.find((row) => row.readKind === "rip" && (sameName(row.sku, read.sku) || sameName(row.name, read.name)))),
+    contextCard("Estimated rip value", peers.find((row) => row.readKind === "rip" && (sameName(row.sku, read.sku) || sameName(row.name, read.name)))),
   ].filter(Boolean).join("");
   const isSealedRead = read?.kind === "sealed" || it.kind === "sealed" || facts?.kind === "sealed";
   const sims = fc.similar ? "" : similarCards(isSealedRead && read?.kind !== "sealed" ? { ...read, kind: "sealed" } : read, peers);

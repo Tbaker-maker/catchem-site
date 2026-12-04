@@ -23,10 +23,10 @@ t("each tool has one heading, one benefit line, one preview and one button",
   tools.includes("Search the catalog by name, set or number.") &&
   tools.includes("Dated pull rates for a pack or box, next to its price.") &&
   tools.includes("Sealed prices, month by month, in one grid.") &&
-  tools.includes("Track your collection, on this device.") &&
+  tools.includes("Collection management assistance") &&
   tools.includes('href="/feed">Open the Feed') &&
   tools.includes('href="/explore">Explore the catalog') &&
-  tools.includes('href="/rip">Open Rip value') &&
+  tools.includes('href="/rip">Open Estimated rip value') &&
   tools.includes('href="/heatmap">Open the heatmap') &&
   tools.includes('href="/collection">Open Collection') &&
   ["/img/home/feed.jpg","/img/home/explore.jpg","/img/home/rip.jpg","/img/home/heatmap.jpg","/img/home/collection.jpg"].every((src) => tools.includes(src)));

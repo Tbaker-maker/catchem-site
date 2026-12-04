@@ -520,7 +520,8 @@ export function feedShareButton(asOf) {
 export function watchDocument() {
   return `<main id="main" tabindex="-1" class="wrap watch-page" data-rv-page="watch">
 <h1>Watch</h1>
-<p class="rv-empty" id="rv-empty">Nothing saved on this device yet. Tap Watch on a product page.</p>
+<p class="muted">Saved in this browser.</p>
+<p class="rv-empty" id="rv-empty">Nothing saved yet. Tap Watch on a product page.</p>
 <div id="rv-suggest" class="rv-cards" aria-busy="true"></div>
 <h2 id="rv-changed-h" hidden>What changed</h2>
 <div id="rv-changed" class="rv-cards"></div>
@@ -643,7 +644,7 @@ export const RETURN_BOOT = `(function(){
       note.className="rv-share-note muted";
       row.appendChild(note);
     }
-    note.innerHTML='Card saved on this device. <a class="make-post" href="/post-office?ids='+encodeURIComponent(id)+'&kind='+encodeURIComponent(kind)+'">Make a post</a>';
+    note.innerHTML='Saved in this browser. <a class="make-post" href="/post-office?ids='+encodeURIComponent(id)+'&kind='+encodeURIComponent(kind)+'">Make a post</a>';
   }
   function drawShare(btn){
     var name=btn.getAttribute("data-rv-name")||"Catch'em";

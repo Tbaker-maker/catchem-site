@@ -310,7 +310,7 @@ function cam(on){document.documentElement.classList.toggle("pc-cam",on);document
 function mount(fig){if(fig.dataset.ready)return;fig.dataset.ready="1";
 var P=JSON.parse(fig.getAttribute("data-p")||"[]"),L0=JSON.parse(fig.getAttribute("data-l")||"[]"),S=JSON.parse(fig.getAttribute("data-s")||"[]"),L=L0;
 var svg=fig.querySelector(".hc-svg"),plot=fig.querySelector(".hc-plot"),tip=fig.querySelector(".hc-tip"),gls=fig.querySelector(".hc-gls"),tags=fig.querySelector(".pc-tags"),ax=fig.querySelector(".hc-axis"),ul=fig.querySelector(".pc-ul"),ur=fig.querySelector(".pc-ur"),priceEl=fig.querySelector(".hc-price"),dateEl=fig.querySelector(".hc-date");
-var W=600,H=220,PT=16,PB=6,GOLD="var(--accent)",GREEN="var(--up)",gid="pg"+Math.random().toString(36).slice(2,8);
+var W=600,H=220,PT=16,PB=6,GOLD="var(--ink)",FILL="var(--brand)",GREEN="var(--up)",gid="pg"+Math.random().toString(36).slice(2,8);
 var view=fig.getAttribute("data-view")||"price",days=0,st={};
 var Preal=function(arr){return arr.filter(function(p){return !p[3];});};
 function draw(){
@@ -349,7 +349,7 @@ function draw(){
         var xp=Math.max(12,Math.min(88,X(h[0][0])/W*100));tg+='<span class="pc-tag'+(i?" lo":"")+'" style="left:'+xp.toFixed(1)+'%;top:'+(y/H*100).toFixed(2)+'%">'+h[1]+" "+money(h[0][1])+" · "+short(h[0][0])+'</span>';});
     }
   }
-  svg.innerHTML='<defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+GOLD+'" stop-opacity=".28"/><stop offset="1" stop-color="'+GOLD+'" stop-opacity="0"/></linearGradient></defs>'+body+'<line class="hc-x" x1="0" x2="0" y1="'+PT+'" y2="'+(H-PB)+'" stroke="var(--veil)" stroke-width="1" vector-effect="non-scaling-stroke" visibility="hidden"/><circle class="hc-dot" r="4" fill="'+(view==="listings"||view==="sold"?GREEN:GOLD)+'" stroke="var(--ink)" stroke-width="2" visibility="hidden"/>';
+  svg.innerHTML='<defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+FILL+'" stop-opacity=".35"/><stop offset="1" stop-color="'+FILL+'" stop-opacity="0"/></linearGradient></defs>'+body+'<line class="hc-x" x1="0" x2="0" y1="'+PT+'" y2="'+(H-PB)+'" stroke="var(--veil)" stroke-width="1" vector-effect="non-scaling-stroke" visibility="hidden"/><circle class="hc-dot" r="4" fill="'+(view==="listings"||view==="sold"?GREEN:GOLD)+'" stroke="var(--ink)" stroke-width="2" visibility="hidden"/>';
   gls.innerHTML=gl;tags.innerHTML=tg;
   var mid=new Date((t0+t1)/2).toISOString().slice(0,10),a=new Date(t0).toISOString().slice(0,10),b=new Date(t1).toISOString().slice(0,10);
   ax.innerHTML="<span>"+short(a)+"</span><span>"+short(mid)+"</span><span>"+short(b)+"</span>";
