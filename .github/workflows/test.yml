@@ -21,6 +21,7 @@ jobs:
       - run: node scripts/feed-view-rows.test.mjs
       - run: node scripts/rip.test.mjs
       - run: node scripts/sold-source.test.mjs
+      - run: node scripts/pack-math.test.mjs
       - run: node scripts/polish.test.mjs
       - run: node scripts/set-h1.test.mjs
       - run: node scripts/premium-pill.test.mjs
