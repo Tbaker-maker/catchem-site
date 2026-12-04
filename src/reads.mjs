@@ -426,6 +426,35 @@ export function sampleRead(plan, lines = {}) {
   return rows.join("\n\n");
 }
 
+// Links for the cards named in the sample. A missing name or a bad id is left out.
+export function sampleLinkHtml(plan, links) {
+  if (!links || typeof links !== "object") return "";
+  const rows = [];
+  const seen = new Set();
+  const add = (key) => {
+    const list = links[key];
+    if (!Array.isArray(list)) return;
+    for (const row of list) {
+      const id = String(row?.id || "");
+      const name = String(row?.name || "").replace(/\s+/g, " ").trim();
+      if (!/^tcgcsv-\d+$/.test(id) || !name || seen.has(id)) continue;
+      seen.add(id);
+      rows.push(`<a href="/c/${id}">${esc(name)}</a>`);
+    }
+  };
+  for (const slug of plan?.sets || []) add(`set:${slug}`);
+  for (const name of plan?.pokemon || []) add(`pokemon:${name}`);
+  for (const name of plan?.rarities || []) add(`rarity:${name}`);
+  for (const name of plan?.eras || []) add(`era:${name}`);
+  if (plan?.product === "sealed" || plan?.sealed === true) add("product:sealed");
+  for (const row of plan?.watch || []) {
+    if (!row?.id) continue;
+    add(row.kind === "sealed" ? `sealed:${row.id}` : `card:${row.id}`);
+  }
+  if (!rows.length) return "";
+  return `<p class="rd-note">Cards in this read: ${rows.join(", ")}</p>`;
+}
+
 export function planToFollow(discordId, plan) {
   const id = String(discordId || "").replace(/^d:/, "").replace(/[^0-9A-Za-z_-]/g, "").slice(0, 32) || "member";
   const product = plan?.product === "sealed" ? "sealed" : "singles";
@@ -610,8 +639,9 @@ export function renderReadsPage(state = {}) {
 ${eraHtml}
 <section class="rd-card" id="rd-preview">
 <h2 id="rd-sample-h">${sampleHead}</h2>
-<p class="rd-note" id="rd-letter-name">${esc(letterName || "Untitled letter")}</p>
+<p class="rd-note" id="rd-letter-name">${letterName ? esc(letterName) : ""}</p>
 <p class="rd-sample" id="rd-sample">${esc(sample)}</p>
+${sampleLinkHtml(shown, state.preview?.links)}
 <p class="rd-note" id="rd-sample-note">${sampleNote}</p>
 ${breadthHtml ? `<div id="rd-breadth"${(shown.points || []).includes("breadth") ? "" : " hidden"}>${breadthHtml}</div>` : ""}
 <style>${ROOT_CSS}${SIGNAL_CSS}</style>
@@ -716,7 +746,7 @@ ${group("Add-ons", "addons", ["news", "games", "all"].filter((key) => shown.addo
     var nameInput = form.querySelector('[name="letter_name"]');
     if (nameEl && nameInput) {
       var titled = String(nameInput.value || "").replace(/\\s+/g, " ").trim();
-      nameEl.textContent = titled || "Untitled letter";
+      nameEl.textContent = titled;
     }
   }
   form.addEventListener("change", paint);

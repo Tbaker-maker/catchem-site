@@ -1781,7 +1781,7 @@ const worker = {
           card: url.searchParams.get("card") || "",
           sealed: url.searchParams.get("sealed") || "",
           picker: readsPickerEnabled(env),
-          preview: preview && preview.lines ? { lines: preview.lines, chip: chipDoc?.preview || null, chips: chipDoc || null } : null,
+          preview: preview && preview.lines ? { lines: preview.lines, links: preview.links || null, chip: chipDoc?.preview || null, chips: chipDoc || null } : null,
           breadth,
         };
       }
