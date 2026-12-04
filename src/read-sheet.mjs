@@ -406,7 +406,7 @@ a.rd-mom:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
 // Said once on every read: the one-line price lag, the take note and the link to the definitions page.
 export const READ_FOOT = `<p class="rd-foot muted" style="margin:12px 0;font-size:13px;line-height:1.45">${esc("TCGplayer market prices are published the day before the date shown. A take is our read of the numbers, not advice.")} <a href="/definitions">What these terms mean</a></p>`;
 
-// ---- The numbers table: one fixed set of rows, in one order, on every read. A row without a figure shows a hyphen.
+// ---- The numbers table. One order on every read. A row with no figure is left out, never a hyphen.
 export const FEE_RATE = 0.13;
 export const NO_VALUE = "-";
 
@@ -428,7 +428,8 @@ function daysBetween(a, b) {
   return Number.isFinite(x) && Number.isFinite(y) && y > x ? Math.round((y - x) / 86400000) : 0;
 }
 
-// The one window the table is about: the read's own dates first, then the 30, 90, 7 day and 1 year windows on file.
+// The read's own dates, when that window has a price. Otherwise the priced window on the facts file.
+// A dated window with no start price is not used: it is how a high read showed dashes under a sentence that named the dollars.
 function pickWindow(read, f) {
   const own = {
     from: String(read?.startDate || "").slice(0, 10),
@@ -441,7 +442,9 @@ function pickWindow(read, f) {
     const fromPrice = p0 > 0 ? p0 : 0;
     const toPrice = p1 > 0 ? p1 : 0;
     const pct = Number.isFinite(given) ? given : (fromPrice && toPrice ? ((toPrice - fromPrice) / fromPrice) * 100 : null);
-    return { from: own.from, to: own.to, days: Number(read?.windowDays) > 0 ? Number(read.windowDays) : daysBetween(own.from, own.to), p0: fromPrice, p1: toPrice, pct };
+    if ((fromPrice > 0 && toPrice > 0) || Number.isFinite(pct)) {
+      return { from: own.from, to: own.to, days: Number(read?.windowDays) > 0 ? Number(read.windowDays) : daysBetween(own.from, own.to), p0: fromPrice, p1: toPrice, pct };
+    }
   }
   const c = f?.change || {};
   for (const key of ["d30", "d90", "d7", "y1"]) {
@@ -451,6 +454,45 @@ function pickWindow(read, f) {
     }
   }
   return null;
+}
+
+// True when the facts file already has a window with both prices. The card page keeps that window.
+export function pricedChange(f) {
+  const c = f?.change || {};
+  for (const key of ["d30", "d90", "d7", "y1"]) {
+    const w = c[key];
+    if (w && Number(w.p0) > 0 && Number(w.p1) > 0 && Number.isFinite(Number(w.pct)) && dayLabel(w.from) && dayLabel(w.to)) return true;
+  }
+  return false;
+}
+
+// The lead window stored beside the read (feed/read-synth.json). Copied only when its dates are this read's dates.
+export function applyLeadWindow(read, receipt) {
+  if (!read || !receipt || typeof receipt !== "object") return read;
+  const facts = Array.isArray(receipt.facts) ? receipt.facts : [];
+  const trend = facts.find((f) => Array.isArray(f?.nums?.lead?.from) && Array.isArray(f?.nums?.lead?.to));
+  const lead = trend?.nums?.lead;
+  if (!lead) return read;
+  const start = String(lead.from[0] || "").slice(0, 10);
+  const end = String(lead.to[0] || "").slice(0, 10);
+  const p0 = Number(lead.from[1]);
+  const p1 = Number(lead.to[1]);
+  if (!(p0 > 0) || !(p1 > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(start) || !/^\d{4}-\d{2}-\d{2}$/.test(end)) return read;
+  const rs = String(read.startDate || "").slice(0, 10);
+  const re = String(read.endDate || "").slice(0, 10);
+  if (rs && rs !== start) return read;
+  if (re && re !== end) return read;
+  const pct = Math.round(((p1 - p0) / p0) * 1000) / 10;
+  const given = read.changePct != null && read.changePct !== "" && Number.isFinite(Number(read.changePct));
+  return {
+    ...read,
+    startDate: rs || start,
+    endDate: re || end,
+    fromPrice: Number(read.fromPrice) > 0 ? Number(read.fromPrice) : p0,
+    toPrice: Number(read.toPrice) > 0 ? Number(read.toPrice) : p1,
+    changePct: given ? Number(read.changePct) : pct,
+    windowDays: Number(read.windowDays) > 0 ? Number(read.windowDays) : (Number(lead.days) > 0 ? Number(lead.days) : undefined),
+  };
 }
 
 export function numbersRows(read, f) {
@@ -476,22 +518,23 @@ export function numbersRows(read, f) {
   const range = f?.range;
   const chart = dayLabel(range?.from) && dayLabel(range?.now?.date) ? `Price history, TCGplayer market, ${dayLabel(range.from)} to ${dayLabel(range.now.date)}` : "";
   const fee = w && w.p0 > 0 && w.p1 > 0 ? feeNoteText(w.p0, w.p1) : "";
-  const v = (x) => (x ? x : NO_VALUE);
-  return [
-    ["Price", v(money(price) ? `${money(price)}, TCGplayer market${priceDay ? `, ${priceDay}` : ""}` : "")],
-    ["Change", v(w && Number.isFinite(w.pct) ? signedOne(w.pct) : "")],
-    ["Period", v(w && w.days > 0 ? `${w.days} ${w.days === 1 ? "day" : "days"}` : "")],
-    ["Start price", v(w && w.p0 > 0 ? money(w.p0) : "")],
-    ["Start date", v(w ? dayLabel(w.from) : "")],
-    ["Listings counted", v(listings)],
-    ["Median", v(median)],
-    ["Fee note", v(fee)],
-    ["Chart", v(chart)],
+  const rows = [
+    ["Price", money(price) ? `${money(price)}, TCGplayer market${priceDay ? `, ${priceDay}` : ""}` : ""],
+    ["Change", w && Number.isFinite(w.pct) ? signedOne(w.pct) : ""],
+    ["Period", w && w.days > 0 ? `${w.days} ${w.days === 1 ? "day" : "days"}` : ""],
+    ["Start price", w && w.p0 > 0 ? money(w.p0) : ""],
+    ["Start date", w ? dayLabel(w.from) : ""],
+    ["Listings counted", listings],
+    ["Median", median],
+    ["Fee note", fee],
+    ["Chart", chart],
   ];
+  return rows.filter(([, val]) => val && val !== NO_VALUE);
 }
 
 export function numbersTable(read, f, { always = false } = {}) {
   const rows = numbersRows(read, f);
+  if (!rows.length) return "";
   if (!always && rows.every(([, val]) => val === NO_VALUE)) return "";
   return `<table class="rd-table" aria-label="The numbers"><tbody>${rows.map(([k, val]) => `<tr><th scope="row">${esc(k)}</th><td>${esc(val)}</td></tr>`).join("")}</tbody></table>`;
 }
