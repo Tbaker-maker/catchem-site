@@ -1,5 +1,6 @@
 // Smart Collection + Morning Brief. Pure helpers. Numbers only when on file.
 // Copy rules: no em/en dashes, listings counted, no NM on sealed, no advice.
+import { BUY_IT_NOW_PUBLIC, compareBuyRank } from "./buy-it-now.mjs";
 
 export const GOALS = ["collecting", "selling", "growth"];
 
@@ -236,7 +237,7 @@ export function setGaps(holdings, setDoc, { mode = "singles" } = {}) {
   const have = rows.length - missing.length;
   const pricedMissing = missing.filter((r) => Number(r.price) > 0);
   const cost = pricedMissing.reduce((n, r) => n + Number(r.price), 0);
-  const cheapest = pricedMissing.slice().sort((a, b) => a.price - b.price).slice(0, 5);
+  const cheapest = pricedMissing.slice().sort((a, b) => compareBuyRank(a, b, { on: BUY_IT_NOW_PUBLIC })).slice(0, 5);
   const rarest = pricedMissing.slice().sort((a, b) => b.price - a.price).slice(0, 5);
   const pct = rows.length ? have / rows.length : null;
   return {

@@ -34,6 +34,7 @@ import { HISTORY_CSS, HISTORY_JS } from "./history-chart.mjs";
 import { marketDepthFor } from "./market-depth.mjs";
 import { packMathRowFor, renderPackMath } from "./pack-math.mjs";
 import { homeFinderSource } from "./home-finder.mjs";
+import { BUY_IT_NOW_PUBLIC } from "./buy-it-now.mjs";
 const withChartKit = (page) => {
   let html = String(page);
   if (!html.includes("function mount(fig)")) {
@@ -1224,7 +1225,13 @@ export async function renderPath(pathname, fetchImpl = fetch, opts = {}) {
       packMathHtml = renderPackMath(packMathRowFor(packDoc, card.id || cardId, redirects));
     }
     const marketDepth = await depthP;
-    const pageBody = renderCard(premiumCard, stamp, { ...pageOpts, msrp, packMathHtml, marketDepth, signalCard, priceCheck, priceHeld, conditionLadder, listingsHtml, notMovedHtml, rotationHtml, rotationFact, ratingHtml, cycleHtml, fact, diveHref, catalogueSrc: hit.src, catalogueCrop: hit.crop, catalogueAlts: hit.alts || [], listingSeries, productReads, sitReads, boardReads, patternRead, priceRead, conditionNote, pokemon, setLogo, ebayAsk, rip, itemReadHtml, comesFrom, promosInside, allReads });
+    let binRow = null;
+    if (BUY_IT_NOW_PUBLIC) {
+      const binDoc = await loadJson("buy-it-now.json", fetchImpl).catch(() => null);
+      binRow = binDoc && binDoc.rows && typeof binDoc.rows === "object" ? binDoc.rows[cardId] : null;
+    }
+    const today = opts.today || vancouverDay();
+    const pageBody = renderCard(premiumCard, stamp, { ...pageOpts, msrp, packMathHtml, marketDepth, signalCard, priceCheck, priceHeld, conditionLadder, listingsHtml, notMovedHtml, rotationHtml, rotationFact, ratingHtml, cycleHtml, fact, diveHref, catalogueSrc: hit.src, catalogueCrop: hit.crop, catalogueAlts: hit.alts || [], listingSeries, productReads, sitReads, boardReads, patternRead, priceRead, conditionNote, pokemon, setLogo, ebayAsk, rip, itemReadHtml, comesFrom, promosInside, allReads, buyItNow: binRow, today });
     if (card) await Promise.resolve(writeProductHtml(opts, cardId, pageBody));
     return html(pageBody, card ? 200 : 404);
   }
