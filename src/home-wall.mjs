@@ -76,15 +76,18 @@ export function wallHtml(doc, cutDoc, hold, live = null) {
   const day = dayText(doc && doc.asOf);
   const rows = day ? pickWall(doc, cutDoc, hold, live) : [];
   if (!rows.length) return HOME_WALL_MARK;
-  const cards = rows.map((row, i) => {
+  const shown = rows.length >= 5 ? [rows[0], rows[1], rows[4]] : rows.slice(0, 3);
+  const slots = ["fan-l", "fan-c", "fan-r"];
+  const cards = shown.map((row, i) => {
     const up = row.pct >= 0;
     const mag = Math.abs(Math.round(row.pct * 10) / 10);
-    const side = i === 0 ? " side" : i === 2 ? " side r" : "";
-    const chip = `<span class="chip ${up ? "up" : "down"}" aria-label="${up ? "up" : "down"} ${mag} percent in ${row.win} days">${up ? "\u25B2" : "\u25BC"} ${mag}% <small>${row.win}d</small></span>`;
+    const chip = `<span class="chip ${up ? "mv-up" : "mv-down"}" aria-label="${up ? "up" : "down"} ${mag} percent in ${row.win} days">${up ? "\u25B2" : "\u25BC"} ${mag}% <small>${row.win}d</small></span>`;
     const eager = i < 2 ? ' loading="eager" fetchpriority="high"' : ' loading="lazy"';
-    return `<a class="wc wc${i + 1}${side}" href="${esc(row.href)}"><img src="${esc(row.src)}" alt="${esc(row.name)}" width="156" height="150"${eager}><span class="wc-p"><b>${money(row.price)}</b>${chip}</span></a>`;
+    const em = i === 1 ? `<img class="em-fan em-fan-box" src="/img/em/em-cutout-face.png" alt="" width="70" height="90">` : "";
+    const art = i === 1 ? "art has-em-fan" : "art";
+    return `<a class="fan-card ${slots[i]}" href="${esc(row.href)}"><div class="${art}"><img class="fan-photo" src="${esc(row.src)}" alt="${esc(row.name)}" width="156" height="150"${eager}>${em}</div><div class="price">${money(row.price)}</div><div class="nm">${esc(row.name)}</div>${chip}</a>`;
   }).join("");
-  return `<div class="wall" id="home-wall"><div class="glow" aria-hidden="true"></div>${cards}<p class="wall-src">TCGplayer market, ${esc(day)}.</p></div>`;
+  return `<div class="wall fan" id="home-wall" aria-label="Featured products">${cards}<p class="wall-src">TCGplayer market, ${esc(day)}.</p></div>`;
 }
 
 export async function paintHomeWall(html, fetchImpl = fetch) {

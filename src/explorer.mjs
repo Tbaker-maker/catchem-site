@@ -333,7 +333,7 @@ export function renderExploreDocument(rows, query = {}) {
 <style>${ROOT_CSS}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 var(--sans)}
 a,a:visited,a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:2px}.wrap{max-width:1040px;margin:0 auto;padding:22px 16px 48px}
-.logo{font:600 28px/1 Georgia,serif;color:var(--ink);text-decoration:none;min-height:44px;display:inline-flex;align-items:center}.logo span{color:var(--ink)}
+.logo{color:var(--ink);text-decoration:none;min-height:44px;display:inline-flex;align-items:center}.logo .logo-word{color:var(--ink)}
 </style></head><body>
 <header style="max-width:1040px;margin:0 auto;padding:16px 16px 0">${logoHtml("/")}</header>
 ${body}

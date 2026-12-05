@@ -1,6 +1,6 @@
 import { heroToday } from "../src/ui.mjs";
 import { readFileSync } from "node:fs";
-import { TOKENS } from "../src/design.mjs";
+import { TOKENS, logoHtml } from "../src/design.mjs";
 let fail = 0; const t = (n, ok) => { console.log((ok ? "ok   " : "FAIL ") + n); if (!ok) fail++; };
 const h = heroToday({ asOf: "2026-10-16", lines: [{ slot: "mover", text: "Eevee went from $11.17 NM to $44.54 NM.", href: "/c/tcgcsv-180459" }] });
 t("the latest read card shows the day and links to the data", h.includes("Latest read, Oct 16") && h.includes("/c/tcgcsv-180459") && h.includes("Open the data"));
@@ -14,7 +14,7 @@ const index = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const heroHtml = index.slice(index.indexOf('<header class="hero">'), index.indexOf("</header>", index.indexOf('<header class="hero">')));
 const css = index.slice(index.indexOf("/* HERO (Holo Pop)"), index.indexOf("/* SECTIONS */"));
 t("home makes no raffle claim", !/raffle/i.test(index));
-t("home h1 is the Pokédex line with the highlight on card prices", index.includes('<h1>The Pokédex of <span class="hl">card prices.</span></h1>') && /\.hero h1 \.hl\{background:linear-gradient\(transparent 58%,var\(--brand\) 58%\)/.test(css));
+t("home h1 is the Pokédex line with the highlight on prices", index.includes('<h1>The Pokédex of <span class="hl">prices.</span></h1>') && /\.hero h1 \.hl\{background:linear-gradient\(transparent 58%,var\(--brand\) 58%\)/.test(css) && !index.includes("card prices."));
 t("the old h1, kicker and giant wordmark are gone", !index.includes("every day, all year") && !index.includes('class="kicker"') && !index.includes("Built with the community</p>") && !heroHtml.includes('class="mark"') && !heroHtml.includes('class="brand"') && !/\.brand\{/.test(css));
 t("the subline says about 31,000 and updates from counts.json", heroHtml.includes('Look up about <span id="lede-n">31,000</span> cards and sealed products, free, no account.') && index.includes("Math.round(items/1000)*1000"));
 t("the hero has no button row, bullets, OPEN pill or Open the Feed button", !heroHtml.includes('class="actions"') && !heroHtml.includes("<ul") && !heroHtml.includes("<b>Open</b>") && !heroHtml.includes("Open the Feed"));
@@ -26,11 +26,14 @@ t("the hero CSS has no hex color and no raw rgb", !/#[0-9A-Fa-f]{3,8}\b/.test(cs
 t("the Post Office Closed Beta tile stays", index.includes('<span class="po-beta">Closed Beta</span>') && index.includes("Email and social tools, rebuilt. Closed beta."));
 t("the Get on the list footer is neutral and not urgent", !index.includes("Get on the list") && !index.includes("Join the list") && index.includes('<h2 id="list-h">Email updates</h2>') && index.includes(">Subscribe</button>") && !/last chance|hurry|don't miss|limited|only \d+|spots left/i.test(index));
 // Breakpoints. Phone under 760, iPad portrait 760 to 1023, iPad landscape and desktop from 1024.
-t("phone shows three cards and the rest stay hidden", /\.wc4,\.wc5,\.wc6\{display:none\}/.test(css) && /\.wc3\{right:0;/.test(css));
-t("tablet portrait is its own layout with four cards in a row", /@media \(min-width:760px\) and \(max-width:1023px\)\{[\s\S]*?\.wc4\{display:block/.test(css) && /\.hero h1\{font-size:56px/.test(css));
-t("landscape tablet and desktop use two columns and six cards", /@media \(min-width:1024px\)\{[\s\S]*?grid-template-columns:minmax\(0,1fr\) minmax\(0,1\.15fr\)[\s\S]*?\.wc4,\.wc5,\.wc6\{display:block\}/.test(css) && /@media \(min-width:1280px\)\{[\s\S]*?--wc:190px/.test(css));
+t("phone, tablet and desktop keep a three card fan", /\.fan-l\{left:/.test(css) && /\.fan-c\{left:50%/.test(css) && /\.fan-r\{right:/.test(css) && !/\.wc[1-6]/.test(css));
+t("tablet portrait is its own layout and does not add a fourth card", /@media \(min-width:760px\) and \(max-width:1023px\)\{[\s\S]*?\.hero h1\{font-size:56px/.test(css) && !/\.wc4\{display:block/.test(css));
+t("landscape tablet and desktop use two columns and the same three card fan", /@media \(min-width:1024px\)\{[\s\S]*?grid-template-columns:minmax\(0,1fr\) minmax\(0,1\.15fr\)/.test(css) && /@media \(min-width:1280px\)\{[\s\S]*?\.hero h1\{font-size:64px/.test(css) && !/\.wc6/.test(css));
 t("the top nav shows from 1024 and the dock hides there", /@media \(min-width:1024px\)\{\.dock\{display:none\}/.test(index) && /@media \(max-width:1023px\)\{\s*\.menu-btn\{display:inline-flex/.test(index) && /@media \(min-width:1024px\)\{\s*\.site-bar\{height:auto;min-height:calc\(56px \+ env\(safe-area-inset-top, 0px\)\)\}\s*\.menu-btn\{display:none\}/.test(index));
 t("search button and field are at least 44px", /\.hero-search input\{[^}]*min-height:48px/.test(css) && /\.hero-search button\{[^}]*min-height:48px/.test(css));
-t("card colors are token variables", TOKENS.brand === "#FFD23F" && /\.wc\{[^}]*var\(--shadow\)/.test(css) && /\.chip\.up\{background:var\(--up-bg\)/.test(css));
+t("fan chips use muted heat colors, prices stay ink, and the brand token stays", TOKENS.brand === "#FFD23F" && /\.fan-card\{[^}]*var\(--shadow\)/.test(css) && /\.chip\.mv-up\{background:var\(--heat-up\)/.test(css) && /\.chip\.mv-down\{background:var\(--heat-down\)/.test(css) && /\.fan-card \.price\{[^}]*color:var\(--ink\)/.test(css));
+t("the pack teaser asks the question and invents no count", heroHtml.includes('href="/pack-destruction">How many packs are gone?') && !/135 million|115M|never be opened again/i.test(index));
+const logo = logoHtml("/");
+t("the home logo is the shared sticker, one tight word, no letter highlight", index.includes(logo) && logo.includes('class="logo-apos"') && logo.includes(">catch<") && logo.includes('class="logo-word logo-em">em<') && !logo.includes("logo-mark") && !/>catch'em</.test(logo) && /\.logo\{[^}]*font-weight:800[^}]*letter-spacing:-.055em[^}]*background:var\(--paper\)[^}]*border:2\.5px solid var\(--ink\)[^}]*border-radius:999px[^}]*box-shadow:3px 3px 0 var\(--ink\)/.test(index));
 if (fail) process.exit(1);
 console.log("home-hero: all ok");
