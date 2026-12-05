@@ -9,6 +9,7 @@ import { splitName, itemTitle } from "./display-name.mjs";
 import { needsTile, setTile, SET_TILE_CSS } from "./set-tile.mjs";
 import { historyChart, mergeHistory, HISTORY_CSS, HISTORY_JS } from "./history-chart.mjs";
 import { productChart } from "./product-chart.mjs";
+import { buyItNowLine } from "./buy-it-now.mjs";
 import { copyFactHtml, readFactInput, COPY_FACT_CSS, COPY_FACT_JS } from "./copy-fact.mjs";
 import { marketDepthHtml, soldSeries, cameraLine, gradedPopLabel } from "./market-depth.mjs";
 import { readSheet, patternSentence, priceBits, beatOddsText, honestGapHeadline, readWindowLine } from "./read-sheet.mjs";
@@ -3185,6 +3186,7 @@ ${artType(card) ? `<p class="artchip-row"><span class="artchip">${esc(artType(ca
 ${opts.comesFrom ? `<p class="comes-from">Comes from <a href="/p/${esc(opts.comesFrom.id)}">${esc(opts.comesFrom.name)}</a></p>` : ""}
 ${/promo/i.test(String(card.rarity || "") + " " + String(card.set || "") + " " + String(card.setSlug || "")) ? `<p><a href="/promos">All promos</a></p>` : ""}
 ${held || !showPrice ? `<p class="cp-price"><span class="cp-cond-label">${view.selected ? esc(view.selected.key) : ""}</span><span class="cp-now">Price being checked</span></p>` : `<p class="cp-price">${view.selected ? `<span class="cp-cond-label">${esc(view.selected.key)}</span> ` : ""}<span class="cp-now">${showPrice}</span>${when ? `<span class="cp-date">${esc(when)}</span>` : ""}</p>${view.selected ? "" : `<p class="cp-src">${esc(sourceLine(card))}${priceKnow(card, endDay, opts)}</p>`}`}
+${buyLineHtml(opts, opts.today)}
 ${ledgerHtml}
 ${view.html}
 ${held ? "" : chips}
@@ -3289,6 +3291,12 @@ function listingHref(url) {
   if (!/^[0-9]{6,12}$/.test(String(camp || ""))) return raw;
   const join = raw.includes("?") ? "&" : "?";
   return `${raw}${join}mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=${camp}&toolid=10001&mkevt=1`;
+}
+
+function buyLineHtml(opts, today) {
+  const line = buyItNowLine(opts && opts.buyItNow, today);
+  if (!line) return "";
+  return `<p class="bin-line" style="margin:8px 0 0;max-width:100%;overflow-wrap:anywhere;font:500 14px/1.35 var(--sans)">${esc(line)}</p>`;
 }
 
 function ebayAskLine(ask) {
@@ -3496,6 +3504,7 @@ ${card.exclusive === "Costco" ? `<p class="muted">Costco exclusive${card.region 
 ${card.contents ? `<p>Inside: ${esc(card.contents)}</p>` : ""}
 ${opts.signalCard ? signalRowHtml(opts.signalCard, { href: "" }) : ""}
 ${priceHtml}
+${buyLineHtml(opts, opts.today)}
 ${opts.packMathHtml || ""}
 ${ledgerHtml}
 ${factCopy}

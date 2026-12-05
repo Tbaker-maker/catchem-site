@@ -1224,7 +1224,10 @@ export async function renderPath(pathname, fetchImpl = fetch, opts = {}) {
       packMathHtml = renderPackMath(packMathRowFor(packDoc, card.id || cardId, redirects));
     }
     const marketDepth = await depthP;
-    const pageBody = renderCard(premiumCard, stamp, { ...pageOpts, msrp, packMathHtml, marketDepth, signalCard, priceCheck, priceHeld, conditionLadder, listingsHtml, notMovedHtml, rotationHtml, rotationFact, ratingHtml, cycleHtml, fact, diveHref, catalogueSrc: hit.src, catalogueCrop: hit.crop, catalogueAlts: hit.alts || [], listingSeries, productReads, sitReads, boardReads, patternRead, priceRead, conditionNote, pokemon, setLogo, ebayAsk, rip, itemReadHtml, comesFrom, promosInside, allReads });
+    const binDoc = await loadJson("buy-it-now.json", fetchImpl).catch(() => null);
+    const binRow = binDoc && binDoc.rows && typeof binDoc.rows === "object" ? binDoc.rows[cardId] : null;
+    const today = opts.today || vancouverDay();
+    const pageBody = renderCard(premiumCard, stamp, { ...pageOpts, msrp, packMathHtml, marketDepth, signalCard, priceCheck, priceHeld, conditionLadder, listingsHtml, notMovedHtml, rotationHtml, rotationFact, ratingHtml, cycleHtml, fact, diveHref, catalogueSrc: hit.src, catalogueCrop: hit.crop, catalogueAlts: hit.alts || [], listingSeries, productReads, sitReads, boardReads, patternRead, priceRead, conditionNote, pokemon, setLogo, ebayAsk, rip, itemReadHtml, comesFrom, promosInside, allReads, buyItNow: binRow, today });
     if (card) await Promise.resolve(writeProductHtml(opts, cardId, pageBody));
     return html(pageBody, card ? 200 : 404);
   }
