@@ -133,4 +133,12 @@ t("video frames hide tabs, range pills, and every control", ["16x9", "9x16", "1x
 t("16:9 keeps a 5 percent margin and 9:16 keeps the top and bottom 15 percent clear", PRODUCT_CHART_CSS.includes("html.pc-cam.pc-size-16x9 .wrap{padding:5%") && PRODUCT_CHART_CSS.includes("html.pc-cam.pc-size-9x16 .wrap{padding:15% 6% 15%"));
 t("the client applies the size class from the query", PRODUCT_CHART_JS.includes('classList.add("pc-size-"+sm[1])') && PRODUCT_CHART_JS.includes("size=(16x9|9x16|1x1)"));
 
+const tipPrice = [["2025-10-01", 10, "f"], ["2026-09-24", 12, "f"], ["2026-09-25", 14.62, "n"], ["2026-12-03", 14.62, "n"]];
+const tipList = [{ date: "2026-09-24", listingCount: 0 }, { date: "2026-09-25", listingCount: 40 }, { date: "2026-12-03", listingCount: 56 }];
+const tipHtml = productChart({ price: tipPrice, listings: tipList, asOf: "2026-12-03" });
+t("start label uses the first count above zero", tipHtml.includes("Listings counted start Sep 25, 2026") && !tipHtml.includes("Listings counted start Sep 24, 2026"));
+t("a zero count stays in the series and is not drawn as a bar", tipHtml.includes("2026-09-24") && PRODUCT_CHART_JS.includes("if(!(x[1]>0))return") && PRODUCT_CHART_JS.includes('class="pc-bar"'));
+t("tooltip lines name price, listings or no count, date, and the source from the point tag", PRODUCT_CHART_JS.includes('pp[2]==="f"?"Fan-site history, TCGplayer market"') && PRODUCT_CHART_JS.includes("TCGplayer market, our nightly pull") && PRODUCT_CHART_JS.includes("No listings count that night") && PRODUCT_CHART_JS.includes("listings counted") && !/2025-09-30|2026-09-24|Sep 25, 2026/.test(PRODUCT_CHART_JS));
+t("tooltip stacks and stays inside 390 and 1280", PRODUCT_CHART_CSS.includes(".pc .hc-tip{") && PRODUCT_CHART_CSS.includes("flex-direction:column") && PRODUCT_CHART_CSS.includes("color:#F7F5F0") && PRODUCT_CHART_CSS.includes("white-space:normal") && PRODUCT_CHART_CSS.includes("@media (max-width:390px)") && PRODUCT_CHART_CSS.includes("@media (min-width:1280px)") && PRODUCT_CHART_CSS.includes("max-width:100%"));
+
 if (fail) process.exit(1); else console.log("product chart ok");
