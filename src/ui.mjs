@@ -1478,8 +1478,8 @@ a,a:visited,a:hover{color:var(--ink);text-decoration:underline;text-underline-of
 .stale-banner{margin:0;padding:10px 16px;background:var(--raised);color:var(--ink);font:600 14px/1.4 var(--sans)}
 .status-list{list-style:none;padding:0;margin:0}
 .status-list li{padding:8px 0;border-bottom:1px solid var(--line)}
-.site-bar .logo{font:600 26px/1 var(--serif);color:var(--txt);text-decoration:none;letter-spacing:-.03em;min-height:44px;display:inline-flex;align-items:center}
-.site-bar .logo span{color:var(--ink)}
+.site-bar .logo{color:var(--txt);text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+.site-bar .logo .logo-word{color:var(--ink)}
 a.tap,.site-foot a{min-height:44px;display:inline-flex;align-items:center}
 .menu-btn{display:none;min-height:44px}
 .site-bar nav{display:flex;flex-wrap:wrap;gap:8px 14px}
@@ -4683,6 +4683,15 @@ export function renderMethod(counts, stamp, opts = {}) {
 <p><a href="/corrections">Corrections</a></p>
 </main>`;
   return chrome("", body, "Methodology", stamp, "", feedNav(opts));
+}
+
+export function renderPackDestruction(stamp, opts = {}) {
+  const body = `<main id="main" tabindex="-1" class="wrap"><h1>How many packs are gone?</h1>
+<p>Pack Destruction is an estimate, not a count. The inputs are our own pop files, each with a source and a date. That input is not on this page yet, so the estimate stays off.</p>
+<p>The grading rate, when it is used, is labelled Catch'em estimate, no source measures this.</p>
+<p><a href="/">Home</a></p>
+</main>`;
+  return chrome("", body, "Pack Destruction", stamp, "", feedNav(opts));
 }
 
 export const DEFINITIONS = [

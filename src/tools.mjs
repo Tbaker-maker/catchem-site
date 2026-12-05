@@ -54,8 +54,8 @@ h1{margin:0;font:600 34px/1.15 var(--display)}
 .affiliation{margin:0 0 8px;color:var(--dim);font-size:13px}
 footer{max-width:32rem;margin:0 auto;padding:0 16px 32px}
 .site-bar{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;padding:0 16px;min-height:56px;border-bottom:1px solid var(--line);background:var(--paper);position:sticky;top:0}
-.site-bar .logo{font:600 26px/1 var(--display);color:var(--ink);text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
-.site-bar .logo span{color:var(--ink)}
+.site-bar .logo{color:var(--ink);text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+.site-bar .logo .logo-word{color:var(--ink)}
 .menu-btn{display:none;min-height:44px;min-width:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
 #site-nav{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
 #site-nav a,#site-nav summary{color:var(--dim);text-decoration:none;font:500 14px/1 var(--sans);min-height:44px;min-width:44px;display:inline-flex;align-items:center}

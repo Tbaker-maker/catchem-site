@@ -1,6 +1,6 @@
 // Regression for the live iPhone / Facebook in-app bug: the page could not
 // reach the real top, so the sticky header and the first line of the h1
-// ("The Pokédex of") sat out of view and "card prices." was the first line.
+// ("The Pokédex of") sat out of view and "prices." was the first line.
 import { readFileSync } from "node:fs";
 const index = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 let fail = 0;

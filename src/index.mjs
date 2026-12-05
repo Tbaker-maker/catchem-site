@@ -63,7 +63,7 @@ import { patternSentence, priceBits, READ_FOOT } from "./read-sheet.mjs";
 import { renderLegal, LEGAL_PATHS } from "./legal.mjs";
 import { addError, topErrors } from "./client-log.mjs";
 import {
-  clockLabel, feedReads, readYearChart, priceBannerLine, readStaleAgainstCard, renderAll, renderArtist, renderArtists, renderCard, renderDive, renderFeed, renderMethod, renderDefinitions, renderMine, renderMovers,
+  clockLabel, feedReads, readYearChart, priceBannerLine, readStaleAgainstCard, renderAll, renderArtist, renderArtists, renderCard, renderDive, renderFeed, renderMethod, renderPackDestruction, renderDefinitions, renderMine, renderMovers,
   renderPokemon, renderPost, renderPostClosed, renderPremium, renderPremiumResult, renderRetired, renderSearch, renderSetShell, renderSets, renderSetValue, renderSupply, renderToday, todayStrip, heroToday, renderTrackRecord, renderTrackRecordHidden, trackRecordIsOpen, setTrackRecordOpen, setPostOfficeOpen, setOpenAccess, renderCompare, renderStatus, renderRotation, renderReleases, renderSetValuePage, renderPractice, renderNotFound, renderWatch, setPriceBanner, quickView, cardPriceSeries,
 } from "./ui.mjs";
 import { postOfficeOn, paintHomePostOffice } from "./post-office-flag.mjs";
@@ -189,6 +189,7 @@ export function pageKind(pathname) {
   if (path === "/indexes") return "indexes";
   if (path.startsWith("/indexes/")) return "index";
   if (path === "/rip") return "rip";
+  if (path === "/pack-destruction") return "packs";
   if (path === "/weekly") return "weekly";
   if (path === "/reads") return "reads";
   if (path === "/scanner") return "scanner";
@@ -1258,6 +1259,7 @@ export async function renderPath(pathname, fetchImpl = fetch, opts = {}) {
   if (kind === "receipts") return home302();
   if (kind === "definitions") return html(renderDefinitions(stamp, pageOpts));
   if (kind === "method") return html(renderMethod(await loadJson("counts.json", fetchImpl).catch(() => null), stamp, pageOpts));
+  if (kind === "packs") return html(renderPackDestruction(stamp, pageOpts));
   if (kind === "rotation") return html(renderRotation(stamp, pageOpts));
   if (kind === "legal") return html(renderLegal(LEGAL_PATHS[path], stamp, pageOpts));
   if (kind === "practice") {

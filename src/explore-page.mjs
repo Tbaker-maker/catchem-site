@@ -190,8 +190,8 @@ export function pageWrap(main, theme, title) {
 <style>${ROOT_CSS}
 *{box-sizing:border-box}body{margin:0;background:${INK};color:${IVORY};font:16px/1.45 var(--sans);padding:16px 16px 40px}
 html[data-theme="light"] body{background:${IVORY};color:${INK}}
-html[data-theme="light"] a,html[data-theme="light"] .kicker,html[data-theme="light"] .logo span,html[data-theme="light"] .tf-tab[aria-pressed="true"],html[data-theme="light"] .tf-chip[aria-pressed="true"],html[data-theme="light"] .tf-dock a[aria-current="page"]{color:var(--dim)}
-.logo{font:600 28px/1 Georgia,serif;color:inherit;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}.logo span{color:${GOLD}}
+html[data-theme="light"] a,html[data-theme="light"] .kicker,html[data-theme="light"] .tf-tab[aria-pressed="true"],html[data-theme="light"] .tf-chip[aria-pressed="true"],html[data-theme="light"] .tf-dock a[aria-current="page"]{color:var(--dim)}
+.logo{color:var(--ink);text-decoration:none;min-height:44px;display:inline-flex;align-items:center}.logo .logo-word{color:var(--ink)}
 a{color:${GOLD}}.kicker{letter-spacing:.08em;text-transform:uppercase;color:${GOLD};font:600 12px/1 system-ui}
 ${EXPLORE_CSS}
 </style></head><body>

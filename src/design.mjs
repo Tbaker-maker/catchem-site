@@ -60,12 +60,12 @@ export const TOKENS = Object.freeze({
 const T = TOKENS;
 
 export const ROOT_CSS = `:root{--paper:${T.paper};--surface:${T.surface};--raised:${T.raised};--line:${T.line};--ink:${T.ink};--dim:${T.dim};--brand:${T.brand};--brand-ink:${T.brandInk};--gold:${T.brand};--gold-ink:${T.brandInk};--up:${T.up};--down:${T.down};--accent:${T.accent};--up-bg:${T.upBg};--down-bg:${T.downBg};--heat-u3:${T.heatU3};--heat-u3-ink:${T.heatU3Ink};--heat-u2:${T.heatU2};--heat-u2-ink:${T.heatU2Ink};--heat-u1:${T.heatU1};--heat-u1-ink:${T.heatU1Ink};--heat-flat:${T.heatFlat};--heat-flat-ink:${T.heatFlatInk};--heat-d1:${T.heatD1};--heat-d1-ink:${T.heatD1Ink};--heat-d2:${T.heatD2};--heat-d2-ink:${T.heatD2Ink};--heat-d3:${T.heatD3};--heat-d3-ink:${T.heatD3Ink};--shadow:${T.shadow};--focus:${T.focus};--veil:${T.veil};--scrim:${T.scrim};--radius-md:${T.radiusMd};--radius-lg:${T.radiusLg};--bg:var(--paper);--panel:var(--surface);--panel-2:var(--raised);--text:var(--ink);--txt:var(--ink);--soft:var(--dim);--faint:var(--dim);--green:var(--up);--red:var(--down);--blue:var(--accent);--serif:var(--display);--display:${T.display};--sans:${T.sans};--r-md:${T.radiusMd};--r-lg:${T.radiusLg};--line-2:var(--line);--card:var(--surface);--muted:var(--dim)}
-.logo{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--ink);text-decoration:none}
-.logo-word{font:700 22px/1 var(--display);letter-spacing:-0.03em;color:var(--ink)}
-.logo-mark{display:inline-flex;width:28px;height:36px;transform:rotate(-8deg)}
-.logo-mark svg{display:block;width:28px;height:36px}
-.logo-card{fill:var(--brand);stroke:var(--ink);stroke-width:3}
-.logo-chev{fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}`.trim();
+.logo{display:inline-flex;align-items:center;gap:0;font-family:"Bricolage Grotesque",var(--display);font-weight:800;font-size:1.5rem;letter-spacing:-.055em;text-decoration:none;line-height:1;white-space:nowrap;background:var(--paper);color:var(--ink);border:2.5px solid var(--ink);border-radius:999px;padding:7px 14px 8px 15px;box-shadow:3px 3px 0 var(--ink)}
+.logo:hover,.logo:visited,.logo:active{color:var(--ink);text-decoration:none}
+.logo-word{flex:none;color:var(--ink);background:none;letter-spacing:inherit;font-weight:inherit}
+.logo-em{background:none;padding:0;margin:0}
+.logo-dot{flex:none;width:.30em;height:.30em;border-radius:50%;background:var(--brand);border:2px solid currentColor;margin-left:.14em;align-self:flex-end;margin-bottom:.14em}
+.logo-apos{flex:none;width:.60em;height:auto;overflow:visible;transform:translateY(-.36em);margin:0 -.13em 0 -.05em;position:relative;z-index:1}`.trim();
 
 export function emailColors(html) {
   const map = {
@@ -79,7 +79,7 @@ export function emailColors(html) {
   return String(html || "").replace(/var\(--([a-z0-9-]+)\)/g, (full, name) => map[name] || full);
 }
 
-export const FONT_HREF = "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap";
+export const FONT_HREF = "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@800&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap";
 
 // The old equal-square heatmap. Kept so the before page stays the before page.
 export const LEGACY_HEAT_CSS = `
@@ -93,9 +93,9 @@ export const LEGACY_HEAT_CSS = `
 .lg-down{background:#ff7b72;color:#2a0606}
 `.trim();
 export const HEAD_LINKS = `<link rel="icon" href="/favicon.ico" sizes="32x32"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="theme-color" content="${T.paper}"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preload" as="style" href="${FONT_HREF}" onload="this.onload=null;this.rel='stylesheet'">`;
-const LOGO_MARK = `<span class="logo-mark"><svg viewBox="0 0 32 40" width="28" height="36" aria-hidden="true"><rect class="logo-card" x="2.5" y="2.5" width="27" height="35" rx="5"/><path class="logo-chev" d="M9 23 L16 14 L23 23"/></svg></span>`;
+const LOGO_APOS = `<svg class="logo-apos" viewBox="0 0 32 38" aria-hidden="true" focusable="false"><path d="M16 10 V5" stroke="#161616" stroke-width="3" stroke-linecap="round"/><path d="M15 6 C10 1 4 1 2 2 C2 7 7 10 15 8 Z" fill="#5DBB4A" stroke="#161616" stroke-width="2.2" stroke-linejoin="round"/><path d="M17 6 C22 1 28 1 30 2 C30 7 25 10 17 8 Z" fill="#5DBB4A" stroke="#161616" stroke-width="2.2" stroke-linejoin="round"/><circle cx="16" cy="24" r="11.5" fill="#FFD02E" stroke="#161616" stroke-width="2.6"/><ellipse cx="11.6" cy="23" rx="1.7" ry="2.8" fill="#161616"/><ellipse cx="20.4" cy="23" rx="1.7" ry="2.8" fill="#161616"/><ellipse cx="8.6" cy="27.6" rx="2.1" ry="1.25" fill="#F28BA8"/><ellipse cx="23.4" cy="27.6" rx="2.1" ry="1.25" fill="#F28BA8"/><path d="M12.8 28.4 Q16 30.8 19.2 28.4" fill="none" stroke="#161616" stroke-width="2" stroke-linecap="round"/></svg>`;
 export function logoHtml(href = "/") {
-  return `<a class="logo" href="${String(href || "/")}">${LOGO_MARK}<span class="logo-word">catch'em</span></a>`;
+  return `<a class="logo" href="${String(href || "/")}" aria-label="Catch'em home"><span class="logo-word">catch</span>${LOGO_APOS}<span class="logo-word logo-em">em</span><span class="logo-dot" aria-hidden="true"></span></a>`;
 }
 export const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="${T.paper}"/><g transform="rotate(-8 16 16)"><rect x="8" y="5" width="16" height="22" rx="3" fill="${T.brand}" stroke="${T.ink}" stroke-width="2"/><path d="M12 18 L16 13 L20 18" fill="none" stroke="${T.ink}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`;
 
