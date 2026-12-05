@@ -179,8 +179,9 @@ export const PRODUCT_CHART_CSS = `.pc .pc-tabs{display:flex;gap:4px;padding:3px;
 .pc-cam-btn{appearance:none;border:1px solid var(--veil);background:transparent;color:inherit;font:600 13px/1 var(--sans);min-height:44px;padding:0 14px;border-radius:999px;cursor:pointer}
 .pc-cam-btn[aria-pressed="true"]{background:var(--brand);color:var(--ink);border-color:var(--accent)}
 .pc{position:relative;max-width:100%;min-width:0}
+.pc .hc-plot{position:relative}
 .pc-bar-start{font-size:12px;margin:4px 0 0;max-width:100%}
-.pc .hc-tip{position:absolute;z-index:4;pointer-events:none;display:flex;flex-direction:column;align-items:flex-start;gap:2px;max-width:min(240px,calc(100% - 12px));padding:8px 10px;border-radius:14px;background:rgba(24,22,20,.94);color:#F7F5F0;border:1px solid var(--veil);font:500 12px/1.35 var(--sans);white-space:normal;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.pc .hc-tip{position:absolute;z-index:4;pointer-events:none;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:min(168px,calc(100% - 8px));max-width:min(240px,calc(100% - 12px));padding:8px 10px;border-radius:14px;background:rgba(24,22,20,.94);color:#F7F5F0;border:1px solid var(--veil);font:500 12px/1.35 var(--sans);white-space:normal;box-shadow:0 6px 20px rgba(0,0,0,.35)}
 .pc .hc-tip[hidden]{display:none}
 .pc .hc-tip b,.pc .hc-tip span{display:block;color:#F7F5F0}
 @media (max-width:390px){.pc .hc-tip{max-width:calc(100% - 8px)}}
@@ -303,6 +304,25 @@ html.pc-cam.pc-size-1x1 .wrap{padding:5%!important;box-sizing:border-box}
 .pc-cam-meta{display:none}`;
 
 // Client script. Kept free of dashed strokes: the price line stays solid.
+export function tipPlace(px, py, tw, th, plotW, plotH) {
+  var pad = 4;
+  var gap = 8;
+  var w = tw;
+  var h = th;
+  if (!(w > 0)) w = 168;
+  if (!(h > 0)) h = 64;
+  if (w > plotW - pad * 2) w = Math.max(0, plotW - pad * 2);
+  if (h > plotH - pad * 2) h = Math.max(0, plotH - pad * 2);
+  var left = px + gap;
+  if (left + w > plotW - pad) left = px - w - gap;
+  if (left < pad) left = pad;
+  if (left + w > plotW - pad) left = Math.max(pad, plotW - pad - w);
+  var top = py - h - gap;
+  if (top < pad) top = py + gap;
+  if (top + h > plotH - pad) top = Math.max(pad, plotH - pad - h);
+  return { left: left, top: top, width: w, height: h };
+}
+
 export const PRODUCT_CHART_JS = `(function(){
 var yDomain=${yDomain.toString()};
 var chartWindow=${chartWindow.toString()};
@@ -376,6 +396,7 @@ function near(cx){var r=plot.getBoundingClientRect(),x=(cx-r.left)/r.width*W,poo
   if(view!=="listings"&&view!=="sold")Preal(st.p).forEach(function(q){pool.push(q[0]);});if(view==="listings"||view==="sold"||view==="both")st.l.forEach(function(q){pool.push(q[0]);});
   var best=null,bd=1e9;pool.forEach(function(d){var k=Math.abs(st.X(d)-x);if(k<bd){bd=k;best=d;}});return best;}
 function at(arr,d){for(var i=0;i<arr.length;i++)if(arr[i][0]===d)return arr[i];return null;}
+${tipPlace.toString()}
 function show(cx){var d=near(cx);if(!d)return;var x=st.X(d),y,html="";
   var pp=at(st.p,d),lp=at(st.l,d);
   if(view==="sold"){y=st.Yl(lp[1]);html="<b>"+cnt(lp[1])+" eBay sold comp"+(lp[1]===1?"":"s")+"</b><span>"+nice(d)+"</span>";}
@@ -384,7 +405,7 @@ function show(cx){var d=near(cx);if(!d)return;var x=st.X(d),y,html="";
   else{var src=pp?(pp[2]==="f"?"Fan-site history, TCGplayer market":pp[2]==="a"?"TCGplayer market, tcgcsv archive":"TCGplayer market, our nightly pull"):"";if(pp){y=st.Yp(pp[1]);html="<span>"+money(pp[1])+"</span>"+(pp[3]?"<span>last price on file "+short(pp[3])+"</span>":"");}else{y=lp?st.Yl(lp[1]):PT;html="<span>No price file that day</span>";}html+="<span>"+(lp&&lp[1]>0?cnt(lp[1])+" listings counted":"No listings count that night")+"</span><span>"+nice(d)+"</span>";if(src)html+="<span>"+src+"</span>";}
   var ln=svg.querySelector(".hc-x"),dot=svg.querySelector(".hc-dot"),r=plot.getBoundingClientRect();
   ln.setAttribute("x1",x);ln.setAttribute("x2",x);ln.setAttribute("visibility","visible");dot.setAttribute("cx",x);dot.setAttribute("cy",y);dot.setAttribute("visibility","visible");
-  tip.hidden=false;tip.innerHTML=html;var px=x/W*r.width,py=y/H*r.height,hw=tip.offsetWidth/2+4;tip.style.left=Math.max(hw,Math.min(r.width-hw,px))+"px";var th=tip.offsetHeight+12;tip.style.top=(py-th<0?py+12:py-th)+"px";}
+  tip.hidden=false;tip.innerHTML=html;tip.style.left="4px";tip.style.top="4px";var px=x/W*r.width,py=y/H*r.height,tw=tip.offsetWidth,th=tip.offsetHeight,box=tipPlace(px,py,tw,th,r.width,r.height);if(box.width<tw)tip.style.maxWidth=box.width+"px";tip.style.left=box.left+"px";tip.style.top=box.top+"px";}
 function hide(){tip.hidden=true;var ln=svg.querySelector(".hc-x"),dot=svg.querySelector(".hc-dot");if(ln)ln.setAttribute("visibility","hidden");if(dot)dot.setAttribute("visibility","hidden");}
 plot.addEventListener("pointermove",function(e){show(e.clientX);});plot.addEventListener("pointerdown",function(e){show(e.clientX);});plot.addEventListener("pointerleave",hide);
 fig.querySelectorAll(".hc-pill").forEach(function(b){b.addEventListener("click",function(){fig.querySelectorAll(".hc-pill").forEach(function(o){o.setAttribute("aria-pressed",o===b?"true":"false");});days=+b.getAttribute("data-days");hide();draw();});});

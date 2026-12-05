@@ -1,7 +1,7 @@
 // Product page chart: switchable views from published series only. These checks run
 // without sold data: the Sold view (eBay sold comps) is covered in market-depth.test.mjs.
 import vm from "node:vm";
-import { productChart, chartViews, defaultView, listingPoints, chartWindow, yDomain, MIN_SPAN, PRODUCT_CHART_CSS, PRODUCT_CHART_JS, cameraQuery, cameraMetaHtml } from "../src/product-chart.mjs";
+import { productChart, chartViews, defaultView, listingPoints, chartWindow, yDomain, MIN_SPAN, PRODUCT_CHART_CSS, PRODUCT_CHART_JS, cameraQuery, cameraMetaHtml, tipPlace } from "../src/product-chart.mjs";
 import { renderCard } from "../src/ui.mjs";
 import { hasAdvice } from "../src/advice-rules.mjs";
 import { BRAND } from "../src/brand.mjs";
@@ -140,5 +140,17 @@ t("start label uses the first count above zero", tipHtml.includes("Listings coun
 t("a zero count stays in the series and is not drawn as a bar", tipHtml.includes("2026-09-24") && PRODUCT_CHART_JS.includes("if(!(x[1]>0))return") && PRODUCT_CHART_JS.includes('class="pc-bar"'));
 t("tooltip lines name price, listings or no count, date, and the source from the point tag", PRODUCT_CHART_JS.includes('pp[2]==="f"?"Fan-site history, TCGplayer market"') && PRODUCT_CHART_JS.includes("TCGplayer market, our nightly pull") && PRODUCT_CHART_JS.includes("No listings count that night") && PRODUCT_CHART_JS.includes("listings counted") && !/2025-09-30|2026-09-24|Sep 25, 2026/.test(PRODUCT_CHART_JS));
 t("tooltip stacks and stays inside 390 and 1280", PRODUCT_CHART_CSS.includes(".pc .hc-tip{") && PRODUCT_CHART_CSS.includes("flex-direction:column") && PRODUCT_CHART_CSS.includes("color:#F7F5F0") && PRODUCT_CHART_CSS.includes("white-space:normal") && PRODUCT_CHART_CSS.includes("@media (max-width:390px)") && PRODUCT_CHART_CSS.includes("@media (min-width:1280px)") && PRODUCT_CHART_CSS.includes("max-width:100%"));
+t("tooltip keeps a fixed min width", PRODUCT_CHART_CSS.includes("min-width:min(168px,calc(100% - 8px))") && PRODUCT_CHART_CSS.includes("color:#F7F5F0"));
+t("tooltip script flips left instead of using the center as the left edge", PRODUCT_CHART_JS.includes("function tipPlace") && PRODUCT_CHART_JS.includes("left = px - w - gap") && PRODUCT_CHART_JS.includes("listings counted"));
+for (const [viewport, plotW] of [[390, 350], [768, 480], [1024, 700], [1280, 900], [1920, 1100]]) {
+  const plotH = viewport <= 390 ? 180 : 220;
+  const tw = 180;
+  const th = 96;
+  const right = tipPlace(plotW - 8, plotH * 0.72, tw, th, plotW, plotH);
+  const inside = right.left >= 4 && right.top >= 4 && right.left + right.width <= plotW - 4 && right.top + right.height <= plotH - 4;
+  t(`right-edge tooltip stays in the plot at ${viewport}`, inside && right.left + right.width <= (plotW - 8) && right.width >= Math.min(168, plotW - 8));
+  const left = tipPlace(12, 30, tw, th, plotW, plotH);
+  t(`left-edge tooltip stays in the plot at ${viewport}`, left.left >= 4 && left.top >= 4 && left.left + left.width <= plotW - 4 && left.top + left.height <= plotH - 4);
+}
 
 if (fail) process.exit(1); else console.log("product chart ok");
