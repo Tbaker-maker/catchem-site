@@ -279,6 +279,37 @@ export function productsFromMovers(doc) {
   return { asOf, products: [...seen.values()] };
 }
 
+export function savedWatchRows(products, ids, asOf) {
+  const want = [];
+  const seen = new Set();
+  for (const id of ids || []) {
+    const key = String(id || "");
+    if (!/^tcgcsv-\d+$/.test(key) || seen.has(key)) continue;
+    seen.add(key);
+    want.push(key);
+  }
+  const byId = new Map((products || []).filter((row) => row && row.id).map((row) => [row.id, row]));
+  return want.map((id) => {
+    const product = byId.get(id);
+    if (!product) {
+      return { id, name: "", href: "", kind: "single", price: null, source: "", date: "", missing: "Price is not on the movers file." };
+    }
+    const pts = pointsOf(product.hist);
+    const last = pts.length ? pts[pts.length - 1] : null;
+    const price = last && Number(last.price) > 0 ? last.price : null;
+    return {
+      id,
+      name: product.name || "",
+      href: product.href || "",
+      kind: product.kind === "sealed" ? "sealed" : "single",
+      price,
+      source: price ? (product.source || "TCGplayer market") : "",
+      date: price ? ((last && last.date) || asOf || "") : "",
+      missing: price ? "" : "Price is not on the movers file.",
+    };
+  });
+}
+
 export function buildVisitPayload(model, opts = {}) {
   const asOf = isoDay(model && model.asOf);
   const products = (model && model.products) || [];
@@ -326,6 +357,7 @@ export function buildVisitPayload(model, opts = {}) {
     note,
     lines: rows.map((row) => toPayload(row, asOf)).filter(Boolean),
     suggestions: suggestRows.map((row) => toPayload(row, asOf)).filter(Boolean),
+    saved: savedWatchRows(products, ids, asOf),
   };
 }
 
@@ -520,7 +552,10 @@ export function feedShareButton(asOf) {
 export function watchDocument() {
   return `<main id="main" tabindex="-1" class="wrap watch-page" data-rv-page="watch">
 <h1>Watch</h1>
+<p class="rv-device" id="rv-device">Saved in this browser. Clearing browser data removes it.</p>
+<p class="rv-confirm" id="rv-confirm" hidden></p>
 <p class="rv-empty" id="rv-empty">Nothing saved on this device yet. Tap Watch on a product page.</p>
+<div id="rv-saved" class="rv-cards"></div>
 <div id="rv-suggest" class="rv-cards" aria-busy="true"></div>
 <h2 id="rv-changed-h" hidden>What changed</h2>
 <div id="rv-changed" class="rv-cards"></div>
@@ -563,8 +598,19 @@ export const RETURN_BOOT = `(function(){
     var id=btn.getAttribute("data-rv-id")||"";
     if(!idOk(id)) return;
     var rows=readWatch().filter(function(row){return row.id!==id;});
-    if(btn.getAttribute("aria-pressed")!=="true"){
-      rows.unshift({id:id,name:btn.getAttribute("data-rv-name")||"",href:btn.getAttribute("data-rv-href")||"",kind:btn.getAttribute("data-rv-kind")||"",savedAt:new Date().toISOString()});
+    var adding=btn.getAttribute("aria-pressed")!=="true";
+    if(adding){
+      var name=btn.getAttribute("data-rv-name")||"";
+      rows.unshift({id:id,name:name,href:btn.getAttribute("data-rv-href")||"",kind:btn.getAttribute("data-rv-kind")||"",savedAt:new Date().toISOString()});
+      lastAdded=id;
+      var note=document.getElementById("rv-confirm");
+      if(note){
+        note.hidden=false;
+        note.innerHTML="Watching "+escapeHtml(name||id)+". <button type=\\"button\\" id=\\"rv-undo\\">Undo</button>";
+      }
+    }else{
+      var noteOff=document.getElementById("rv-confirm");
+      if(noteOff) noteOff.hidden=true;
     }
     writeWatch(rows);
     paintButtons();
@@ -705,6 +751,39 @@ export const RETURN_BOOT = `(function(){
     img.onerror=words;
     img.src=imgSrc;
   }
+  var lastAdded="";
+  function savedCard(row){
+    var pid=String(row.id||"").replace(IDP,"");
+    var face=/^\\d+$/.test(pid)?'<img alt="" width="72" height="72" src="/api/card-img?pid='+pid+'">':'<span class="rv-ph" style="display:inline-block;width:72px;height:72px">Picture not on file</span>';
+    var bits=[];
+    if(row.price) bits.push(money(row.price));
+    if(row.source) bits.push(row.source);
+    var day=monthDay(row.date||"");
+    if(day) bits.push(day);
+    var meta=bits.join(", ");
+    if(!meta) meta=row.missing||"Price is not on the movers file.";
+    return '<article class="rv-card" data-rv-saved="'+escapeHtml(row.id||"")+'">'+face+'<div><a href="'+escapeHtml(row.href||"#")+'">'+escapeHtml(row.name||row.id||"")+'</a><p>'+escapeHtml(meta)+'</p></div><button type="button" class="rv-remove" data-rv-id="'+escapeHtml(row.id||"")+'">Remove</button></article>';
+  }
+  function showSaved(rows, doc){
+    var host=document.getElementById("rv-saved");
+    var empty=document.getElementById("rv-empty");
+    if(!host) return;
+    var by={};
+    ((doc&&doc.saved)||[]).forEach(function(row){ if(row&&row.id) by[row.id]=row; });
+    host.innerHTML=rows.map(function(row){
+      var live=by[row.id]||{};
+      return savedCard({
+        id: row.id,
+        name: live.name || row.name || row.id,
+        href: live.href || row.href || "",
+        price: live.price || "",
+        source: live.source || "",
+        date: live.date || "",
+        missing: live.missing || ""
+      });
+    }).join("");
+    if(empty) empty.hidden=rows.length>0;
+  }
   function cardHtml(row, saved){
     var pid=String(row.id||"").replace(IDP,"");
     var face=/^\\d+$/.test(pid)?'<img alt="" width="72" height="72" src="/api/card-img?pid='+pid+'">':'<span></span>';
@@ -745,23 +824,24 @@ export const RETURN_BOOT = `(function(){
         if(head) head.hidden=true;
         root.innerHTML="";
         if(quiet) quiet.innerHTML="";
+        showSaved([], doc);
         if(suggest) suggest.innerHTML=ideas.map(function(row){return cardHtml(row,false);}).join("");
-      }else if(!since || (doc && doc.mode==="first")){
-        if(empty) empty.hidden=true;
-        if(invite) invite.hidden=true;
-        if(suggest) suggest.innerHTML="";
-        if(head) head.hidden=true;
-        root.innerHTML="";
-        if(quiet) quiet.innerHTML="";
       }else{
         if(empty) empty.hidden=true;
         if(invite) invite.hidden=true;
         if(suggest) suggest.innerHTML="";
-        if(head) head.hidden=!lines.length;
-        root.innerHTML=lines.map(function(row){return cardHtml(row,true);}).join("");
-        if(quiet){
-          var note=doc&&doc.note?String(doc.note):"";
-          quiet.innerHTML=!lines.length&&note?'<p class="rv-empty">'+escapeHtml(note)+'</p>':"";
+        showSaved(rows, doc);
+        if(!since || (doc && doc.mode==="first")){
+          if(head) head.hidden=true;
+          root.innerHTML="";
+          if(quiet) quiet.innerHTML="";
+        }else{
+          if(head) head.hidden=!lines.length;
+          root.innerHTML=lines.map(function(row){return cardHtml(row,true);}).join("");
+          if(quiet){
+            var note=doc&&doc.note?String(doc.note):"";
+            quiet.innerHTML=!lines.length&&note?'<p class="rv-empty">'+escapeHtml(note)+'</p>':"";
+          }
         }
       }
       paintButtons();
@@ -775,6 +855,26 @@ export const RETURN_BOOT = `(function(){
     if(!node||!node.closest) return;
     var watch=node.closest("button.rv-watch");
     if(watch){ ev.preventDefault(); toggle(watch); return; }
+    var undo=node.closest("#rv-undo");
+    if(undo){
+      ev.preventDefault();
+      if(lastAdded) writeWatch(readWatch().filter(function(row){return row.id!==lastAdded;}));
+      lastAdded="";
+      var note=document.getElementById("rv-confirm");
+      if(note) note.hidden=true;
+      paintButtons();
+      if(document.getElementById("rv-changed")) loadWatch();
+      return;
+    }
+    var remove=node.closest("button.rv-remove");
+    if(remove){
+      ev.preventDefault();
+      var rid=remove.getAttribute("data-rv-id")||"";
+      writeWatch(readWatch().filter(function(row){return row.id!==rid;}));
+      paintButtons();
+      if(document.getElementById("rv-changed")) loadWatch();
+      return;
+    }
     var share=node.closest(".rv-share, #rv-share");
     if(share){ ev.preventDefault(); drawShare(share); }
   });
