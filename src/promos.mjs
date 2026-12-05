@@ -98,8 +98,14 @@ function priceLine(row){
   else if(row&&row.trend&&row.trend.to) raw=String(row.trend.to);
   var day=spoken(raw);
   if(!day) return "";
-  var text=row.stale?("Price as of "+day):day;
-  var cls=row.stale?"muted promo-old":"muted";
+  var page=(typeof pageDay==="string")?pageDay:"";
+  var iso=String(raw).slice(0,10);
+  var text;
+  if(page && iso && iso<page) text="Price as of "+day+". Not updated today.";
+  else if(page && iso===page) text="";
+  else text=row.stale?("Price as of "+day):day;
+  if(!text) return "";
+  var cls=(row.stale||(page && iso<page))?"muted promo-old":"muted";
   return '<span class="'+cls+'">'+html(text)+"</span>";
 }
 function pidOf(id){
@@ -176,7 +182,12 @@ fetch("/data/promos.json").then(function(r){ return r.ok?r.json():null; }).then(
   doc=body&&Array.isArray(body.cards)?body:null;
   if(!doc){ document.getElementById("promo-note").hidden=false; document.getElementById("promo-note").textContent="Promos did not load."; return; }
   var head=document.getElementById("promo-count");
-  if(head) head.textContent=doc.count+" promos tracked. "+(doc.source||"TCGplayer market")+" price. Each card shows its own price date. File date "+String(doc.asOf||"")+".";
+  var fileDay=String(doc.asOf||"").slice(0,10);
+  var page=(typeof pageDay==="string")?pageDay:"";
+  var line=doc.count+" promos tracked. "+(doc.source||"TCGplayer market")+" price. Each card shows its own price date.";
+  if(page && fileDay && fileDay<page) line+=" File date "+fileDay+". Not updated today.";
+  else if(!page || fileDay!==page) line+=" File date "+fileDay+".";
+  if(head) head.textContent=line;
   draw();
 }).catch(function(){
   var note=document.getElementById("promo-note");
@@ -187,7 +198,8 @@ fetch("/data/promos.json").then(function(r){ return r.ok?r.json():null; }).then(
 document.getElementById("promo-more").addEventListener("click",function(){ shown+=48; draw(); });
 `;
 
-export function renderPromos() {
+export function renderPromos(pageDay = "") {
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(String(pageDay || "").slice(0, 10)) ? String(pageDay).slice(0, 10) : "";
   const css = `<style>${ROOT_CSS}
 .promo-page{max-width:1100px;overflow-x:clip}
 .promo-page h1{font:600 34px/1.1 var(--serif);margin:8px 0}
@@ -226,6 +238,7 @@ ${chips("promo-source", "Source product", SOURCES, "All sources")}
 <button type="button" id="promo-more" class="promo-more" hidden>Show more</button>
 </main>
 <script>
+var pageDay=${JSON.stringify(day)};
 ${PAGE_JS}
 </script>`;
 }

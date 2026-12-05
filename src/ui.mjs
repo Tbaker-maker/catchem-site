@@ -1121,6 +1121,42 @@ export function clockLabel(iso) {
   return `Updated ${clock} PT`;
 }
 
+const ASOF_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+export function pageDayOf(value) {
+  const s = String(value || "").slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : "";
+}
+
+export function spokenDay(iso) {
+  const s = pageDayOf(iso);
+  if (!s) return "";
+  return `${ASOF_MONTHS[Number(s.slice(5, 7)) - 1]} ${Number(s.slice(8, 10))}, ${s.slice(0, 4)}`;
+}
+
+// One visible as-of for the page, from the published data version (counts.asOf).
+export function pageAsOfLabel(day) {
+  const spoken = spokenDay(day);
+  return spoken ? `As of ${spoken}` : "";
+}
+
+// Empty when the section day matches the page, so the header stays the only date.
+// Older sections keep their own date and say they were not updated today.
+export function sectionDateNote(pageDay, sectionDay) {
+  const page = pageDayOf(pageDay);
+  const section = pageDayOf(sectionDay);
+  if (!page || !section || section >= page) return "";
+  const spoken = spokenDay(section);
+  return spoken ? `As of ${spoken}. Not updated today.` : "";
+}
+
+export function sectionDateText(pageDay, sectionDay) {
+  const section = pageDayOf(sectionDay);
+  if (!section) return "";
+  if (!pageDayOf(pageDay)) return spokenDay(section);
+  return sectionDateNote(pageDay, section);
+}
+
 export function chartBox(hist, caption = "TCGplayer market, daily", release = "") {
   const rows = Array.isArray(hist) ? hist : [];
   const hasPoint = rows.some((point) => {
@@ -2735,9 +2771,9 @@ function readItems(list, cardId) {
   return out;
 }
 
-function readListHtml(items) {
+function readListHtml(items, pageDay) {
   return `<ul class="cp-reads">${items.map((item) => {
-    const when = priceDay(item.asOf);
+    const when = sectionDateText(pageDay, item.asOf);
     return `<li><p>${esc(item.text)}</p>${when ? `<p class="muted">${esc(when)}</p>` : ""}</li>`;
   }).join("")}</ul>`;
 }
@@ -3101,7 +3137,7 @@ function feedFactPool(rows) {
 function renderSingleCard({ card, opts, price, endDay, hist, priceSeries, rangeRow, img, setBit, held = false }) {
   const view = conditionView(card, opts.conditionLadder, held);
   const showPrice = view.selected ? money(view.selected.amount) : price;
-  const when = view.selected ? priceDay(view.selected.date) : priceDay(endDay);
+  const when = sectionDateText(opts.asOf, view.selected ? view.selected.date : endDay);
   const tags = printingTags(card);
   const chips = changeTable(priceSeries.length ? priceSeries : hist, endDay);
   const strip = summaryStrip({
@@ -3148,6 +3184,7 @@ function renderSingleCard({ card, opts, price, endDay, hist, priceSeries, rangeR
   // different number and must not be printed beside that headline.
   const headlinePrice = held ? null : (view.selected ? Number(view.selected.amount) : Number(card.price));
   const headlineDay = view.selected && view.selected.date ? view.selected.date : endDay;
+  const priceAge = sectionDateNote(opts.asOf, headlineDay);
   const ledgerHtml = priceLedgerPublicHtml(itemFromProduct(card, {
     endDay: headlineDay,
     price: headlinePrice,
@@ -3186,6 +3223,7 @@ ${artType(card) ? `<p class="artchip-row"><span class="artchip">${esc(artType(ca
 ${opts.comesFrom ? `<p class="comes-from">Comes from <a href="/p/${esc(opts.comesFrom.id)}">${esc(opts.comesFrom.name)}</a></p>` : ""}
 ${/promo/i.test(String(card.rarity || "") + " " + String(card.set || "") + " " + String(card.setSlug || "")) ? `<p><a href="/promos">All promos</a></p>` : ""}
 ${held || !showPrice ? `<p class="cp-price"><span class="cp-cond-label">${view.selected ? esc(view.selected.key) : ""}</span><span class="cp-now">Price being checked</span></p>` : `<p class="cp-price">${view.selected ? `<span class="cp-cond-label">${esc(view.selected.key)}</span> ` : ""}<span class="cp-now">${showPrice}</span>${when ? `<span class="cp-date">${esc(when)}</span>` : ""}</p>${view.selected ? "" : `<p class="cp-src">${esc(sourceLine(card))}${priceKnow(card, endDay, opts)}</p>`}`}
+${priceAge ? `<p class="muted section-asof">${esc(priceAge)}</p>` : ""}
 ${buyLineHtml(opts, opts.today)}
 ${ledgerHtml}
 ${view.html}
@@ -3205,11 +3243,11 @@ ${chartOn ? `<div class="cp-charts"><div class="cp-price-col" id="price">${price
 ${depthHtml}
 ${opts.itemReadHtml || ""}
 ${patternBlock(opts.patternRead)}
-${sit.length ? `<section class="cp-sec"><h2>Where it sits</h2>${readListHtml(sit)}</section>` : ""}
+${sit.length ? `<section class="cp-sec"><h2>Where it sits</h2>${readListHtml(sit, opts.asOf)}</section>` : ""}
 ${itemRankHtml(card)}
 ${factBlock}
 ${panels ? `<div class="cp-panels">${panels}</div>` : ""}
-${allReadsHtml || (board.length ? `<section class="cp-sec" id="reads"><h2>Reads about this card</h2>${readListHtml(board)}</section>` : "")}
+${allReadsHtml || (board.length ? `<section class="cp-sec" id="reads"><h2>Reads about this card</h2>${readListHtml(board, opts.asOf)}</section>` : "")}
 ${itemRelatedHtml(card)}
 <details><summary>See the math</summary>
 ${math.join("")}
@@ -3390,10 +3428,11 @@ export function renderCard(card, stamp, opts = {}) {
   const reads = (opts.productReads || []).filter((read) => read && (read.headline || read.path)).slice(0, 3);
   const readHtml = reads.length
     ? `<ul class="glance-reads">${reads.map((read) => {
-      const when = esc(priceDay(String(read.asOf || "").slice(0, 10)));
+      const when = esc(sectionDateText(opts.asOf, String(read.asOf || "").slice(0, 10)));
       const line = esc(read.headline || "");
       const href = opts.feed && read.id ? `/feed/r/${encodeURIComponent(read.id)}` : "";
-      return `<li>${href ? `<a href="${esc(href)}">${when} ${line}</a>` : `${when} ${line}`}</li>`;
+      const dated = when ? `${when} ` : "";
+      return `<li>${href ? `<a href="${esc(href)}">${dated}${line}</a>` : `${dated}${line}`}</li>`;
     }).join("")}</ul>`
     : "";
   const supplyNote = isRotatedSet(card)
@@ -3455,6 +3494,7 @@ export function renderCard(card, stamp, opts = {}) {
   ];
   const factsHtml = renderFacts(held ? {} : { market: shown, low: Number(fact?.low) > 0 ? fact.low : (Number(card.low) > 0 ? card.low : null), lowDate: endDay, date: showMarket ? "" : endDay, source: sourceLine(card), extras: statExtras });
   const askFallback = !price && Number(card.askPrice) > 0 ? money(card.askPrice) : "";
+  const priceAge = sectionDateNote(opts.asOf, endDay);
   const priceHtml = price
     ? `<p class="px"><span style="font:600 40px/1 var(--serif);color:var(--ink)">${price}</span>${priceKnow(card, endDay, opts)}</p>`
     : (askFallback
@@ -3505,6 +3545,7 @@ ${card.exclusive === "Costco" ? `<p class="muted">Costco exclusive${card.region 
 ${card.contents ? `<p>Inside: ${esc(card.contents)}</p>` : ""}
 ${opts.signalCard ? signalRowHtml(opts.signalCard, { href: "" }) : ""}
 ${priceHtml}
+${priceAge ? `<p class="muted section-asof">${esc(priceAge)}</p>` : ""}
 ${buyLineHtml(opts, opts.today)}
 ${opts.packMathHtml || ""}
 ${ledgerHtml}

@@ -57,7 +57,7 @@ import { renderPromos } from "./promos.mjs";
 import { sealedRatingPanel, sealedShard } from "./sealed-rating.mjs";
 import { imageTag as picTag } from "./catalogue-image.mjs";
 import { EDITOR_TCG_PIDS } from "./editor-tcg-pids.mjs";
-import { pageChrome, freshLabel, newestStamp } from "./ui.mjs";
+import { pageChrome, freshLabel, newestStamp, pageAsOfLabel } from "./ui.mjs";
 import { attachSignals, chipLookup, signalRowHtml } from "./signal-chips.mjs";
 import { patternSentence, priceBits, READ_FOOT } from "./read-sheet.mjs";
 import { renderLegal, LEGAL_PATHS } from "./legal.mjs";
@@ -664,7 +664,7 @@ export async function renderPath(pathname, fetchImpl = fetch, opts = {}) {
   let countsDoc = null;
   try {
     countsDoc = await loadJson("counts.json", fetchImpl);
-    stamp = freshLabel(countsDoc.updatedAt, countsDoc.asOf);
+    stamp = pageAsOfLabel(countsDoc.asOf) || freshLabel(countsDoc.updatedAt, countsDoc.asOf);
     asOf = countsDoc.asOf || "";
     const newest = newestStamp(countsDoc.updatedAt, countsDoc.asOf);
     setPriceBanner(priceBannerLine(newest ? new Date(newest.t).toISOString() : ""));
@@ -797,7 +797,7 @@ export async function renderPath(pathname, fetchImpl = fetch, opts = {}) {
     if (counts?.soldNote) sets.soldNote = counts.soldNote;
     return html(renderSets(sets, stamp, pageOpts));
   }
-  if (kind === "promos") return html(pageChrome("Promos", renderPromos(), "Promos", stamp, "", pageOpts.feed));
+  if (kind === "promos") return html(pageChrome("Promos", renderPromos(asOf), "Promos", stamp, "", pageOpts.feed));
   if (kind === "meter") {
     const doc = await loadJson("market-meter.json", fetchImpl).catch(() => null);
     const range = opts.range === "all" ? "all" : "1m";

@@ -11,6 +11,7 @@ jobs:
         with:
           node-version: "22"
       - run: node scripts/home-updated.test.mjs
+      - run: node scripts/page-asof.test.mjs
       - run: node scripts/palette-guard.test.mjs
       - run: node scripts/chart-contrast.test.mjs
       - run: node scripts/home-wall.test.mjs
