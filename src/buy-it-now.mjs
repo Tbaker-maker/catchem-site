@@ -1,13 +1,17 @@
-// Cheapest Buy It Now line. The row is one night from the listing-counts call.
-// A missing row, a stale date, or a total that is not price plus shipping hides the line.
+// Cheapest Buy It Now line. Off until eBay's display rules can be met.
+// The price block also shows TCGplayer market, and the file is nightly.
+// BUY_IT_NOW_PUBLIC stays false. Pass { on: true } only in a test of the sentence.
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+export const BUY_IT_NOW_PUBLIC = false;
 
 export function money2(n) {
   return `$${Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
-export function buyItNowLine(row, today) {
+export function buyItNowLine(row, today, opts = {}) {
+  if (!opts.on && !BUY_IT_NOW_PUBLIC) return "";
   if (!row || typeof row !== "object") return "";
   const day = String(row.date || "").slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day !== String(today || "").slice(0, 10)) return "";
@@ -23,10 +27,11 @@ export function buyItNowLine(row, today) {
   return `Cheapest Buy It Now on eBay: ${money2(price)} + ${money2(shipping)} shipping = ${money2(total)}, dated ${when}, ${n.toLocaleString("en-US")} listings counted`;
 }
 
-// Buy lists rank by landed total when both rows have one. Otherwise the market price order stays.
-export function compareBuyRank(a, b) {
+// Buy lists rank by landed total only while the public flag is on.
+export function compareBuyRank(a, b, opts = {}) {
+  const on = opts.on === true || BUY_IT_NOW_PUBLIC;
   const ta = Number(a?.buyItNow?.total);
   const tb = Number(b?.buyItNow?.total);
-  if (ta > 0 && tb > 0 && ta !== tb) return ta - tb;
+  if (on && ta > 0 && tb > 0 && ta !== tb) return ta - tb;
   return (Number(a?.price) || 0) - (Number(b?.price) || 0);
 }

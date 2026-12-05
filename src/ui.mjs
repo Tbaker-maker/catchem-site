@@ -9,7 +9,7 @@ import { splitName, itemTitle } from "./display-name.mjs";
 import { needsTile, setTile, SET_TILE_CSS } from "./set-tile.mjs";
 import { historyChart, mergeHistory, HISTORY_CSS, HISTORY_JS } from "./history-chart.mjs";
 import { productChart } from "./product-chart.mjs";
-import { buyItNowLine } from "./buy-it-now.mjs";
+import { BUY_IT_NOW_PUBLIC, buyItNowLine } from "./buy-it-now.mjs";
 import { copyFactHtml, readFactInput, COPY_FACT_CSS, COPY_FACT_JS } from "./copy-fact.mjs";
 import { marketDepthHtml, soldSeries, cameraLine, gradedPopLabel } from "./market-depth.mjs";
 import { readSheet, patternSentence, priceBits, beatOddsText, honestGapHeadline, readWindowLine } from "./read-sheet.mjs";
@@ -3294,7 +3294,8 @@ function listingHref(url) {
 }
 
 function buyLineHtml(opts, today) {
-  const line = buyItNowLine(opts && opts.buyItNow, today);
+  if (!BUY_IT_NOW_PUBLIC) return "";
+  const line = buyItNowLine(opts && opts.buyItNow, today, { on: true });
   if (!line) return "";
   return `<p class="bin-line" style="margin:8px 0 0;max-width:100%;overflow-wrap:anywhere;font:500 14px/1.35 var(--sans)">${esc(line)}</p>`;
 }
