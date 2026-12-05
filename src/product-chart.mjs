@@ -167,10 +167,10 @@ export const PRODUCT_CHART_CSS = `.pc .pc-tabs{display:flex;gap:4px;padding:3px;
 .pc-tab{flex:1 1 auto;appearance:none;border:0;background:transparent;color:inherit;font:600 13px/1.15 var(--sans);min-height:44px;padding:6px 10px;border-radius:11px;cursor:pointer;opacity:.7;white-space:nowrap}
 .pc-tab[aria-pressed="true"]{background:var(--veil);opacity:1}.pc-tab:focus-visible,.pc-cam-btn:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .pc-units{display:flex;justify-content:space-between;font-size:11px;margin:0 0 2px;min-height:14px}
-.pc-tags{position:absolute;inset:0;pointer-events:none}.pc-tag{position:absolute;font-size:11px;line-height:1;padding:2px 6px;border-radius:999px;background:rgba(20,18,16,.85);border:1px solid var(--veil);white-space:nowrap;transform:translate(-50%,-140%)}.pc-tag.lo{transform:translate(-50%,40%)}
+.pc-tags{position:absolute;inset:0;pointer-events:none}.pc-tag{position:absolute;font-size:11px;line-height:1;padding:2px 6px;border-radius:999px;background:var(--surface);color:var(--ink);font-weight:600;border:1px solid var(--line);white-space:nowrap;transform:translate(-50%,-140%)}.pc-tag.lo{transform:translate(-50%,40%)}
 .pc .hc-gl.r{left:auto;right:2px}.pc .hc-gl.l{right:auto;left:2px}
 .pc-key{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-size:12px;margin:6px 0 0}.pc-k{display:inline-flex;align-items:center;gap:6px}.pc-sw{display:inline-block;width:12px;height:12px;border-radius:3px;flex:none}.pc-sw-p{background:var(--brand)}.pc-sw-l{background:var(--up-bg)}
-.pc .hc-gl{opacity:.75;padding:1px 4px;border-radius:6px;background:rgba(20,18,16,.72)}
+.pc .hc-gl{opacity:1;padding:1px 4px;border-radius:6px;background:var(--surface);color:var(--ink);border:1px solid var(--line)}
 .pc-src{font-size:12px;margin:6px 0 0}
 .pc-foot{margin:8px 0 0;display:flex;justify-content:flex-end}
 .pc-cam-btn{appearance:none;border:1px solid var(--veil);background:transparent;color:inherit;font:600 13px/1 var(--sans);min-height:44px;padding:0 14px;border-radius:999px;cursor:pointer}
