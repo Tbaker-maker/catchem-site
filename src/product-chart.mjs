@@ -140,6 +140,8 @@ export function productChart({ price = [], listings = [], sold = [], soldSource 
   const dataEnd = dates.at(-1) || "";
   const lastDay = dataEnd && (!asOfDay || dataEnd < asOfDay) ? dataEnd : asOfDay;
   const markSrc = priceReal.length >= 2 ? "TCGplayer market" : "eBay listings counted";
+  const firstCount = list.find((row) => row[1] > 0);
+  const barStart = firstCount ? `<p class="pc-bar-start muted">Listings counted start ${esc(longDay(firstCount[0]))}</p>` : "";
   const camLine = String(cameraLine || "").replace(/[\u2014\u2013]/g, "").trim();
   const camHtml = camLine ? `<p class="md-cam">${esc(camLine)}</p>` : "";
   const camMeta = cameraMetaHtml(cameraDate || asOf, cameraSource);
@@ -155,6 +157,7 @@ ${camMeta}
 <div class="pc-units muted" aria-hidden="true"><span class="pc-ul"></span><span class="pc-ur"></span></div>
 <div class="hc-plot"><svg class="hc-svg" viewBox="0 0 600 220" preserveAspectRatio="none" role="img" aria-label="${views.map((v) => esc(v[1])).join(", ")} chart"></svg><div class="hc-gls" aria-hidden="true"></div><div class="pc-tags" aria-hidden="true"></div><div class="hc-tip" hidden></div></div>
 <div class="hc-axis muted"></div>
+${barStart}
 <p class="pc-mark" aria-hidden="true" data-day="${esc(lastDay ? longDay(lastDay) : "")}" data-src-price="TCGplayer market"${list.length >= 2 ? ` data-src-listings="eBay listings counted" data-src-both="TCGplayer market, eBay listings counted"` : ""}${soldPts.length >= 2 ? ` data-src-sold="eBay sold comps"` : ""}><b>catch'em</b>${markPath ? ` <span class="pc-mark-path">${esc(markPath)}</span>` : ""} <span class="pc-mark-t">${esc(markSrc)}${lastDay ? `, ${esc(longDay(lastDay))}` : ""}</span></p>
 ${list.length >= 2 ? `<p class="pc-key muted"><span class="pc-k"><span class="pc-sw pc-sw-p"></span>Price</span><span class="pc-k"><span class="pc-sw pc-sw-l"></span>eBay listings counted (active listings each night)</span></p>` : ""}
 <p class="pc-src muted">${srcs.map(esc).join(". ")}${srcs.length ? "." : ""}</p>
@@ -175,7 +178,13 @@ export const PRODUCT_CHART_CSS = `.pc .pc-tabs{display:flex;gap:4px;padding:3px;
 .pc-foot{margin:8px 0 0;display:flex;justify-content:flex-end}
 .pc-cam-btn{appearance:none;border:1px solid var(--veil);background:transparent;color:inherit;font:600 13px/1 var(--sans);min-height:44px;padding:0 14px;border-radius:999px;cursor:pointer}
 .pc-cam-btn[aria-pressed="true"]{background:var(--brand);color:var(--ink);border-color:var(--accent)}
-.pc{position:relative}
+.pc{position:relative;max-width:100%;min-width:0}
+.pc-bar-start{font-size:12px;margin:4px 0 0;max-width:100%}
+.pc .hc-tip{position:absolute;z-index:4;pointer-events:none;display:flex;flex-direction:column;align-items:flex-start;gap:2px;max-width:min(240px,calc(100% - 12px));padding:8px 10px;border-radius:14px;background:rgba(24,22,20,.94);color:#F7F5F0;border:1px solid var(--veil);font:500 12px/1.35 var(--sans);white-space:normal;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.pc .hc-tip[hidden]{display:none}
+.pc .hc-tip b,.pc .hc-tip span{display:block;color:#F7F5F0}
+@media (max-width:390px){.pc .hc-tip{max-width:calc(100% - 8px)}}
+@media (min-width:1280px){.pc .hc-tip{max-width:280px}}
 .pc-mark{display:none;margin:6px 0 0;text-align:right;font:500 12px/1.2 var(--sans);opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pc-mark b{font:600 14px/1 var(--serif)}.pc-mark b span{color:var(--accent)}
 .pc-cam-x{display:none;position:absolute;top:4px;right:4px;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:var(--veil);color:inherit;font:400 18px/28px var(--sans);opacity:.45;cursor:pointer;z-index:3}.pc-cam-x:hover,.pc-cam-x:focus-visible{opacity:1;outline:2px solid var(--brand)}
 .pc-up{color:var(--up)}.pc-down{color:var(--down)}
@@ -334,7 +343,7 @@ function draw(){
     Yl=function(v){return ltop+(1-v/lmx)*(lbot-ltop);};
     if(bars){for(var j=1;j<=3;j++){var ly=ltop+(lbot-ltop)*j/4;body+='<line x1="0" x2="'+W+'" y1="'+ly.toFixed(1)+'" y2="'+ly.toFixed(1)+'" stroke="var(--veil)" stroke-width="1" vector-effect="non-scaling-stroke"/>';gl+='<span class="hc-gl l" style="top:'+(ly/H*100).toFixed(2)+'%">'+cnt(lmx*(1-(ly-ltop)/(lbot-ltop)))+'</span>';}}
     else{gl+='<span class="hc-gl r" style="top:'+(ltop/H*100+6).toFixed(2)+'%">'+cnt(lmx)+'</span>';}
-    l.forEach(function(x){var y=Yl(x[1]);body+='<rect class="pc-bar" x="'+(X(x[0])-bw/2).toFixed(2)+'" y="'+y.toFixed(1)+'" width="'+bw.toFixed(2)+'" height="'+Math.max(0,lbot-y).toFixed(1)+'" rx="1" fill="'+GREEN+'" fill-opacity="'+(view==="both"?".55":".8")+'"/>';});
+    l.forEach(function(x){if(!(x[1]>0))return;var y=Yl(x[1]);body+='<rect class="pc-bar" x="'+(X(x[0])-bw/2).toFixed(2)+'" y="'+y.toFixed(1)+'" width="'+bw.toFixed(2)+'" height="'+Math.max(0,lbot-y).toFixed(1)+'" rx="1" fill="'+GREEN+'" fill-opacity="'+(view==="both"?".55":".8")+'"/>';});
   }
   if(useP&&p.length){
     var segs=[],run=null;
@@ -370,10 +379,9 @@ function at(arr,d){for(var i=0;i<arr.length;i++)if(arr[i][0]===d)return arr[i];r
 function show(cx){var d=near(cx);if(!d)return;var x=st.X(d),y,html="";
   var pp=at(st.p,d),lp=at(st.l,d);
   if(view==="sold"){y=st.Yl(lp[1]);html="<b>"+cnt(lp[1])+" eBay sold comp"+(lp[1]===1?"":"s")+"</b><span>"+nice(d)+"</span>";}
-  else if(view==="listings"){y=st.Yl(lp[1]);html="<b>"+cnt(lp[1])+" listings counted</b><span>"+nice(d)+"</span>";}
+  else if(view==="listings"){y=lp&&lp[1]>0?st.Yl(lp[1]):PT;html="<span>"+(lp&&lp[1]>0?cnt(lp[1])+" listings counted":"No listings count that night")+"</span><span>"+nice(d)+"</span>";}
   else if(view==="change"){y=st.Yp(st.val(pp));html="<b>"+pct(st.val(pp))+"</b><span>"+money(pp[1])+" · "+nice(d)+"</span>";}
-  else{if(pp){y=st.Yp(pp[1]);html="<b>"+money(pp[1])+"</b>"+(pp[3]?"<span>last price on file "+short(pp[3])+"</span>":"");}else{y=st.Yl(lp[1]);html="<b>No price file that day</b>";}
-    if(view==="both")html+="<span>"+(lp?cnt(lp[1])+" listings counted":"No listings count that night")+"</span>";html+="<span>"+nice(d)+"</span>";}
+  else{var src=pp?(pp[2]==="f"?"Fan-site history, TCGplayer market":pp[2]==="a"?"TCGplayer market, tcgcsv archive":"TCGplayer market, our nightly pull"):"";if(pp){y=st.Yp(pp[1]);html="<span>"+money(pp[1])+"</span>"+(pp[3]?"<span>last price on file "+short(pp[3])+"</span>":"");}else{y=lp?st.Yl(lp[1]):PT;html="<span>No price file that day</span>";}html+="<span>"+(lp&&lp[1]>0?cnt(lp[1])+" listings counted":"No listings count that night")+"</span><span>"+nice(d)+"</span>";if(src)html+="<span>"+src+"</span>";}
   var ln=svg.querySelector(".hc-x"),dot=svg.querySelector(".hc-dot"),r=plot.getBoundingClientRect();
   ln.setAttribute("x1",x);ln.setAttribute("x2",x);ln.setAttribute("visibility","visible");dot.setAttribute("cx",x);dot.setAttribute("cy",y);dot.setAttribute("visibility","visible");
   tip.hidden=false;tip.innerHTML=html;var px=x/W*r.width,py=y/H*r.height,hw=tip.offsetWidth/2+4;tip.style.left=Math.max(hw,Math.min(r.width-hw,px))+"px";var th=tip.offsetHeight+12;tip.style.top=(py-th<0?py+12:py-th)+"px";}
