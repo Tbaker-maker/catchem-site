@@ -83,9 +83,8 @@ export function wallHtml(doc, cutDoc, hold, live = null) {
     const mag = Math.abs(Math.round(row.pct * 10) / 10);
     const chip = `<span class="chip ${up ? "mv-up" : "mv-down"}" aria-label="${up ? "up" : "down"} ${mag} percent in ${row.win} days">${up ? "\u25B2" : "\u25BC"} ${mag}% <small>${row.win}d</small></span>`;
     const eager = i < 2 ? ' loading="eager" fetchpriority="high"' : ' loading="lazy"';
-    const em = i === 1 ? `<img class="em-fan em-fan-box" src="/img/em/em-cutout-face.png" alt="" width="70" height="90">` : "";
-    const art = i === 1 ? "art has-em-fan" : "art";
-    return `<a class="fan-card ${slots[i]}" href="${esc(row.href)}"><div class="${art}"><img class="fan-photo" src="${esc(row.src)}" alt="${esc(row.name)}" width="156" height="150"${eager}>${em}</div><div class="price">${money(row.price)}</div><div class="nm">${esc(row.name)}</div>${chip}</a>`;
+    const em = i === 1 ? `<img class="em-fan em-fan-box" src="/img/em/em-cutout-face.png" alt="" width="1170" height="1416">` : "";
+    return `<div class="fan-slot ${slots[i]}">${em}<a class="fan-card" href="${esc(row.href)}"><div class="art"><img class="fan-photo" src="${esc(row.src)}" alt="${esc(row.name)}" width="245" height="342"${eager}></div><div class="price">${money(row.price)}</div><div class="nm">${esc(row.name)}</div>${chip}</a></div>`;
   }).join("");
   return `<div class="wall fan" id="home-wall" aria-label="Featured products">${cards}<p class="wall-src">TCGplayer market, ${esc(day)}.</p></div>`;
 }
