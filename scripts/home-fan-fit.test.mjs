@@ -42,9 +42,9 @@ const row = (id, name, price, changePct, kind = "single", windowDays = 30) => ({
 });
 const doc = {
   asOf: "2026-12-02",
-  singlesRising: [row("tcgcsv-101", "Fake Card A", 12.5, 10.7, "single", 7), row("tcgcsv-102", "Fake Card B", 8, 4, "single", 7), row("tcgcsv-103", "Fake Card C", 9, 3)],
-  singlesFalling: [row("tcgcsv-201", "Fake Faller", 21.46, -6.8, "single", 7)],
-  sealedRising: [row("tcgcsv-301", "Fake Box One", 40.5, 5.5, "sealed"), row("tcgcsv-303", "Fake Box Two", 18, 2, "sealed")],
+  singlesRising: [row("tcgcsv-101", "Pikachu ex - 276/217", 12.5, 10.7, "single", 7), row("tcgcsv-102", "Fake Card B", 8, 4, "single", 7), row("tcgcsv-103", "Fake Card C", 9, 3)],
+  singlesFalling: [row("tcgcsv-201", "Team Rocket's Mewtwo ex - 231/182", 21.46, -6.8, "single", 7)],
+  sealedRising: [row("tcgcsv-301", "Brilliant Stars Booster Box", 40.5, 5.5, "sealed"), row("tcgcsv-303", "Fake Box Two", 18, 2, "sealed")],
 };
 const cut = { products: [{ id: "x1", siteId: "tcgcsv-301", pass: true, file: "cutouts/tcgcsv-301.webp" }, { id: "x3", siteId: "tcgcsv-303", pass: true, file: "cutouts/fake-two.webp" }] };
 const index = readFileSync(new URL("../index.html", import.meta.url), "utf8");
@@ -70,7 +70,7 @@ await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 const base = "http://127.0.0.1:" + server.address().port;
 const browser = await chromium.launch({ executablePath: exe, args: ["--no-sandbox"] });
 
-const widths = [390, 768, 1024, 1280, 1920];
+const widths = [380, 390, 768, 820, 1024, 1280, 1920];
 for (const width of widths) {
   const page = await browser.newPage({ viewport: { width, height: 1800 } });
   const errors = [];
@@ -148,9 +148,20 @@ for (const width of widths) {
     };
     const deg = [".fan-l", ".fan-c", ".fan-r"].map((sel) => angle(document.querySelector(sel)));
     if (Math.abs(deg[0] + 7) > 0.6 || Math.abs(deg[1]) > 0.6 || Math.abs(deg[2] - 7) > 0.6) problems.push("tilt " + deg.map((n) => n.toFixed(2)).join(","));
+    const leftCard = document.querySelector(".fan-l .fan-card");
+    const rightCard = document.querySelector(".fan-r .fan-card");
+    if (mid && leftCard && rightCard) {
+      const midBox = mid.getBoundingClientRect();
+      const leftBox = leftCard.getBoundingClientRect();
+      const rightBox = rightCard.getBoundingClientRect();
+      const dropL = leftBox.top - midBox.top;
+      const dropR = rightBox.top - midBox.top;
+      const minDrop = midBox.height * 0.04;
+      if (!(dropL >= minDrop && dropR >= minDrop)) problems.push("middle not highest L " + dropL.toFixed(1) + " R " + dropR.toFixed(1) + " need " + minDrop.toFixed(1));
+    } else problems.push("missing fan card for height check");
     return { problems, deg };
   });
-  t(width + " fan parts stay clear, Em peeks, tilt is -7 0 7", report.problems.length === 0 && errors.length === 0);
+  t(width + " fan parts stay clear, Em peeks, tilt is -7 0 7, middle card is highest", report.problems.length === 0 && errors.length === 0);
   if (report.problems.length || errors.length) console.log(width, report.problems, errors);
   await page.close();
 }
