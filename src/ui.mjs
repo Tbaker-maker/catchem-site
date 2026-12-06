@@ -20,7 +20,7 @@ import { POST_OFFICE_HEADING, POST_OFFICE_LINE } from "./post-office-flag.mjs";
 import { siteDockInner, siteFooterInner, siteNavInner } from "./site-nav.mjs";
 import { feedNews } from "../data/feed-news.mjs";
 import { isNaRelevant } from "./jp-news.mjs";
-import { altAttr, brandedTile, cataloguePath, nextImage, catalogueUrl, imageForId, imageTag, newsTile, newsVariant, officialSrc, phoneCardHeroImg, productTypeLabel, ptcgFile, tcgPid } from "./catalogue-image.mjs";
+import { altAttr, brandedTile, cataloguePath, nextImage, catalogueUrl, imageForId, imageTag, newsTile, newsVariant, officialSrc, feedFaceSrc, noPublicCardPhoto, phoneCardHeroImg, productTypeLabel, ptcgFile, tcgPid } from "./catalogue-image.mjs";
 import { SEALED_SHELF_CSS, sealedFrameRel, shelfClientSource } from "./sealed-shelf.mjs";
 import { browserAssetUrl } from "./data.mjs";
 import { PAID_FOOTER, PAID_NOTE, affEbay, affTcg, ebayQuery, ebaySearchUrl, getAffiliateConfig, pokemonCatalogLine, pokemonSlug, productLink, sortPokemonCards, storeLinksHtml, tcgStoreUrl } from "./pokemon.mjs";
@@ -5072,7 +5072,9 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
   // The first card's photo starts downloading with the page, not after the script has parsed and drawn the card.
   // Same address the script picks when the catalogue file has not arrived yet.
   const lead0 = !specific && !startId && first.length ? first[0] : null;
-  const leadPid = lead0 && !(lead0.kind === "sealed" ? "" : (ptcgFile(lead0.cardId) || ptcgFile(lead0.sku) || ptcgFile(lead0.id))) ? tcgPid(lead0) : 0;
+  const localScan = lead0 && lead0.kind !== "sealed" ? (ptcgFile(lead0.cardId) || ptcgFile(lead0.sku) || ptcgFile(lead0.id)) : "";
+  let leadPid = lead0 && !localScan ? tcgPid(lead0) : 0;
+  if (leadPid > 0 && !String(feedFaceSrc(lead0).src || "").includes("/api/card-img?pid=" + leadPid)) leadPid = 0;
   const leadPreload = leadPid > 0 ? `<link rel="preload" as="image" href="/api/card-img?pid=${leadPid}" fetchpriority="high">` : "";
   const restCfg = JSON.stringify({ total: reads.length, url: reads.length > first.length ? FEED_REST_URL : "", sold: opts.soldOn === true });
   // Live news from Catchem-data. The baked copy is only for when that file did not load,
@@ -5701,6 +5703,8 @@ ${tcgPid.toString()}
 ${ptcgFile.toString()}
 ${productTypeLabel.toString()}
 ${officialSrc.toString()}
+${noPublicCardPhoto.toString()}
+${feedFaceSrc.toString()}
 ${altAttr.toString()}
 ${nextImage.toString()}
 ${brandedTile.toString()}
@@ -5782,7 +5786,7 @@ function photoEl(card){
     return safeTile(kind, card);
   }
   try{
-    const hit=officialSrc(card, catalogueImages);
+    const hit=feedFaceSrc(card, catalogueImages);
     if(!hit || !hit.src) return safeTile(kind, card);
     const img=document.createElement("img");
     img.alt=card&&card.name?String(card.name):"";
@@ -7680,7 +7684,7 @@ async function showFlat(index, dir){
   fillFlatList(flList, spot, gen);
   try{
     const ahead=flat && flat[spot+1];
-    const aheadHit=ahead?officialSrc(ahead, catalogueImages):null;
+    const aheadHit=ahead?feedFaceSrc(ahead, catalogueImages):null;
     if(aheadHit && aheadHit.src){
       const warm=new Image();
       warm.decoding="async";
