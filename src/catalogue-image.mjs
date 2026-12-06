@@ -162,6 +162,29 @@ export function officialSrc(row, map, opts) {
   return { src: uniq[0], crop: !sealed, alts: uniq.slice(1) };
 }
 
+// TCGplayer CDN answered AccessDenied for these product ids (checked 2026-12-05).
+// The feed uses a labelled box. It does not request a photo that 404s.
+// Product pages still use officialSrc, which keeps the proxy.
+export function noPublicCardPhoto(pid) {
+  const denied = new Set([639446, 657212, 657213, 657214, 657216, 555695]);
+  const n = Math.trunc(Number(pid));
+  return n > 0 && denied.has(n);
+}
+
+export function feedFaceSrc(row, map, opts) {
+  const hit = officialSrc(row, map, opts) || { src: "", crop: false, alts: [] };
+  const blocked = (u) => {
+    const m = String(u || "").match(/\/api\/card-img\?pid=(\d+)/);
+    return !!(m && noPublicCardPhoto(m[1]));
+  };
+  const alts = (hit.alts || []).filter((u) => u && !blocked(u));
+  if (!hit.src || blocked(hit.src)) {
+    if (!alts.length) return { src: "", crop: false, alts: [] };
+    return { src: alts[0], crop: !!hit.crop, alts: alts.slice(1) };
+  }
+  return { src: hit.src, crop: !!hit.crop, alts };
+}
+
 export function altAttr(hit) {
   const alts = hit && Array.isArray(hit.alts) ? hit.alts.filter((u) => /^[A-Za-z0-9:/._?=&-]+$/.test(String(u))) : [];
   return alts.length ? ' data-alts="' + alts.join("|") + '"' : "";

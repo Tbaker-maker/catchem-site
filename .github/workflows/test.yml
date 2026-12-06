@@ -21,6 +21,7 @@ jobs:
       - run: node scripts/feed-news-live.test.mjs
       - run: node scripts/rebuild.test.mjs
       - run: node scripts/feed-views.test.mjs
+      - run: node scripts/feed-no-photo.test.mjs
       - run: node scripts/feed-view-rows.test.mjs
       - run: node scripts/rip.test.mjs
       - run: node scripts/sold-source.test.mjs

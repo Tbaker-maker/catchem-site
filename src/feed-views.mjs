@@ -2,7 +2,7 @@
 // This module does not guess a view from a headline or a name.
 import { DESIGN_CSS, itemTile, sparkPoints, localImageUrl } from "./design.mjs";
 import { allowedImageUrl } from "./brand.mjs";
-import { tcgPid } from "./catalogue-image.mjs";
+import { tcgPid, noPublicCardPhoto } from "./catalogue-image.mjs";
 
 export const SWITCH_VIEWS = [
   ["top", "Top", "/feed?v=top"],
@@ -174,7 +174,7 @@ export function thumbSrc(row) {
   if (url.hostname !== "images.pokemontcg.io") return allowed;
   const sealed = /^\/p\//.test(String(row.href || "")) || row.kind === "sealed";
   const pid = tcgPid(row);
-  if (!sealed && pid > 0) return "/api/card-img?pid=" + pid;
+  if (!sealed && pid > 0 && !noPublicCardPhoto(pid)) return "/api/card-img?pid=" + pid;
   const file = url.pathname.match(/^\/([a-z0-9]+)\/([A-Za-z0-9._-]+)$/);
   return file ? "/data/editor/tcg/" + file[1] + "/" + file[2] : "";
 }
@@ -234,7 +234,7 @@ export function moverImage(row) {
   if (own) return own;
   const sealed = /^\/p\//.test(String(row && row.href || "")) || (row && row.kind === "sealed");
   const pid = tcgPid(row);
-  return !sealed && pid > 0 ? "/api/card-img?pid=" + pid : "";
+  return !sealed && pid > 0 && !noPublicCardPhoto(pid) ? "/api/card-img?pid=" + pid : "";
 }
 
 export function moverCard(row) {
