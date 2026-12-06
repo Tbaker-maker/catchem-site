@@ -1,0 +1,161 @@
+// Home fan: three full cards, no covering, one Em tucked behind the middle frame.
+// Fixture rows only. No price API calls.
+import http from "node:http";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { createRequire } from "node:module";
+import { join } from "node:path";
+import { wallHtml, HOME_WALL_MARK } from "../src/home-wall.mjs";
+
+let fail = 0;
+const t = (name, ok) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) fail++; };
+
+function chromePath() {
+  const found = [];
+  const root = "/opt/pw-browsers";
+  const walk = (dir) => {
+    let names = [];
+    try { names = readdirSync(dir); } catch { return; }
+    for (const name of names) {
+      const p = join(dir, name);
+      let st;
+      try { st = statSync(p); } catch { continue; }
+      if (st.isDirectory()) walk(p);
+      else if (st.isFile() && (name === "chrome" || name.startsWith("chrome-headless"))) found.push(p);
+    }
+  };
+  if (existsSync(root)) walk(root);
+  const list = [process.env.CHROME_PATH, "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium", "/usr/bin/chromium-browser", ...found].filter(Boolean);
+  return list.find((p) => existsSync(p) && statSync(p).isFile()) || "";
+}
+
+async function loadChromium() {
+  try { return (await import("playwright-core")).chromium; } catch { /* next */ }
+  const require = createRequire(process.env.PLAYWRIGHT_ROOT || "/workspace/package.json");
+  for (const name of ["playwright-core", "playwright"]) {
+    try { return require(name).chromium; } catch { /* next */ }
+  }
+  return null;
+}
+
+const row = (id, name, price, changePct, kind = "single", windowDays = 30) => ({
+  id, name, set: "Fake Set", price, changePct, windowDays, href: (kind === "sealed" ? "/p/" : "/c/") + id, image: "",
+});
+const doc = {
+  asOf: "2026-12-02",
+  singlesRising: [row("tcgcsv-101", "Fake Card A", 12.5, 10.7, "single", 7), row("tcgcsv-102", "Fake Card B", 8, 4, "single", 7), row("tcgcsv-103", "Fake Card C", 9, 3)],
+  singlesFalling: [row("tcgcsv-201", "Fake Faller", 21.46, -6.8, "single", 7)],
+  sealedRising: [row("tcgcsv-301", "Fake Box One", 40.5, 5.5, "sealed"), row("tcgcsv-303", "Fake Box Two", 18, 2, "sealed")],
+};
+const cut = { products: [{ id: "x1", siteId: "tcgcsv-301", pass: true, file: "cutouts/tcgcsv-301.webp" }, { id: "x3", siteId: "tcgcsv-303", pass: true, file: "cutouts/fake-two.webp" }] };
+const index = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const pageHtml = index.replace(HOME_WALL_MARK, wallHtml(doc, cut, null));
+const emPng = readFileSync(new URL("../img/em/em-cutout-face.png", import.meta.url));
+
+const chromium = await loadChromium();
+const exe = chromePath();
+t("a browser driver and Chrome are on this machine", Boolean(chromium) && Boolean(exe));
+if (!chromium || !exe) process.exit(1);
+
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url, "http://127.0.0.1");
+  if (url.pathname === "/img/em/em-cutout-face.png") {
+    res.writeHead(200, { "content-type": "image/png" });
+    res.end(emPng);
+    return;
+  }
+  res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+  res.end(pageHtml);
+});
+await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+const base = "http://127.0.0.1:" + server.address().port;
+const browser = await chromium.launch({ executablePath: exe, args: ["--no-sandbox"] });
+
+const widths = [390, 768, 1024, 1280, 1920];
+for (const width of widths) {
+  const page = await browser.newPage({ viewport: { width, height: 1800 } });
+  const errors = [];
+  page.on("pageerror", (err) => errors.push(String(err)));
+  await page.goto(base + "/", { waitUntil: "load" });
+  await page.locator(".fan").scrollIntoViewIfNeeded();
+  const report = await page.evaluate(() => {
+    const problems = [];
+    const cards = [...document.querySelectorAll(".fan-card")];
+    if (cards.length !== 3) problems.push("card count " + cards.length);
+    const samples = (el) => {
+      const r = el.getBoundingClientRect();
+      const pts = [];
+      for (const ix of [0.35, 0.5, 0.65]) {
+        for (const iy of [0.45, 0.6]) pts.push([r.left + r.width * ix, r.top + r.height * iy]);
+      }
+      return pts;
+    };
+    for (const card of cards) {
+      for (const part of [card.querySelector(".art"), card.querySelector(".price"), card.querySelector(".nm"), card.querySelector(".chip")]) {
+        if (!part) { problems.push("missing part"); continue; }
+        const label = part.className || "card";
+        for (const [x, y] of samples(part)) {
+          const top = document.elementFromPoint(x, y);
+          if (!top) { problems.push(label + " offscreen"); continue; }
+          const owner = top.closest(".fan-card");
+          if (owner !== card) problems.push(label + " covered");
+        }
+      }
+    }
+    const src = document.querySelector(".wall-src");
+    if (!src) problems.push("missing source");
+    else {
+      for (const [x, y] of samples(src)) {
+        const top = document.elementFromPoint(x, y);
+        if (!top) { problems.push("source offscreen"); continue; }
+        if (top.closest(".fan-card") || top.closest(".em-fan")) problems.push("source covered");
+      }
+    }
+    const ems = [...document.querySelectorAll(".em-fan")];
+    if (ems.length !== 1) problems.push("em count " + ems.length);
+    const em = ems[0];
+    const mid = document.querySelector(".fan-c .fan-card");
+    if (em && mid) {
+      em.style.pointerEvents = "auto";
+      const er = em.getBoundingClientRect();
+      const cr = mid.getBoundingClientRect();
+      const hidden = (er.bottom - cr.top) / er.height;
+      if (!(hidden > 0.17 && hidden < 0.29)) problems.push("em tuck " + hidden.toFixed(3));
+      if (!(er.top < cr.top - 4)) problems.push("em not peeking");
+      const face = document.elementFromPoint(er.left + er.width * 0.45, er.top + er.height * 0.42);
+      if (!face || !face.classList.contains("em-fan")) problems.push("face covered");
+      const low = document.elementFromPoint(er.left + er.width * 0.45, er.top + er.height * 0.9);
+      if (!low || !mid.contains(low)) problems.push("lower body not behind the card");
+      const third = er.height / cr.height;
+      if (!(third > 0.22 && third < 0.5)) problems.push("em scale " + third.toFixed(2));
+      const fan = document.querySelector(".fan").getBoundingClientRect();
+      if (er.top < fan.top - 1) problems.push("em leaves the fan");
+      const copy = document.querySelector(".hero-copy");
+      if (copy) {
+        const br = copy.getBoundingClientRect();
+        const covers = !(er.right < br.left || er.left > br.right || er.bottom < br.top || er.top > br.bottom);
+        if (covers) problems.push("em covers the copy");
+      }
+    }
+    const arts = cards.map((card) => card.querySelector(".art").getBoundingClientRect());
+    if (arts.some((r) => r.height < 96 || r.width < 64)) problems.push("art too small");
+    const angle = (el) => {
+      const tr = getComputedStyle(el).transform;
+      if (!tr || tr === "none") return 0;
+      const m = tr.match(/matrix\(([^)]+)\)/);
+      if (!m) return 0;
+      const [a, b] = m[1].split(",").map(Number);
+      return Math.atan2(b, a) * 180 / Math.PI;
+    };
+    const deg = [".fan-l", ".fan-c", ".fan-r"].map((sel) => angle(document.querySelector(sel)));
+    if (Math.abs(deg[0] + 7) > 0.6 || Math.abs(deg[1]) > 0.6 || Math.abs(deg[2] - 7) > 0.6) problems.push("tilt " + deg.map((n) => n.toFixed(2)).join(","));
+    return { problems, deg };
+  });
+  t(width + " fan parts stay clear, Em peeks, tilt is -7 0 7", report.problems.length === 0 && errors.length === 0);
+  if (report.problems.length || errors.length) console.log(width, report.problems, errors);
+  await page.close();
+}
+
+await browser.close();
+server.close();
+if (fail) process.exit(1);
+console.log("home-fan-fit ok");

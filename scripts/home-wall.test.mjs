@@ -29,7 +29,7 @@ t("each card shows its price in cents and its own window", html.includes("$2,667
 t("the chip sign matches the change", /chip mv-up"[^>]*>\u25B2 22%/.test(html) && /chip mv-down"[^>]*>\u25BC 26\.8%/.test(html));
 t("the wall stamp carries the year", html.includes("TCGplayer market, Dec 2, 2026."));
 t("names are escaped", html.includes("Fake &lt;Card&gt; &amp; F") && !html.includes("<Card>"));
-t("the fan prints three cards, two eager and one lazy, with one Em on the middle card", (html.match(/class="fan-card /g) || []).length === 3 && html.includes('class="fan-card fan-l"') && html.includes('class="fan-card fan-c"') && html.includes('class="fan-card fan-r"') && (html.match(/fetchpriority="high"/g) || []).length === 2 && (html.match(/loading="lazy"/g) || []).length === 1 && (html.match(/em-cutout-face\.png/g) || []).length === 1 && html.indexOf("em-cutout-face.png") > html.indexOf('class="fan-card fan-c"') && html.indexOf("em-cutout-face.png") < html.indexOf('class="fan-card fan-r"') && !html.includes("tcgcsv-303") && !html.includes("$532.29"));
+t("the fan prints three cards, two eager and one lazy, with one Em behind the middle frame", (html.match(/class="fan-card"/g) || []).length === 3 && html.includes('class="fan-slot fan-l"') && html.includes('class="fan-slot fan-c"') && html.includes('class="fan-slot fan-r"') && (html.match(/fetchpriority="high"/g) || []).length === 2 && (html.match(/loading="lazy"/g) || []).length === 1 && (html.match(/em-cutout-face\.png/g) || []).length === 1 && html.indexOf('class="fan-slot fan-c"') < html.indexOf("em-cutout-face.png") && html.indexOf("em-cutout-face.png") < html.indexOf('class="fan-slot fan-r"') && !html.includes("has-em-fan") && !html.includes("tcgcsv-303") && !html.includes("$532.29"));
 const visible = html.replace(/<[^>]+>/g, " ");
 t("no dash, no sold, no advice, no condition label", !/[\u2014\u2013]/.test(visible) && !/\bsold\b/i.test(visible) && flagLine(visible).length === 0 && !/\bNM\b/.test(visible));
 t("no hex color or rgb value in the markup", !/#[0-9A-Fa-f]{6}\b/.test(html) && !/rgba?\(/.test(html));
@@ -56,7 +56,7 @@ const priced = new Map(allRows.map((r) => [r.id, { ...r, price: doc.sealedRising
 const full = wallHtml(doc, cut, null, priced);
 t("with every card row priced, pick keeps the case and the second box, and the fan prints the first three", pickWall(doc, cut, null, priced).some((p) => p.id === "tcgcsv-301") && pickWall(doc, cut, null, priced).some((p) => p.id === "tcgcsv-303") && full.includes("$2,667.74") && full.includes("$4,050.00") && !full.includes("$2,838.93"));
 t("a card row at a different price than movers.json is left out", !pickWall(doc, cut, null, new Map(allRows.map((r) => [r.id, { ...r, price: 1 }]))).length);
-t("a good read fills the slot", painted.includes('class="fan-card fan-l"') && painted.includes('class="fan-card fan-c"') && painted.includes('class="fan-card fan-r"') && painted.includes("wall-src") && painted.includes("/img/em/em-cutout-face.png"));
+t("a good read fills the slot", painted.includes('class="fan-slot fan-l"') && painted.includes('class="fan-slot fan-c"') && painted.includes('class="fan-slot fan-r"') && painted.includes("wall-src") && painted.includes("/img/em/em-cutout-face.png"));
 
 if (fail) process.exit(1);
 console.log("home-wall ok");
