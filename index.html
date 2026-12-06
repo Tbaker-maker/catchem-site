@@ -91,14 +91,15 @@ a,a:visited,a:hover{color:var(--ink);text-decoration:underline;text-underline-of
 .btn-ghost{border-color:var(--line-2);color:var(--text)}
 .btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
 
-/* Product fan: three full cards, tilted -7, 0, +7, with a gap so none covers another. */
+/* Product fan: three full cards, tilted -7, 0, +7, with a gap so none covers another.
+   The middle card sits highest. The side cards sit lower, like a hand of cards. */
 .wall{position:relative;margin:8px 0 0}
 .wall:empty{display:none}
-.fan{position:relative;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:18px 14px;width:100%;max-width:980px;margin:0 auto;padding:clamp(64px,16%,150px) 8px 0;height:auto}
+.fan{position:relative;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:18px 14px;width:100%;max-width:980px;margin:0 auto;padding:clamp(64px,16%,150px) 8px 0;height:auto}
 .fan-slot{position:relative;flex:1 1 0;min-width:0;max-width:300px}
-.fan-l{transform:rotate(-7deg);transform-origin:center bottom;z-index:1}
+.fan-l{margin-top:clamp(22px,5vw,36px);transform:rotate(-7deg);transform-origin:center bottom;z-index:1}
 .fan-c{transform:rotate(0deg);transform-origin:center bottom;z-index:2}
-.fan-r{transform:rotate(7deg);transform-origin:center bottom;z-index:1}
+.fan-r{margin-top:clamp(22px,5vw,36px);transform:rotate(7deg);transform-origin:center bottom;z-index:1}
 .fan-card{position:relative;z-index:1;display:block;background:var(--paper);border:2.5px solid var(--ink);border-radius:22px;box-shadow:var(--shadow);padding:8px 8px 10px;color:var(--ink);text-decoration:none}
 .fan-card:hover,.fan-card:visited,.fan-card:active{color:var(--ink);text-decoration:none}
 .fan-card .art{border-radius:14px;border:2px solid var(--ink);aspect-ratio:63 / 88;display:grid;place-items:center;overflow:hidden;background:var(--paper)}
@@ -135,6 +136,7 @@ a,a:visited,a:hover{color:var(--ink);text-decoration:underline;text-underline-of
   .lede{font-size:17px;margin-bottom:24px}
   .hero-search{max-width:520px}
   .fan{max-width:none}
+  .fan-l,.fan-r{margin-top:28px}
   .fan-card .price{font-size:1.2rem}
   .fan-card .nm{font-size:.88rem}
 }
