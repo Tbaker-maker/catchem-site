@@ -18,19 +18,19 @@ function queryWords(q) {
   return fold(expandQuery(clean(q))).split(" ").filter(Boolean);
 }
 
-// A row matches when every query word is in its name, set or card number.
+// A row matches when every query word is in its product id, name, set or card number.
 function matchesWords(words, ...fields) {
   if (!words.length) return true;
   const hay = " " + fold(fields.join(" ")) + " ";
   return words.every((w) => hay.includes(w));
 }
 
-// Folded name, set and number per catalogue row, built once per loaded file.
+// Folded id, name, set and number per catalogue row, built once per loaded file.
 const folded = new WeakMap();
 function foldedRows(list) {
   let out = folded.get(list);
   if (!out) {
-    out = list.map((row) => (Array.isArray(row) ? " " + fold(`${row[1] || ""} ${row[2] || ""} ${row[3] || ""}`) + " " : ""));
+    out = list.map((row) => (Array.isArray(row) ? " " + fold(`${row[0] || ""} ${row[1] || ""} ${row[2] || ""} ${row[3] || ""}`) + " " : ""));
     folded.set(list, out);
   }
   return out;
@@ -82,6 +82,13 @@ function countOf(raw) {
 function countText(n) {
   if (Number.isInteger(n)) return String(n);
   return String(n);
+}
+
+function rowId(row) {
+  const href = String(row && row.href || "");
+  const m = href.match(/^\/(?:c|p)\/([^/?#]+)/);
+  if (!m) return String(row && row.id || "");
+  try { return decodeURIComponent(m[1]); } catch { return m[1]; }
 }
 
 function safeHref(href) {
@@ -203,7 +210,7 @@ export function exploreView(rows, query = {}) {
   page = Math.floor(page);
   let list = (Array.isArray(rows) ? rows : []).map(prepareExploreRow).filter(Boolean);
   if (kind) list = list.filter((row) => row.kind === kind);
-  if (words.length) list = list.filter((row) => matchesWords(words, row.name, row.detail, row.num));
+  if (words.length) list = list.filter((row) => matchesWords(words, row.name, row.detail, row.num, rowId(row)));
   if (sort === "match" && words.length) {
     // Same order as the search box: exact name or number, then name starts
     // with the query, then the set and its sealed products, then price.
