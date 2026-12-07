@@ -7,6 +7,7 @@ import { WATCH_CAP } from "./watch-cap.mjs";
 import { pushWatches } from "./feed-api.mjs";
 import { buildSmartPayload, defaultGoal, normalizeBriefPrefs, normalizeGoal } from "./smart-collection.mjs";
 import { previewImport, holdingsFromPreview, stripImportFields } from "./collection-import.mjs";
+import { searchCollectionCatalogue } from "./collection-search.mjs";
 import { morningBriefEmailArmed, readBriefEmailPrefs, saveBriefEmailPrefs, normalizeBriefEmailPrefs } from "./morning-brief-email.mjs";
 import { normalizePicks } from "./picks.mjs";
 import { priceLedgerPublicHtml } from "./price-check.mjs";
@@ -327,9 +328,30 @@ const CSS = `
 }
 .mem .guided-progress{display:flex;flex-direction:column;gap:8px}
 .mem .guided-progress .count{font:600 15px/1.3 var(--sans)}
-.mem #guided-hits{display:flex;flex-direction:column;gap:6px}
-.mem #guided-hits button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;width:100%;height:auto;text-align:left;min-height:44px;padding:8px 12px;white-space:normal;line-height:1.3}
-.mem #guided-hits button .meta{display:block;font:500 13px/1.3 var(--sans);opacity:.75;margin-top:0}
+.mem #guided-hits{display:flex;flex-direction:column;gap:8px}
+.mem #guided-hits button.hit,.mem #hits button.hit{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:center;width:100%;height:auto;min-height:88px;padding:8px;text-align:left;white-space:normal;line-height:1.3;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px}
+.mem .hit-name{display:block;font:800 16px/1.25 var(--sans);overflow-wrap:anywhere}
+.mem .hit-set,.mem .hit-src{display:block;font:500 13px/1.3 var(--sans);color:var(--dim);overflow-wrap:anywhere}
+.mem .hit-price{display:block;font:800 22px/1.1 var(--sans);margin-top:2px}
+.mem .hit-tag{display:inline-flex;align-items:center;min-height:22px;margin-top:4px;padding:0 8px;border-radius:999px;border:1px solid var(--ink);font:700 12px/1 var(--sans)}
+.mem .hit-art,.mem .hit-ph,.mem .skel-box{width:56px;height:78px;flex:0 0 56px;border-radius:10px;overflow:hidden}
+.mem .hit-art{display:block;background:var(--paper);border:1px solid var(--line)}
+.mem .hit-art img{width:100%;height:100%;object-fit:contain;display:block}
+.mem .hit-ph{display:grid;place-items:center;background:var(--brand);color:var(--ink);border:2px solid var(--ink)}
+.mem .hit-skel{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:center;min-height:88px}
+.mem .skel-box{background:var(--paper);border:1px solid var(--line)}
+.mem .skel-copy span{display:block;height:12px;border-radius:6px;background:var(--paper);margin:6px 0}
+.mem .seg{display:flex;width:100%;border:1px solid var(--ink);border-radius:999px;overflow:hidden}
+.mem .seg button{flex:1 1 0;min-width:0;border:0;border-radius:0;background:transparent;color:var(--ink)}
+.mem .seg button[aria-pressed="true"]{background:var(--brand);color:var(--ink)}
+.mem .saved-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.mem .saved-tools .seg{width:auto;flex:1 1 180px}
+.mem .saved-tools label{flex:1 1 160px}
+.mem .saved-top{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:start}
+.mem #saved.grid{display:grid;grid-template-columns:1fr;gap:8px}
+.mem .picked{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:14px;background:var(--paper)}
+.mem .picked .hit-art,.mem .picked .hit-ph{width:72px;height:100px}
+@media(min-width:760px){.mem #saved.grid{grid-template-columns:1fr 1fr}}
 .mem .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:40;max-width:min(92vw,420px);padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--surface);box-shadow:0 8px 28px rgba(0,0,0,.35);display:none;gap:10px;align-items:center;flex-wrap:wrap}
 .mem .toast.is-on{display:flex}
 .mem .toast[hidden]{display:none!important}
@@ -339,6 +361,24 @@ const CSS = `
 
 function shell(title, active, body, stamp) {
   return chrome(active, `<style>${ROOT_CSS}${CSS}</style><main id="main" tabindex="-1" class="wrap mem">${body}</main>`, title, stamp, "", true);
+}
+
+export async function handleCollectionSearch(request, fetchImpl = fetch) {
+  if (request.method !== "GET") return json({ ok: false, error: "Use GET." }, 405);
+  const url = new URL(request.url);
+  const show = String(url.searchParams.get("show") || "");
+  const kind = show === "single" || show === "sealed" ? show : "";
+  try {
+    const result = await searchCollectionCatalogue({
+      q: url.searchParams.get("q") || "",
+      kind,
+      set: url.searchParams.get("of") || "",
+      page: url.searchParams.get("page") || "1",
+    }, fetchImpl);
+    return json({ ok: true, ...result });
+  } catch {
+    return json({ ok: false, error: "Search is not available.", total: 0, hits: [] }, 503);
+  }
 }
 
 export function renderCollection(stamp, opts = {}) {
@@ -380,9 +420,18 @@ ${check}
 </section>
 <form id="add-form" class="rowcard" aria-labelledby="add-h">
 <h2 id="add-h">Add something</h2>
-<p class="muted">Search by name. Tap a hit, then Add.</p>
-<label for="q">Find a card or sealed item<input id="q" name="q" autocomplete="off" placeholder="Name or product id" aria-autocomplete="list" aria-controls="hits"></label>
+<p class="muted" id="add-steps">Search, tap a hit, choose a condition for a single, set the quantity, then Add.</p>
+<label for="q">Find a card or sealed item<input id="q" name="q" autocomplete="off" placeholder="Name, set, number, or product id" aria-autocomplete="list" aria-controls="hits"></label>
+<div class="seg" role="group" aria-label="Filter results">
+<button type="button" id="show-all" data-show="all" aria-pressed="true">All</button>
+<button type="button" id="show-single" data-show="single" aria-pressed="false">Singles</button>
+<button type="button" id="show-sealed" data-show="sealed" aria-pressed="false">Sealed</button>
+</div>
+<label for="hit-set">Set<select id="hit-set" name="of"><option value="">All sets</option></select></label>
+<p id="hit-count" class="muted" role="status"></p>
 <div id="hits" role="listbox" aria-label="Search hits"></div>
+<button type="button" id="hit-more" hidden>Show more</button>
+<div id="picked" class="picked" hidden></div>
 <div class="grid2">
 <label for="kind">Kind<select id="kind" name="kind"><option value="single">Single</option><option value="sealed">Sealed</option></select></label>
 <label id="cond-label" for="cond">Condition<select id="cond" name="condition"><option>NM</option><option>LP</option><option>MP</option><option>HP</option><option>DMG</option></select></label>
@@ -453,6 +502,20 @@ ${check}
 <h2>Top movers</h2>
 <div id="movers"></div>
 <h2>Saved</h2>
+<div class="saved-tools">
+<div class="seg" role="group" aria-label="Saved layout">
+<button type="button" id="saved-list" aria-pressed="true">List</button>
+<button type="button" id="saved-grid" aria-pressed="false">Grid</button>
+</div>
+<label for="saved-sort">Sort<select id="saved-sort">
+<option value="name">Name</option>
+<option value="value">Value</option>
+<option value="price">Price</option>
+<option value="move-d">Move in dollars</option>
+<option value="move-p">Move in percent</option>
+<option value="qty">Quantity</option>
+</select></label>
+</div>
 <div id="saved"></div>
 <script>
 ${CLIENT}
@@ -911,22 +974,28 @@ function paint(rows, summary){
   });
   if(!(summary&&summary.top&&summary.top.length)) movers.innerHTML="<p class=\\"muted\\">No 7-day move on file.</p>";
   var box=document.getElementById("saved");
+  box.className=savedLayout()==="grid"?"grid":"";
   box.innerHTML="";
   var empty=document.getElementById("empty-cta");
   if(empty) empty.hidden=!!rows.length;
   syncOnboard(rows);
   if(!rows.length) box.innerHTML="<p class=\\"muted\\">Nothing saved yet. Use the guide above or add one card or sealed product.</p>";
-  rows.forEach(function(row){
+  sortSaved(rows).forEach(function(row){
     var card=document.createElement("article");
-    card.className="rowcard";
-    var cond=row.kind==="sealed"?"":(" "+(row.condition||"NM"));
-    var listed=row.kind==="sealed" ? (row.listings!=null && row.listingsAsOf ? "Listings counted "+row.listings+", "+dayLabel(row.listingsAsOf)+"." : "Listings counted: not on file.") : "";
+    card.className="rowcard saved-row";
+    var kind=row.kind==="sealed"?"sealed":"single";
+    var cond=kind==="sealed"?"":(" "+(row.condition||"NM"));
+    var listed=kind==="sealed" ? (row.listings!=null && row.listingsAsOf ? "Listings counted "+row.listings+", "+dayLabel(row.listingsAsOf)+"." : "Listings counted: not on file.") : "";
     var imp=row.importLine ? "<p class=\\"your-import\\">"+esc(row.importLine)+"</p>" : "";
-    card.innerHTML="<h3><a href=\\""+esc(row.href||"#")+"\\" data-view=\\""+esc(row.id)+"\\">"+esc(row.name)+"</a></h3><span hidden data-po-slot data-po-id=\\""+esc(row.id)+"\\" data-kind=\\""+(row.kind==="sealed"?"sealed":"single")+"\\"></span><p>"+esc(money(row.price)||"No market price on file")+" x "+esc(row.qty)+esc(cond)+"</p><p class=\\"muted\\">"+esc(sourceLine(row))+"</p>"+(listed?"<p class=\\"muted\\">"+esc(listed)+"</p>":"")+imp+"<button type=\\"button\\" class=\\"quiet\\" data-id=\\""+esc(row.id)+"\\">Remove</button>";
+    var idm=String(row.id||row.sku||"").match(/tcgcsv-(\\d+)/);
+    var shape={ kind:kind, image:idm?"/api/card-img?pid="+idm[1]:"", placeholder:!idm };
+    var priceBit=money(row.price)||"Price not on file";
+    card.innerHTML="<div class=\\"saved-top\\">"+artHtml(shape)+"<div class=\\"saved-copy\\"><h3><a href=\\""+esc(row.href||"#")+"\\" data-view=\\""+esc(row.id)+"\\">"+esc(row.name)+"</a></h3><span hidden data-po-slot data-po-id=\\""+esc(row.id)+"\\" data-kind=\\""+kind+"\\"></span><p><span class=\\"hit-tag\\">"+(kind==="sealed"?"Sealed":"Single")+"</span></p><p class=\\"hit-price\\">"+esc(priceBit)+" x "+esc(row.qty)+esc(cond)+"</p><p class=\\"hit-set\\">"+esc(row.set||"")+"</p><p class=\\"muted hit-src\\">"+esc(sourceLine(row))+"</p>"+(listed?"<p class=\\"muted\\">"+esc(listed)+"</p>":"")+imp+"<button type=\\"button\\" class=\\"quiet\\" data-id=\\""+esc(row.id)+"\\">Remove</button></div></div>";
     card.querySelector("button").onclick=function(){ remove(row.id); };
     card.querySelector("[data-view]").addEventListener("click", function(){ bumpView(row.id); });
     box.appendChild(card);
   });
+  bindHitPhotos(box);
   refreshSmart(rows, summary);
   saveSnap(rows);
 }
@@ -1135,33 +1204,245 @@ fetch("/data/sets.json").then(function(r){ return r.ok?r.json():null; }).then(fu
 document.getElementById("kind").onchange=function(){
   document.getElementById("cond-label").hidden=document.getElementById("kind").value==="sealed";
 };
-document.getElementById("q").oninput=function(){
-  var q=document.getElementById("q").value.trim().toLowerCase();
-  var box=document.getElementById("hits");
-  box.innerHTML="";
-  if(q.length<2) return;
-  catalogue.filter(function(row){ return String(row.name||"").toLowerCase().indexOf(q)>=0 || String(row.sku||"")===q; }).slice(0,6).forEach(function(row){
-    var b=document.createElement("button");
-    b.type="button"; b.className="quiet"; b.setAttribute("role","option"); b.setAttribute("aria-label",(row.name||"")+" "+(money(row.price)||""));
-    b.textContent=row.name+" "+(money(row.price)||"");
-    b.onclick=function(){ document.getElementById("q").dataset.sku=row.sku; document.getElementById("q").dataset.set=row.set||""; document.getElementById("q").dataset.setSlug=row.setSlug||""; document.getElementById("q").value=row.name; document.getElementById("kind").value=row.kind==="sealed"?"sealed":"single"; document.getElementById("kind").onchange(); box.innerHTML=""; };
-    box.appendChild(b);
+var searchGen=0;
+var searchPage=1;
+var searchShow="all";
+function placeholderHtml(kind){
+  var sealed=kind==="sealed";
+  var icon=sealed
+    ? "<svg viewBox=\\"0 0 24 24\\" width=\\"22\\" height=\\"22\\" aria-hidden=\\"true\\"><rect x=\\"4\\" y=\\"7\\" width=\\"16\\" height=\\"12\\" fill=\\"none\\" stroke=\\"currentColor\\" stroke-width=\\"2\\"/><path d=\\"M4 11h16\\" stroke=\\"currentColor\\" stroke-width=\\"2\\"/></svg>"
+    : "<svg viewBox=\\"0 0 24 24\\" width=\\"22\\" height=\\"22\\" aria-hidden=\\"true\\"><rect x=\\"6\\" y=\\"3\\" width=\\"12\\" height=\\"18\\" rx=\\"2\\" fill=\\"none\\" stroke=\\"currentColor\\" stroke-width=\\"2\\"/></svg>";
+  return "<span class=\\"hit-ph\\" data-kind=\\""+(sealed?"sealed":"single")+"\\">"+icon+"</span>";
+}
+function bindHitPhotos(root){
+  if(!root) return;
+  root.querySelectorAll("img.hit-photo").forEach(function(img){
+    img.onerror=function(){
+      var kind=img.getAttribute("data-kind")==="sealed"?"sealed":"single";
+      var hold=document.createElement("span");
+      hold.innerHTML=placeholderHtml(kind);
+      if(hold.firstChild) img.replaceWith(hold.firstChild);
+    };
   });
+}
+function artHtml(row){
+  var kind=row&&row.kind==="sealed"?"sealed":"single";
+  var src=row&&row.image?String(row.image):"";
+  if(!src) return placeholderHtml(kind);
+  return "<span class=\\"hit-art\\"><img class=\\"hit-photo\\" alt=\\"\\" width=\\"56\\" height=\\"78\\" data-kind=\\""+kind+"\\" src=\\""+esc(src)+"\\"></span>";
+}
+function hitDate(iso){
+  var m=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(iso||""));
+  if(!m) return "";
+  var month=MONTHS[Number(m[2])-1];
+  return month?month+" "+Number(m[3])+", "+m[1]:"";
+}
+function savedSortKey(){ try { return localStorage.getItem("catchem-saved-sort")||"name"; } catch(err){ return "name"; } }
+function savedLayout(){ try { return localStorage.getItem("catchem-saved-layout")==="grid"?"grid":"list"; } catch(err){ return "list"; } }
+function sortSaved(rows){
+  var key=savedSortKey();
+  var copy=(rows||[]).slice();
+  function num(n){ var v=Number(n); return Number.isFinite(v)?v:0; }
+  copy.sort(function(a,b){
+    var an=String(a&&a.name||"");
+    var bn=String(b&&b.name||"");
+    if(key==="value") return (num(b.price)*num(b.qty))-(num(a.price)*num(a.qty)) || an.localeCompare(bn);
+    if(key==="price") return num(b.price)-num(a.price) || an.localeCompare(bn);
+    if(key==="qty") return num(b.qty)-num(a.qty) || an.localeCompare(bn);
+    if(key==="move-p"){
+      var ap=typeof a.change7==="number"?a.change7:-1e9;
+      var bp=typeof b.change7==="number"?b.change7:-1e9;
+      return bp-ap || an.localeCompare(bn);
+    }
+    if(key==="move-d"){
+      function dollars(r){
+        if(!r || typeof r.change7!=="number" || !(num(r.price)>0)) return -1e9;
+        var qty=num(r.qty)>0?num(r.qty):1;
+        return num(r.price)*qty*(r.change7/100);
+      }
+      return dollars(b)-dollars(a) || an.localeCompare(bn);
+    }
+    return an.localeCompare(bn);
+  });
+  return copy;
+}
+function hitButton(row, onPick){
+  var b=document.createElement("button");
+  b.type="button";
+  b.className="hit";
+  b.setAttribute("role","option");
+  var kind=row.kind==="sealed"?"sealed":"single";
+  var setName=String(row.set||"").trim();
+  var num=String(row.num||"").trim();
+  var setLine=setName+(num?" "+num:"");
+  var price=money(row.price)||"Price not on file";
+  var when=hitDate(row.date||row.asOf||"");
+  var source=row.source||"TCGplayer market";
+  var srcLine=source+(when?", "+when:"");
+  b.setAttribute("aria-label",(row.name||"Item")+", "+(kind==="sealed"?"Sealed":"Single")+(setLine?", "+setLine:"")+", "+price+", "+srcLine);
+  b.innerHTML=artHtml(row)+"<span><span class=\\"hit-name\\">"+esc(row.name||"")+"</span>"+(setLine?"<span class=\\"hit-set\\">"+esc(setLine)+"</span>":"")+"<span class=\\"hit-tag\\">"+(kind==="sealed"?"Sealed":"Single")+"</span><span class=\\"hit-price\\">"+esc(price)+"</span><span class=\\"hit-src\\">"+esc(srcLine)+"</span></span>";
+  b.onclick=function(){ onPick(row); };
+  return b;
+}
+function skeletonHtml(n){
+  var html="";
+  for(var i=0;i<n;i++) html+="<div class=\\"hit-skel\\" aria-hidden=\\"true\\"><span class=\\"skel-box\\"></span><span class=\\"skel-copy\\"><span></span><span></span><span></span></span></div>";
+  return html;
+}
+function syncSearchUrl(){
+  try {
+    var url=new URL(location.href);
+    var q=document.getElementById("q").value.trim();
+    if(q) url.searchParams.set("q", q); else url.searchParams.delete("q");
+    if(searchShow==="single"||searchShow==="sealed") url.searchParams.set("show", searchShow); else url.searchParams.delete("show");
+    var ofEl=document.getElementById("hit-set");
+    var of=ofEl&&ofEl.value||"";
+    if(of) url.searchParams.set("of", of); else url.searchParams.delete("of");
+    history.replaceState({}, "", url.pathname+url.search+url.hash);
+  } catch(err){}
+}
+function paintPicked(row){
+  var box=document.getElementById("picked");
+  if(!box) return;
+  if(!row){ box.hidden=true; box.innerHTML=""; return; }
+  var kind=row.kind==="sealed"?"sealed":"single";
+  var price=money(row.price)||"Price not on file";
+  var when=hitDate(row.date||row.asOf||"");
+  var source=(row.source||"TCGplayer market")+(when?", "+when:"");
+  box.hidden=false;
+  box.innerHTML=artHtml(row)+"<span><span class=\\"hit-name\\">"+esc(row.name||"")+"</span><span class=\\"hit-tag\\">"+(kind==="sealed"?"Sealed":"Single")+"</span><span class=\\"hit-price\\">"+esc(price)+"</span><span class=\\"hit-src\\">"+esc(source)+"</span></span>";
+  bindHitPhotos(box);
+}
+function chooseHit(row){
+  var q=document.getElementById("q");
+  q.dataset.sku=row.id||row.sku||"";
+  q.dataset.set=row.set||"";
+  q.dataset.setSlug=row.setSlug||"";
+  q.dataset.name=row.name||"";
+  q.value=row.name||"";
+  state.picked=row;
+  document.getElementById("kind").value=row.kind==="sealed"?"sealed":"single";
+  document.getElementById("kind").onchange();
+  paintPicked(row);
+}
+function fillSetSelect(names){
+  var sel=document.getElementById("hit-set");
+  if(!sel) return;
+  var cur=sel.value;
+  var html="<option value=\\"\\">All sets</option>";
+  (names||[]).forEach(function(name){ html+="<option value=\\""+esc(name)+"\\">"+esc(name)+"</option>"; });
+  sel.innerHTML=html;
+  if(cur && (names||[]).indexOf(cur)>=0) sel.value=cur;
+}
+function runSearch(page, append){
+  var qEl=document.getElementById("q");
+  var q=qEl.value.trim();
+  var box=document.getElementById("hits");
+  var count=document.getElementById("hit-count");
+  var more=document.getElementById("hit-more");
+  var gen=++searchGen;
+  if(q.replace(/[^a-z0-9]+/gi,"").length<2){
+    box.innerHTML="";
+    if(count) count.textContent="";
+    if(more) more.hidden=true;
+    syncSearchUrl();
+    return;
+  }
+  if(!append){
+    box.innerHTML=skeletonHtml(3);
+    if(count) count.textContent="Searching.";
+  }
+  var ofEl=document.getElementById("hit-set");
+  var of=ofEl&&ofEl.value||"";
+  var params=new URLSearchParams();
+  params.set("q", q);
+  if(searchShow==="single"||searchShow==="sealed") params.set("show", searchShow);
+  if(of) params.set("of", of);
+  params.set("page", String(page||1));
+  fetch("/api/collection/search?"+params.toString()).then(function(r){ return r.json(); }).then(function(doc){
+    if(gen!==searchGen) return;
+    if(!doc||doc.ok===false){
+      if(!append) box.innerHTML="<p class=\\"muted\\">Search is not available. Try again.</p>";
+      if(count) count.textContent="";
+      return;
+    }
+    searchPage=doc.page||1;
+    if(!append){
+      fillSetSelect(doc.sets||[]);
+      if(of && document.getElementById("hit-set").value!==of){
+        runSearch(1, false);
+        return;
+      }
+      box.innerHTML="";
+    }
+    var hits=doc.hits||[];
+    if(!hits.length && !append) box.innerHTML="<p class=\\"muted\\">No match on file. Try another name.</p>";
+    hits.forEach(function(row){ box.appendChild(hitButton(row, chooseHit)); });
+    bindHitPhotos(box);
+    var total=Number(doc.total)||0;
+    if(count) count.textContent=total===1?"1 result":(total+" results");
+    if(more) more.hidden=!(Number(doc.page)<Number(doc.pages));
+    syncSearchUrl();
+  }).catch(function(){
+    if(gen!==searchGen) return;
+    if(!append) box.innerHTML="<p class=\\"muted\\">Search is not available. Try again.</p>";
+  });
+}
+function setShow(show){
+  searchShow=show==="single"||show==="sealed"?show:"all";
+  document.querySelectorAll("[data-show]").forEach(function(btn){
+    btn.setAttribute("aria-pressed", btn.getAttribute("data-show")===searchShow?"true":"false");
+  });
+  runSearch(1, false);
+}
+document.querySelectorAll("[data-show]").forEach(function(btn){
+  btn.onclick=function(){ setShow(btn.getAttribute("data-show")); };
+});
+var setSel=document.getElementById("hit-set");
+if(setSel) setSel.onchange=function(){ runSearch(1, false); };
+var moreBtn=document.getElementById("hit-more");
+if(moreBtn) moreBtn.onclick=function(){ runSearch((searchPage||1)+1, true); };
+var searchTimer=null;
+document.getElementById("q").oninput=function(){
+  var q=document.getElementById("q");
+  if(q.dataset.name && q.value.trim()!==q.dataset.name){
+    q.dataset.sku="";
+    state.picked=null;
+    paintPicked(null);
+  }
+  if(searchTimer) clearTimeout(searchTimer);
+  searchTimer=setTimeout(function(){ runSearch(1, false); }, 180);
 };
+try {
+  var startQ=new URLSearchParams(location.search||"");
+  var sq=startQ.get("q")||"";
+  var showQ=startQ.get("show")||"";
+  var ofQ=startQ.get("of")||"";
+  if(showQ==="single"||showQ==="sealed") searchShow=showQ;
+  document.querySelectorAll("[data-show]").forEach(function(btn){
+    btn.setAttribute("aria-pressed", btn.getAttribute("data-show")===searchShow?"true":"false");
+  });
+  if(ofQ && setSel){
+    var opt=document.createElement("option");
+    opt.value=ofQ; opt.textContent=ofQ; setSel.appendChild(opt); setSel.value=ofQ;
+  }
+  if(sq){ document.getElementById("q").value=sq; runSearch(1, false); }
+} catch(err){}
 document.getElementById("add-form").onsubmit=function(ev){
   ev.preventDefault();
   var q=document.getElementById("q");
   var sku=q.dataset.sku||"";
   if(!/^tcgcsv-\\d+$/.test(sku)) sku=/^tcgcsv-\\d+$/.test(q.value.trim())?q.value.trim():"";
-  var found=catalogue.filter(function(row){ return row.sku===sku; })[0]||null;
+  var found=state.picked && (state.picked.id===sku || state.picked.sku===sku) ? state.picked : null;
+  if(!found) found=catalogue.filter(function(row){ return row.sku===sku; })[0]||null;
   if(!found && !sku){ document.getElementById("add-note").textContent="Pick an item from the list."; return; }
   var kind=document.getElementById("kind").value==="sealed"?"sealed":"single";
   var row={
     sku:sku, id:sku, name:found?found.name:q.value.trim(), kind:kind,
     condition:kind==="sealed"?null:document.getElementById("cond").value,
-    qty:document.getElementById("qty").value, price:found?found.price:null, asOf:found?found.asOf:"",
+    qty:document.getElementById("qty").value, price:found&&found.price!=null?found.price:null, asOf:found?(found.asOf||found.date||""):"",
     change7:found?found.change7:null, change30:found?found.change30:null, change90:found?found.change90:null,
-    set:found?found.set:(q.dataset.set||""), setSlug:found?found.setSlug:(q.dataset.setSlug||""),
+    set:found?(found.set||""):(q.dataset.set||""), setSlug:found?(found.setSlug||""):(q.dataset.setSlug||""),
     listings:found&&found.listings!=null?found.listings:null, listingsAsOf:found&&found.listingsAsOf?found.listingsAsOf:""
   };
   signedIn().then(function(view){
@@ -1349,27 +1630,52 @@ function paintGuidedHits(q){
   box.innerHTML="";
   var onboard=document.getElementById("onboard");
   if(onboard && onboard.hidden) return;
-  var rows=guidedSuggest(q);
+  var query=String(q||"").trim();
+  if(query.length>=2){ paintGuidedRemote(query); return; }
+  var rows=guidedSuggest("");
   if(!rows.length){
-    box.innerHTML=q && String(q).trim().length>=2 ? "<p class=\\"muted\\">No match on file. Try another name.</p>" : "<p class=\\"muted\\">Catalogue is loading suggestions.</p>";
+    box.innerHTML="<p class=\\"muted\\">Suggestions appear when the list is on file.</p>";
     return;
   }
-  rows.forEach(function(row){
-    var b=document.createElement("button");
-    b.type="button"; b.className="quiet"; b.setAttribute("role","option");
-    var setName=String(row.set||"").trim();
-    var price=money(row.price)||"price not on file";
-    var when=dayLabel(row.asOf);
-    var bits=[];
-    if(setName) bits.push(setName);
-    bits.push(price);
-    if(when) bits.push(when);
-    bits.push("TCGplayer");
-    b.setAttribute("aria-label","Add "+(row.name||"card")+(setName?", "+setName:"")+", "+price+(when?", "+when:"")+", TCGplayer market");
-    b.innerHTML="<span>"+esc(row.name||"")+"</span><span class=\\"meta\\">"+esc(bits.join(" · "))+"</span>";
-    b.onclick=function(){ addGuidedCard(row); };
-    box.appendChild(b);
-  });
+  rows.forEach(function(row){ box.appendChild(hitButton(fromCat(row), function(){ addGuidedCard(row); })); });
+  bindHitPhotos(box);
+}
+function fromCat(row){
+  var id=String(row&&(row.sku||row.id)||"");
+  var m=id.match(/tcgcsv-(\\d+)/);
+  var setName=String(row&&row.set||"").trim();
+  return {
+    id:id, sku:id, name:row&&row.name||"", set:setName, num:row&&row.num||"",
+    kind:row&&row.kind==="sealed"?"sealed":"single",
+    price:row?row.price:null, source:"TCGplayer market", date:row&&row.asOf||"",
+    image:m?"/api/card-img?pid="+m[1]:"", placeholder:!m
+  };
+}
+function paintGuidedRemote(q){
+  var box=document.getElementById("guided-hits");
+  if(!box) return;
+  box.innerHTML=skeletonHtml(3);
+  var params=new URLSearchParams();
+  params.set("q", q);
+  params.set("page", "1");
+  fetch("/api/collection/search?"+params.toString()).then(function(r){ return r.json(); }).then(function(doc){
+    var field=document.getElementById("guided-q");
+    if(field && field.value.trim()!==q) return;
+    box.innerHTML="";
+    var hits=(doc&&doc.hits)||[];
+    if(!hits.length){ box.innerHTML="<p class=\\"muted\\">No match on file. Try another name.</p>"; return; }
+    hits.slice(0,6).forEach(function(row){
+      var cat={ sku:row.id, name:row.name, set:row.set, num:row.num, kind:row.kind, price:row.price, asOf:row.date, setSlug:"" };
+      box.appendChild(hitButton(row, function(){ addGuidedCard(cat); }));
+    });
+    bindHitPhotos(box);
+    if((Number(doc.total)||0)>6){
+      var note=document.createElement("p");
+      note.className="muted";
+      note.textContent=doc.total+" results. The add box below lists them 25 at a time.";
+      box.appendChild(note);
+    }
+  }).catch(function(){ box.innerHTML="<p class=\\"muted\\">Search is not available. Try again.</p>"; });
 }
 function finishGuided(rows){
   setOnboardDone();
@@ -1433,6 +1739,29 @@ if(guidedQ){
   guidedQ.oninput=function(){ paintGuidedHits(guidedQ.value); };
   guidedQ.onfocus=function(){ paintGuidedHits(guidedQ.value); };
 }
+var savedSort=document.getElementById("saved-sort");
+if(savedSort){
+  savedSort.value=savedSortKey();
+  savedSort.onchange=function(){
+    try { localStorage.setItem("catchem-saved-sort", savedSort.value); } catch(err){}
+    paint(state.rows&&state.rows.length?state.rows:localRows(), state.summary||summarise(state.rows||localRows()));
+  };
+}
+function applySavedLayout(mode){
+  var next=mode==="grid"?"grid":"list";
+  try { localStorage.setItem("catchem-saved-layout", next); } catch(err){}
+  var listBtn=document.getElementById("saved-list");
+  var gridBtn=document.getElementById("saved-grid");
+  if(listBtn) listBtn.setAttribute("aria-pressed", next==="list"?"true":"false");
+  if(gridBtn) gridBtn.setAttribute("aria-pressed", next==="grid"?"true":"false");
+  var box=document.getElementById("saved");
+  if(box) box.className=next==="grid"?"grid":"";
+}
+var savedList=document.getElementById("saved-list");
+var savedGrid=document.getElementById("saved-grid");
+if(savedList) savedList.onclick=function(){ applySavedLayout("list"); };
+if(savedGrid) savedGrid.onclick=function(){ applySavedLayout("grid"); };
+applySavedLayout(savedLayout());
 var sampleBtn=document.getElementById("sample-load");
 if(sampleBtn) sampleBtn.onclick=function(){ loadSample(); };
 var emptySample=document.getElementById("empty-sample");

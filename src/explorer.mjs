@@ -84,6 +84,36 @@ function countText(n) {
   return String(n);
 }
 
+function rowId(row) {
+  const href = String(row && row.href || "");
+  const m = href.match(/^\/(?:c|p)\/([^/?#]+)/);
+  if (!m) return String(row && row.id || "");
+  try { return decodeURIComponent(m[1]); } catch { return m[1]; }
+}
+
+// A product id matches only as a whole id. The query must equal the id, or equal
+// the digits after tcgcsv- when the query is digits only and at least 5 long.
+// A fragment such as 151 inside tcgcsv-219151 does not match.
+function exactIdMatch(query, id) {
+  const q = clean(query).toLowerCase();
+  const key = String(id ?? "").trim().toLowerCase();
+  if (!q || !key) return false;
+  if (q === key) return true;
+  if (!/^\d{5,}$/.test(q)) return false;
+  const prefixed = key.match(/^tcgcsv-(\d+)$/);
+  return Boolean(prefixed && prefixed[1] === q);
+}
+
+function promoteExactId(list, query) {
+  const hits = [];
+  const rest = [];
+  for (const row of list) {
+    if (exactIdMatch(query, rowId(row))) hits.push(row);
+    else rest.push(row);
+  }
+  return hits.length ? hits.concat(rest) : list;
+}
+
 function safeHref(href) {
   const h = String(href || "");
   if (h.startsWith("/sets/") || h.startsWith("/c/") || h.startsWith("/p/")) return h;
@@ -203,7 +233,7 @@ export function exploreView(rows, query = {}) {
   page = Math.floor(page);
   let list = (Array.isArray(rows) ? rows : []).map(prepareExploreRow).filter(Boolean);
   if (kind) list = list.filter((row) => row.kind === kind);
-  if (words.length) list = list.filter((row) => matchesWords(words, row.name, row.detail, row.num));
+  if (words.length) list = list.filter((row) => matchesWords(words, row.name, row.detail, row.num) || exactIdMatch(query.q, rowId(row)));
   if (sort === "match" && words.length) {
     // Same order as the search box: exact name or number, then name starts
     // with the query, then the set and its sealed products, then price.
@@ -221,6 +251,7 @@ export function exploreView(rows, query = {}) {
     }
     return a.name.localeCompare(b.name, "en", { sensitivity: "base" }) || a.kind.localeCompare(b.kind);
   });
+  list = promoteExactId(list, query.q);
   const total = list.length;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE) || 1);
   if (page > pages) page = pages;
@@ -379,13 +410,14 @@ async function loadShardProducts(fetchImpl, q, kind) {
     for (let i = 0; i < list.length; i++) {
       const row = list[i];
       if (!Array.isArray(row) || !row[0] || seen.has(row[0])) continue;
-      if (words.length && !words.every((w) => hays[i].includes(w))) continue;
+      const id = String(row[0]);
+      const nameHit = words.every((w) => hays[i].includes(w));
+      if (words.length && !nameHit && !exactIdMatch(q, id)) continue;
       const rowKind = row[5] === "sealed" ? "sealed" : row[5] === "single" ? "single" : "";
       if (!rowKind) continue;
       if ((kind === "single" || kind === "sealed") && rowKind !== kind) continue;
       const name = String(row[1] || "");
       seen.add(row[0]);
-      const id = String(row[0]);
       products.push({
         id,
         kind: rowKind,
