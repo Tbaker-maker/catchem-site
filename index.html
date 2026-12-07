@@ -95,7 +95,7 @@ a,a:visited,a:hover{color:var(--ink);text-decoration:underline;text-underline-of
    The middle card sits highest. The side cards sit lower, like a hand of cards. */
 .wall{position:relative;margin:8px 0 0}
 .wall:empty{display:none}
-.fan{position:relative;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:18px 14px;width:100%;max-width:980px;margin:0 auto;padding:clamp(64px,16%,150px) 8px 0;height:auto}
+.fan{position:relative;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:18px 14px;width:100%;max-width:980px;margin:0 auto;padding:clamp(104px,22%,200px) 8px 0;height:auto}
 .fan-slot{position:relative;flex:1 1 0;min-width:0;max-width:300px}
 .fan-l{margin-top:clamp(22px,5vw,36px);transform:rotate(-7deg);transform-origin:center bottom;z-index:1}
 .fan-c{transform:rotate(0deg);transform-origin:center bottom;z-index:2}
@@ -106,13 +106,14 @@ a,a:visited,a:hover{color:var(--ink);text-decoration:underline;text-underline-of
 .fan-card .art img.fan-photo{width:100%;height:100%;object-fit:contain;display:block}
 .fan-card .price{font-weight:800;font-size:1rem;margin-top:8px;color:var(--ink);line-height:1.1}
 .fan-card .nm{font-weight:700;font-size:.78rem;color:var(--ink);line-height:1.25;margin-top:4px;overflow-wrap:anywhere}
-.em-fan{position:absolute;z-index:0;width:48%;height:auto;aspect-ratio:1170 / 1416;left:26%;top:0;transform:translateY(-77%);pointer-events:none;border:0;background:transparent;object-fit:contain}
+.fan-slot.em-home{z-index:4}
+.em-fan{position:absolute;z-index:3;width:auto;height:33%;aspect-ratio:1170 / 1416;left:50%;top:0;transform:translate(-50%,-100%);pointer-events:auto;border:0;background:transparent;object-fit:contain;object-position:center bottom}
 .em-fan.is-duck{animation:em-duck 2.2s ease-in forwards}
 @keyframes em-duck{
-  0%{transform:translateY(-77%)}
-  16%{transform:translateY(8%)}
-  72%{transform:translateY(8%)}
-  100%{transform:translateY(-77%)}
+  0%{transform:translate(-50%,-100%)}
+  16%{transform:translate(-50%,-62%)}
+  72%{transform:translate(-50%,-62%)}
+  100%{transform:translate(-50%,-100%)}
 }
 .chip{display:inline-flex;align-items:center;gap:3px;border-radius:999px;padding:3px 8px;margin-top:8px;font:700 12px/1.2 var(--sans);white-space:nowrap;color:var(--ink);border:1px solid var(--ink);max-width:100%}
 .chip small{font-weight:600;color:var(--ink)}
@@ -379,7 +380,7 @@ footer a{color:var(--ink);text-decoration:underline;text-underline-offset:2px;mi
 <section class="home-feat" id="tool-collection">
   <div class="copy">
     <p class="k">Collection</p>
-    <h2>Track your collection, on this device.</h2>
+    <h2>Track your collection.</h2>
     <a class="go" href="/collection">Open Collection</a>
   </div>
   <div class="shot"><img src="/img/home/collection.jpg" alt="Collection, with a search field to add cards and sealed products you own" width="1640" height="1180" style="aspect-ratio:1640/1180" loading="lazy"></div>
@@ -442,20 +443,29 @@ footer a{color:var(--ink);text-decoration:underline;text-underline-offset:2px;mi
 </nav>
 <script>
 (function(){
-  var slot=document.querySelector(".fan-c");
+  var em=document.querySelector(".em-fan");
+  if(!em) return;
+  var slot=em.closest(".fan-slot");
   if(!slot) return;
   var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   function duck(){
     if(reduce) return;
-    var em=slot.querySelector(".em-fan");
-    if(!em || em.classList.contains("is-duck")) return;
+    if(em.classList.contains("is-duck")) return;
     em.classList.add("is-duck");
   }
   slot.addEventListener("mouseenter", duck);
   slot.addEventListener("pointerdown", duck);
+  em.addEventListener("pointerdown", function(ev){
+    ev.preventDefault();
+    ev.stopPropagation();
+    duck();
+  });
+  em.addEventListener("click", function(ev){
+    ev.preventDefault();
+    ev.stopPropagation();
+  });
   slot.addEventListener("animationend", function(ev){
-    var em=ev.target;
-    if(em && em.classList) em.classList.remove("is-duck");
+    if(ev.target===em) em.classList.remove("is-duck");
   });
 })();
 </script>

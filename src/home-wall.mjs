@@ -55,6 +55,27 @@ function usable(row, held, sealed, cutDoc, live) {
   return { id: String(row.id), name: String(row.name || ""), href: String(row.href), price, pct, win, src, sealed };
 }
 
+// The fan shows three cards. Em sits on the one with the highest move.
+// A tie, or no finite move, falls back to the middle card.
+export function emSlotIndex(rows) {
+  const list = Array.isArray(rows) ? rows : [];
+  let best = null;
+  let idx = -1;
+  let ties = 0;
+  for (let i = 0; i < list.length; i++) {
+    const pct = Number(list[i] && list[i].pct);
+    if (!Number.isFinite(pct)) continue;
+    if (best === null || pct > best) {
+      best = pct;
+      idx = i;
+      ties = 1;
+    } else if (pct === best) ties += 1;
+  }
+  const middle = list.length > 1 ? 1 : 0;
+  if (idx < 0 || ties !== 1) return middle;
+  return idx;
+}
+
 export function pickWall(doc, cutDoc, hold, live = null) {
   const held = hold && hold.ids && typeof hold.ids === "object" ? hold.ids : {};
   const list = (key, sealed) => (Array.isArray(doc && doc[key]) ? doc[key] : []).map((row) => usable(row, held, sealed, cutDoc, live)).filter(Boolean);
@@ -78,13 +99,15 @@ export function wallHtml(doc, cutDoc, hold, live = null) {
   if (!rows.length) return HOME_WALL_MARK;
   const shown = rows.length >= 5 ? [rows[0], rows[1], rows[4]] : rows.slice(0, 3);
   const slots = ["fan-l", "fan-c", "fan-r"];
+  const emAt = emSlotIndex(shown);
   const cards = shown.map((row, i) => {
     const up = row.pct >= 0;
     const mag = Math.abs(Math.round(row.pct * 10) / 10);
     const chip = `<span class="chip ${up ? "mv-up" : "mv-down"}" aria-label="${up ? "up" : "down"} ${mag} percent in ${row.win} days">${up ? "\u25B2" : "\u25BC"} ${mag}% <small>${row.win}d</small></span>`;
     const eager = i < 2 ? ' loading="eager" fetchpriority="high"' : ' loading="lazy"';
-    const em = i === 1 ? `<img class="em-fan em-fan-box" src="/img/em/em-cutout-face.png" alt="" width="1170" height="1416">` : "";
-    return `<div class="fan-slot ${slots[i]}">${em}<a class="fan-card" href="${esc(row.href)}"><div class="art"><img class="fan-photo" src="${esc(row.src)}" alt="${esc(row.name)}" width="245" height="342"${eager}></div><div class="price">${money(row.price)}</div><div class="nm">${esc(row.name)}</div>${chip}</a></div>`;
+    const em = i === emAt ? `<img class="em-fan" src="/img/em/em-cutout-face.png" alt="" width="1170" height="1416">` : "";
+    const slot = i === emAt ? `${slots[i]} em-home` : slots[i];
+    return `<div class="fan-slot ${slot}">${em}<a class="fan-card" href="${esc(row.href)}"><div class="art"><img class="fan-photo" src="${esc(row.src)}" alt="${esc(row.name)}" width="245" height="342"${eager}></div><div class="price">${money(row.price)}</div><div class="nm">${esc(row.name)}</div>${chip}</a></div>`;
   }).join("");
   return `<div class="wall fan" id="home-wall" aria-label="Featured products">${cards}<p class="wall-src">TCGplayer market, ${esc(day)}.</p></div>`;
 }

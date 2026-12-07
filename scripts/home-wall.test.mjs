@@ -1,5 +1,5 @@
 // Home hero product wall: real movers rows only, held prices left out, fail closed under three cards.
-import { pickWall, wallHtml, paintHomeWall, HOME_WALL_MARK } from "../src/home-wall.mjs";
+import { pickWall, wallHtml, paintHomeWall, HOME_WALL_MARK, emSlotIndex } from "../src/home-wall.mjs";
 import { flagLine } from "../src/advice-rules.mjs";
 
 let fail = 0;
@@ -29,7 +29,7 @@ t("each card shows its price in cents and its own window", html.includes("$2,667
 t("the chip sign matches the change", /chip mv-up"[^>]*>\u25B2 22%/.test(html) && /chip mv-down"[^>]*>\u25BC 26\.8%/.test(html));
 t("the wall stamp carries the year", html.includes("TCGplayer market, Dec 2, 2026."));
 t("names are escaped", html.includes("Fake &lt;Card&gt; &amp; F") && !html.includes("<Card>"));
-t("the fan prints three cards, two eager and one lazy, with one Em behind the middle frame", (html.match(/class="fan-card"/g) || []).length === 3 && html.includes('class="fan-slot fan-l"') && html.includes('class="fan-slot fan-c"') && html.includes('class="fan-slot fan-r"') && (html.match(/fetchpriority="high"/g) || []).length === 2 && (html.match(/loading="lazy"/g) || []).length === 1 && (html.match(/em-cutout-face\.png/g) || []).length === 1 && html.indexOf('class="fan-slot fan-c"') < html.indexOf("em-cutout-face.png") && html.indexOf("em-cutout-face.png") < html.indexOf('class="fan-slot fan-r"') && !html.includes("has-em-fan") && !html.includes("tcgcsv-303") && !html.includes("$532.29"));
+t("the fan prints three cards, two eager and one lazy, with one Em on the highest shown move", (html.match(/class="fan-card"/g) || []).length === 3 && html.includes('class="fan-slot fan-l"') && html.includes('class="fan-slot fan-c em-home"') && html.includes('class="fan-slot fan-r"') && (html.match(/fetchpriority="high"/g) || []).length === 2 && (html.match(/loading="lazy"/g) || []).length === 1 && (html.match(/class="em-fan"/g) || []).length === 1 && html.indexOf('class="fan-slot fan-c em-home"') < html.indexOf("em-cutout-face.png") && html.indexOf("em-cutout-face.png") < html.indexOf('class="fan-slot fan-r"') && !html.includes("has-em-fan") && !html.includes("tcgcsv-303") && !html.includes("$532.29"));
 const visible = html.replace(/<[^>]+>/g, " ");
 t("no dash, no sold, no advice, no condition label", !/[\u2014\u2013]/.test(visible) && !/\bsold\b/i.test(visible) && flagLine(visible).length === 0 && !/\bNM\b/.test(visible));
 t("no hex color or rgb value in the markup", !/#[0-9A-Fa-f]{6}\b/.test(html) && !/rgba?\(/.test(html));
@@ -56,7 +56,23 @@ const priced = new Map(allRows.map((r) => [r.id, { ...r, price: doc.sealedRising
 const full = wallHtml(doc, cut, null, priced);
 t("with every card row priced, pick keeps the case and the second box, and the fan prints the first three", pickWall(doc, cut, null, priced).some((p) => p.id === "tcgcsv-301") && pickWall(doc, cut, null, priced).some((p) => p.id === "tcgcsv-303") && full.includes("$2,667.74") && full.includes("$4,050.00") && !full.includes("$2,838.93"));
 t("a card row at a different price than movers.json is left out", !pickWall(doc, cut, null, new Map(allRows.map((r) => [r.id, { ...r, price: 1 }]))).length);
-t("a good read fills the slot", painted.includes('class="fan-slot fan-l"') && painted.includes('class="fan-slot fan-c"') && painted.includes('class="fan-slot fan-r"') && painted.includes("wall-src") && painted.includes("/img/em/em-cutout-face.png"));
+t("a good read fills the slot", painted.includes('class="fan-slot fan-l"') && painted.includes('class="fan-slot fan-c"') && painted.includes('class="fan-slot fan-r em-home"') && painted.includes("wall-src") && (painted.match(/class="em-fan"/g) || []).length === 1);
+
+function fanOf(pcts) {
+  const [a, b, c] = pcts;
+  return wallHtml({
+    asOf: "2026-12-02",
+    singlesRising: [row("tcgcsv-101", "Left", 10, a), row("tcgcsv-102", "Mid", 10, b), row("tcgcsv-103", "Right", 10, c)],
+  }, null, null);
+}
+function emHome(html) {
+  const m = String(html).match(/class="(fan-slot [^"]*em-home[^"]*)"/);
+  return m ? m[1] : "";
+}
+t("the left card gets the only Em when its move is the highest", emHome(fanOf([12, 4, -3])) === "fan-slot fan-l em-home" && (fanOf([12, 4, -3]).match(/class="em-fan"/g) || []).length === 1 && !fanOf([12, 4, -3]).includes("fan-c em-home") && !fanOf([12, 4, -3]).includes("fan-r em-home"));
+t("the middle card gets the only Em when its move is the highest", emHome(fanOf([4, 12, -3])) === "fan-slot fan-c em-home" && (fanOf([4, 12, -3]).match(/class="em-fan"/g) || []).length === 1);
+t("the right card gets the only Em when its move is the highest", emHome(fanOf([-3, 4, 12])) === "fan-slot fan-r em-home" && (fanOf([-3, 4, 12]).match(/class="em-fan"/g) || []).length === 1);
+t("a tie or no finite move falls back to the middle card", emSlotIndex([{ pct: 9 }, { pct: 9 }, { pct: 1 }]) === 1 && emSlotIndex([{ pct: Number.NaN }, { pct: Number.NaN }, { pct: Number.NaN }]) === 1 && emHome(fanOf([9, 9, 1])) === "fan-slot fan-c em-home" && (fanOf([9, 9, 1]).match(/class="em-fan"/g) || []).length === 1);
 
 if (fail) process.exit(1);
 console.log("home-wall ok");
