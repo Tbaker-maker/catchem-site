@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { resetJsonCache } from "../src/data.mjs";
 import { handleCollectionSearch, renderCollection } from "../src/member.mjs";
 import { searchCollectionCatalogue } from "../src/collection-search.mjs";
+import { exploreView } from "../src/explorer.mjs";
 
 let fail = 0;
 const t = (name, ok) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) fail++; };
@@ -22,6 +23,7 @@ const lite = [
   row("pack-x", "151 Binder Collection", SET, "", "sealed", 25),
   row("tcgcsv-9001", "Mew ex", "Other Print", "151/165", "single", 12),
   row("tcgcsv-42402", "Pikachu", "Base Set", "", "single", 12.5),
+  row("tcgcsv-219151", "Lightning Energy", "Battle Academy", "3", "single", 1),
 ];
 const files = {
   "counts.json": { asOf: "2026-12-03", source: "TCGplayer market", updatedAt: "2026-12-03T00:00:00Z" },
@@ -57,6 +59,42 @@ resetJsonCache();
 const byId = await searchCollectionCatalogue({ q: "42402" }, fetchFor);
 t("a product id matches", byId.hits.some((h) => h.id === "tcgcsv-42402" && h.kind === "single"));
 t("search copy has no dash and no No data", !JSON.stringify(all).includes("No data") && !/[\u2014\u2013]/.test(JSON.stringify(all)));
+
+function mainFold(s) {
+  return String(s ?? "").toLowerCase().replace(/&/g, " and ").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+}
+function mainProductCount(list, q) {
+  const words = mainFold(q).split(" ").filter(Boolean);
+  return list.filter((row) => {
+    const hay = " " + mainFold(`${row[1] || ""} ${row[2] || ""} ${row[3] || ""}`) + " ";
+    return words.every((w) => hay.includes(w));
+  }).length;
+}
+const asExplore = lite.map((r) => ({
+  kind: r[5], name: r[1], detail: r[2], num: r[3],
+  source: "TCGplayer market", date: "2026-12-03", dateKind: "prices",
+  href: (r[5] === "sealed" ? "/p/" : "/c/") + r[0], price: r[6],
+}));
+const main151 = mainProductCount(lite, "151");
+const view151 = exploreView(asExplore, { q: "151" });
+const viewIds = [];
+for (let p = 1; p <= view151.pages; p++) viewIds.push(...exploreView(asExplore, { q: "151", page: p }).rows.map((r) => r.href));
+t("151 explore count equals the main name set and number count", view151.total === main151 && main151 > 6 && viewIds.length === main151 && !viewIds.some((href) => href.includes("tcgcsv-219151")));
+t("151 collection count skips the id-only row", all.total === main151 && page2.total === main151 && ![...all.hits, ...page2.hits].some((h) => h.id === "tcgcsv-219151"));
+const fullId = exploreView(asExplore, { q: "tcgcsv-219151" });
+const numId = exploreView(asExplore, { q: "219151" });
+t("exploreView returns that product for the full id and the numeric id", fullId.total === 1 && fullId.rows[0].href === "/c/tcgcsv-219151" && numId.total === 1 && numId.rows[0].href === "/c/tcgcsv-219151");
+t("a shorter digit run is not an id match", exploreView(asExplore, { q: "21915" }).total === 0);
+const idFirst = exploreView([
+  { kind: "single", name: "219151", detail: "Other", num: "", source: "TCGplayer market", date: "2026-12-03", dateKind: "prices", href: "/c/tcgcsv-1", price: 3 },
+  { kind: "single", name: "Lightning Energy", detail: "Battle Academy", num: "3", source: "TCGplayer market", date: "2026-12-03", dateKind: "prices", href: "/c/tcgcsv-219151", price: 1 },
+], { q: "219151" });
+t("an exact id hit is listed first", idFirst.total === 2 && idFirst.rows[0].href === "/c/tcgcsv-219151");
+resetJsonCache();
+const catFull = await searchCollectionCatalogue({ q: "tcgcsv-219151" }, fetchFor);
+resetJsonCache();
+const catNum = await searchCollectionCatalogue({ q: "219151" }, fetchFor);
+t("collection search returns that product for the full id and the numeric id", catFull.total === 1 && catFull.hits[0].id === "tcgcsv-219151" && catNum.total === 1 && catNum.hits[0].id === "tcgcsv-219151");
 
 const page = renderCollection("");
 t("the add filter defaults to All and the search route is on the page", page.includes('id="show-all"') && page.includes('aria-pressed="true">All') && page.includes("/api/collection/search") && page.includes('id="show-sealed"') && !page.includes("catalogue.filter(function(row){ return String(row.name"));
