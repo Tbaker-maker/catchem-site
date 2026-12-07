@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { signSession, readUser } from "../src/quota.mjs";
 import { beginDiscord, finishDiscord, signInDocument } from "../src/auth.mjs";
 import { handleAlert, handleFollow, handleVote, watchRowsForBot } from "../src/feed-api.mjs";
-import { handleMe, handleSmartCollection, handleCollectionImport, normalizeHolding, collectionSummary, renderCollection, renderAlerts, renderAccount } from "../src/member.mjs";
+import { handleMe, handleSmartCollection, handleCollectionImport, normalizeHolding, collectionSummary, moveText, renderCollection, renderAlerts, renderAccount } from "../src/member.mjs";
 import { renderSetShell } from "../src/ui.mjs";
 import { pageKind, renderPath } from "../src/index.mjs";
 
@@ -77,6 +77,9 @@ const single = normalizeHolding({ sku: "tcgcsv-3", name: "Pika", kind: "single",
 t("single defaults to NM", single.condition === "NM");
 const summary = collectionSummary([single, sealed]);
 t("summary adds the prices on file", summary.value === 24 && summary.windows.d7.n === 1 && summary.windows.d30.n === 0);
+t("a null change renders still collecting and never the text null", moveText(null) === "still collecting" && moveText(undefined) === "still collecting" && !moveText(null).includes("null") && moveText(16.7) === "+16.7%" && moveText(-8.8) === "-8.8%" && collectionSummary([{ sku: "tcgcsv-1", name: "Pikachu ex", kind: "single", qty: 1, price: 12, change7: null }]).top[0].change7 === null);
+t("collection score starts as still collecting with no empty pill", collection.includes('id="score"') && collection.includes(">still collecting<") && !collection.includes('id="score" class="score-pill"') && !collection.includes(">-<") && collection.includes("function paintScore") && collection.includes("7D \"+esc(moveText(r.change7))") && !collection.includes('row.change7+"%"') && !collection.includes('r.change7+"%"'));
+t("guided suggestions put the set on its own line", /#guided-hits button\{[^}]*flex-direction:column[^}]*gap:4px/.test(collection) && collection.includes("Sealed items do not."));
 
 const secret = "member-secret";
 const cookie = "ce_session=" + encodeURIComponent(await signSession({ sub: "d:7", premium: false, name: "Blu", avatar: "abc" }, secret));

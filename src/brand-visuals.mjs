@@ -576,7 +576,7 @@ export const BRAND_CSS = `
 .bv-stage img,.bv-ph{width:auto;max-width:64px;display:block;object-fit:contain;object-position:center bottom;border-radius:8px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.65)) drop-shadow(0 0 1px rgba(0,0,0,.4))}
 .bv-ph{width:62%;min-width:28px;border-radius:10px;background:var(--paper)}
 .bv-copy{display:flex;flex-direction:column;min-width:0;padding-bottom:4px;overflow:hidden}
-.bv-copy strong{font-weight:600;font-size:14px;line-height:1.2;font-family:${BRAND.font};letter-spacing:-0.02em;white-space:normal;overflow-wrap:anywhere;hyphens:auto}
+.bv-copy strong{font-weight:600;font-size:14px;line-height:1.25;font-family:${BRAND.font};letter-spacing:-0.02em;white-space:normal;overflow-wrap:break-word;word-break:normal;hyphens:none;-webkit-hyphens:none}
 .bv-row a,.bv-row a:visited,.bv-row a:hover,a.po-make,a.po-make:visited,a.po-make:hover{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
 .bv-copy > span:not(.bv-mom){color:${BRAND.dim};font:12px/1.3 ${BRAND.font}}
 .bv-mom{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}

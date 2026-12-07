@@ -4368,7 +4368,7 @@ export function renderSearch(opts = {}) {
   const warm = queued ? ["/data/feed/search/manifest.json", "/data/catalogue-images.json", "/data/price-hold.json", "/data/set-logos.json"].map((u) => `<link rel="preload" href="${u}" as="fetch" crossorigin>`).join("") : "";
   const body = `${warm}<main id="main" tabindex="-1" class="wrap"><h1>Search</h1><p class="muted">Nicknames, numbers, and set shorthand. 151 ETB means the Elite Trainer Box, not a warehouse bundle. <a href="/search?q=costco">Costco exclusive</a></p>
 <div class="art-chips" id="art-chips" role="group" aria-label="Art type"><button type="button" data-art="" aria-pressed="true">All</button><button type="button" data-art="Special Illustration Rare">Special Illustration Rare</button><button type="button" data-art="Illustration Rare">Illustration Rare</button><button type="button" data-art="Full Art">Full Art</button><button type="button" data-art="Alt Art">Alt Art</button><button type="button" data-art="Trainer Gallery">Trainer Gallery</button><button type="button" data-art="Textured or Etched">Textured or Etched</button><button type="button" data-art="Holo">Holo</button><button type="button" data-art="Reverse Holo">Reverse Holo</button><button type="button" data-art="Regular">Regular</button></div><div class="filters"><input id="q" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="finder" aria-label="Search the catalog" placeholder="Moonbreon, 215/203, or Evolving Skies"${queued ? ` value="${esc(q0)}"` : ""} autofocus><select id="vtag" aria-label="Variant"><option value="">All variants</option><option value="Special Illustration Rare">Special Illustration Rare</option><option value="Illustration Rare">Illustration Rare</option><option value="Tag Team (Alternate Art)">Tag Team (Alternate Art)</option><option value="Alternate Art">Alternate Art</option><option value="Trainer Gallery">Trainer Gallery</option><option value="Galarian Gallery">Galarian Gallery</option><option value="Shiny Vault">Shiny Vault</option><option value="Gold">Gold</option><option value="Rainbow Rare">Rainbow Rare</option><option value="Full Art">Full Art</option><option value="Tag Team">Tag Team</option><option value="Radiant">Radiant</option><option value="Prism Star">Prism Star</option><option value="Amazing Rare">Amazing Rare</option><option value="Shiny">Shiny</option><option value="Classic Collection">Classic Collection</option><option value="Black &amp; White Rare">Black &amp; White Rare</option><option value="ACE SPEC">ACE SPEC</option><option value="Cosmos Holo">Cosmos Holo</option><option value="Cracked Ice Holo">Cracked Ice Holo</option><option value="Poké Ball Pattern">Poké Ball Pattern</option><option value="Master Ball Pattern">Master Ball Pattern</option><option value="Delta Species">Delta Species</option><option value="Promo">Promo</option><option value="Reverse Holo">Reverse Holo</option></select><div id="finder" class="finder" role="listbox" hidden></div></div>
-<style>.filters{position:relative}.finder{position:absolute;z-index:30;left:0;right:0;top:100%;margin-top:8px;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 16px 40px rgba(0,0,0,.45);max-height:min(70vh,420px);overflow:auto;padding:6px}.finder[hidden]{display:none}.finder-opt{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 8px;border-radius:12px;color:inherit;text-decoration:none}.finder-opt[aria-selected="true"],.finder-opt:hover{background:var(--veil)}.finder-opt img{width:36px;height:50px;object-fit:contain;border-radius:6px;background:var(--paper);flex:none}.finder-copy{min-width:0;display:flex;flex-direction:column}.finder-copy b,.finder-copy span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.finder-copy span{color:var(--dim);font:500 13px/1.2 var(--sans)}.finder-type{margin-left:auto;flex:none;font:600 12px/1 var(--sans);color:var(--accent);background:rgba(217,183,121,.12);border-radius:999px;padding:6px 8px}.sugg{margin:6px 0 14px}.sugg[hidden]{display:none}.sg-h{margin:12px 0 6px;font:600 13px/1.2 var(--sans);color:var(--dim)}.sg-row{display:flex;flex-wrap:wrap;gap:8px}.sg-chip,.sg-clear{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:inherit;font:500 15px/1 var(--sans);cursor:pointer}.sg-clear{background:transparent;color:var(--dim)}.filters:has(#finder:not([hidden])) ~ #meta,.filters:has(#finder:not([hidden])) ~ #list{visibility:hidden}</style><div id="sugg" class="sugg" aria-label="Recent and suggested searches"></div><p class="muted" id="meta">${queued ? `Searching for ${esc(q0)}.` : "Type at least 2 letters."}</p><div id="list">${queued ? '<div class="skel-row" aria-hidden="true"></div><div class="skel-row" aria-hidden="true"></div><div class="skel-row" aria-hidden="true"></div>' : ""}</div>
+<style>.filters{position:relative;flex-direction:column;align-items:stretch}.filters input#q,.filters select#vtag{width:100%;max-width:100%;min-width:0;box-sizing:border-box}.finder{position:absolute;z-index:30;left:0;right:0;top:100%;margin-top:8px;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 16px 40px rgba(0,0,0,.45);max-height:min(70vh,420px);overflow:auto;padding:6px}.finder[hidden]{display:none}.finder-opt{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 8px;border-radius:12px;color:inherit;text-decoration:none}.finder-opt[aria-selected="true"],.finder-opt:hover{background:var(--veil)}.finder-opt img{width:36px;height:50px;object-fit:contain;border-radius:6px;background:var(--paper);flex:none}.finder-copy{min-width:0;display:flex;flex-direction:column}.finder-copy b,.finder-copy span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.finder-copy span{color:var(--dim);font:500 13px/1.2 var(--sans)}.finder-type{margin-left:auto;flex:none;font:600 12px/1 var(--sans);color:var(--accent);background:rgba(217,183,121,.12);border-radius:999px;padding:6px 8px}.sugg{margin:6px 0 14px}.sugg[hidden]{display:none}.sg-h{margin:12px 0 6px;font:600 13px/1.2 var(--sans);color:var(--dim)}.sg-row{display:flex;flex-wrap:wrap;gap:8px}.sg-chip,.sg-clear{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:inherit;font:500 15px/1 var(--sans);cursor:pointer}.sg-clear{background:transparent;color:var(--dim)}.filters:has(#finder:not([hidden])) ~ #meta,.filters:has(#finder:not([hidden])) ~ #list{visibility:hidden}</style><div id="sugg" class="sugg" aria-label="Recent and suggested searches"></div><p class="muted" id="meta">${queued ? `Searching for ${esc(q0)}.` : "Type at least 2 letters."}</p><div id="list">${queued ? '<div class="skel-row" aria-hidden="true"></div><div class="skel-row" aria-hidden="true"></div><div class="skel-row" aria-hidden="true"></div>' : ""}</div>
 <script type="module">
 const rankApi=(${createRank.toString()})();
 const rankCatalog=rankApi.rankCatalog;
@@ -4641,7 +4641,11 @@ document.getElementById("art-chips").addEventListener("click",function(ev){var b
     box.hidden=!show;
     if(!show) return;
     var r=recent();
-    box.innerHTML=(r.length?'<p class="sg-h">Recent</p><div class="sg-row">'+r.map(chip).join("")+'<button type="button" class="sg-clear">Clear</button></div>':"")+'<p class="sg-h">Popular</p><div class="sg-row">'+SUG.map(chip).join("")+'</div>';
+    var seen={};
+    r.forEach(function(x){ seen[String(x).trim().toLowerCase()]=1; });
+    var pop=SUG.filter(function(x){ return !seen[String(x).trim().toLowerCase()]; });
+    var popHtml=pop.length?'<p class="sg-h">Popular</p><div class="sg-row">'+pop.map(chip).join("")+'</div>':"";
+    box.innerHTML=(r.length?'<p class="sg-h">Recent</p><div class="sg-row">'+r.map(chip).join("")+'<button type="button" class="sg-clear">Clear</button></div>':"")+popHtml;
   }
   box.addEventListener("click", function(e){
     var b=e.target.closest("button");
@@ -5118,7 +5122,7 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
   .feed-card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px;margin:12px 0;display:flex;flex-direction:column;gap:8px;touch-action:pan-y}
   .feed-card :where(img:not(.card-face,.card-thumb)){width:100%;max-height:220px;object-fit:contain;background:var(--paper);border-radius:12px;-webkit-user-drag:none;user-select:none}
   .feed-card img.card-face{width:auto;height:220px;max-width:100%;margin:0 auto;-webkit-user-drag:none;user-select:none}
-  .skel-card{height:280px;border-radius:18px;background:var(--paper)}
+  .skel-card{height:280px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
   .feed-card img.is-skel{background:var(--paper)}
   .feed-card>.tile{width:min(220px,100%);height:220px;margin:0 auto;aspect-ratio:auto}
   .feed-card>.news-tile{width:100%;height:220px;margin:0}
@@ -5163,10 +5167,10 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
   .fl-scroll{display:flex;flex-direction:column;gap:8px;max-height:min(560px,70dvh);overflow-y:auto;padding-right:2px;-webkit-mask-image:linear-gradient(180deg,var(--ink) 88%,transparent);mask-image:linear-gradient(180deg,var(--ink) 88%,transparent)}
   .fl-item{display:flex;flex-direction:column;gap:6px;width:100%;min-width:0}
   .fl-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;width:100%;min-height:64px;padding:8px 12px;border-radius:16px;border:1px solid var(--line);background:var(--panel);color:inherit;text-align:left;font:inherit;cursor:pointer}
-  .fl-bits{flex:1 1 100%;min-width:0;max-width:100%}
+  .fl-bits{flex:0 0 auto;width:100%;min-width:0;max-width:100%}
   .fl-scroll.up-strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:12px;max-height:none;overflow:visible;padding:4px 0 14px;-webkit-mask-image:none;mask-image:none}
   .up-strip .fl-item{width:auto;min-width:0}
-  .up-strip .fl-row{align-items:center;min-height:112px}
+  .up-strip .fl-row{display:grid;grid-template-columns:84px minmax(0,1fr);align-items:center;gap:12px;flex-wrap:nowrap;min-height:0}
   .up-strip .fl-row img,.up-strip .fl-ph{flex:0 0 84px;width:84px;height:116px;border-radius:12px;box-shadow:0 8px 18px rgba(22,22,22,.12)}
   .fl-copy{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:4px}
   .fl-pill{display:inline-flex;align-items:center;align-self:flex-start;min-height:28px;padding:0 8px;border-radius:999px;background:var(--veil);font:600 12px/1 var(--sans)}
@@ -5176,7 +5180,7 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
   .fl-why{margin:0;color:var(--dim);font:500 13px/1.35 var(--sans)}
   .fl-brand{display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,var(--brand),var(--brand))!important;color:var(--brand-ink);font:700 18px/1 Georgia,serif}
   .fl-row img,.fl-ph{flex:0 0 44px;width:44px;height:44px;object-fit:contain;border-radius:10px;background:var(--paper)}
-  .fl-name{flex:1 1 auto;min-width:0;font:600 14px/1.3 var(--sans);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .fl-name{flex:1 1 auto;min-width:0;font:600 14px/1.3 var(--sans);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:break-word;word-break:normal;hyphens:none;-webkit-hyphens:none}
   .fl-num{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:2px;font:600 14px/1.2 var(--sans)}.fl-num .up{color:var(--up);font-size:12px}.fl-num .down{color:var(--down);font-size:12px}
   .data-block{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px}
   .data-block h4{margin:0;font:600 16px/1.3 var(--sans)}
@@ -7735,7 +7739,28 @@ function mergeLocalWatch(){
       .catch(function(){});
   }).catch(function(){});
 }
+function paintLeadNow(){
+  var host=document.getElementById("feed-one");
+  if(!host || host.getAttribute("data-view-lock")) return;
+  if(host.querySelector("article")) return;
+  var row=Array.isArray(lead) && lead.length ? lead[0] : null;
+  if(!row || row.pending || row.skip) return;
+  var card=null;
+  try{
+    card=row.waveItem ? waveEl(row) : ((row.readKind==="news" || row.kind==="news") ? newsEl(row) : cardEl(row));
+  }catch(err){ card=null; }
+  if(!card) return;
+  var stage=document.createElement("div");
+  stage.className="feed-stage";
+  var slide=document.createElement("div");
+  slide.className="feed-slide";
+  slide.appendChild(card);
+  stage.appendChild(slide);
+  host.textContent="";
+  host.appendChild(stage);
+}
 async function boot(){
+  paintLeadNow();
   mountSignalTools();
   try { signalDoc = await grabJson("/data/signal-chips.json"); } catch (err) { signalDoc = null; }
   const pack=await feedPack;
