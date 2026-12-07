@@ -1,4 +1,4 @@
-// Home fan: three full cards, no covering, one Em tucked behind the middle frame.
+// Home fan: three full cards, no covering, one Em on the top mover's top edge.
 // Fixture rows only. No price API calls.
 import http from "node:http";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
@@ -113,20 +113,20 @@ for (const width of widths) {
     const ems = [...document.querySelectorAll(".em-fan")];
     if (ems.length !== 1) problems.push("em count " + ems.length);
     const em = ems[0];
-    const mid = document.querySelector(".fan-c .fan-card");
-    if (em && mid) {
-      em.style.pointerEvents = "auto";
+    const slot = em && em.closest(".fan-slot");
+    const card = slot && slot.querySelector(".fan-card");
+    if (!slot || !slot.classList.contains("fan-l") || !slot.classList.contains("em-home")) problems.push("em not on the left mover");
+    if (em && card) {
       const er = em.getBoundingClientRect();
-      const cr = mid.getBoundingClientRect();
-      const hidden = (er.bottom - cr.top) / er.height;
-      if (!(hidden > 0.17 && hidden < 0.29)) problems.push("em tuck " + hidden.toFixed(3));
-      if (!(er.top < cr.top - 4)) problems.push("em not peeking");
-      const face = document.elementFromPoint(er.left + er.width * 0.45, er.top + er.height * 0.42);
+      const cr = card.getBoundingClientRect();
+      const third = em.offsetHeight / card.offsetHeight;
+      if (!(third > 0.30 && third < 0.37)) problems.push("em scale " + third.toFixed(3));
+      if (!(er.top < cr.top - 4)) problems.push("face not above the card");
+      const over = (er.bottom - cr.top) / er.height;
+      if (over > 0.22) problems.push("em covers the card " + over.toFixed(3));
+      if (over < -0.08) problems.push("em not on the top edge " + over.toFixed(3));
+      const face = document.elementFromPoint(er.left + er.width * 0.5, er.top + er.height * 0.4);
       if (!face || !face.classList.contains("em-fan")) problems.push("face covered");
-      const low = document.elementFromPoint(er.left + er.width * 0.45, er.top + er.height * 0.9);
-      if (!low || !mid.contains(low)) problems.push("lower body not behind the card");
-      const third = er.height / cr.height;
-      if (!(third > 0.22 && third < 0.5)) problems.push("em scale " + third.toFixed(2));
       const fan = document.querySelector(".fan").getBoundingClientRect();
       if (er.top < fan.top - 1) problems.push("em leaves the fan");
       const copy = document.querySelector(".hero-copy");
@@ -148,6 +148,7 @@ for (const width of widths) {
     };
     const deg = [".fan-l", ".fan-c", ".fan-r"].map((sel) => angle(document.querySelector(sel)));
     if (Math.abs(deg[0] + 7) > 0.6 || Math.abs(deg[1]) > 0.6 || Math.abs(deg[2] - 7) > 0.6) problems.push("tilt " + deg.map((n) => n.toFixed(2)).join(","));
+    const mid = document.querySelector(".fan-c .fan-card");
     const leftCard = document.querySelector(".fan-l .fan-card");
     const rightCard = document.querySelector(".fan-r .fan-card");
     if (mid && leftCard && rightCard) {

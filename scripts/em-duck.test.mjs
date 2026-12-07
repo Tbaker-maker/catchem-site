@@ -11,11 +11,11 @@ const t = (name, ok) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok)
 
 const index = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const heroCss = index.slice(index.indexOf("/* HERO (Holo Pop)"), index.indexOf("/* SECTIONS */"));
-t("resting Em rule is unchanged", /\.em-fan\{[^}]*translateY\(-77%\)[^}]*pointer-events:none/.test(heroCss));
-t("duck leaves and returns to the same peek", heroCss.includes("@keyframes em-duck") && heroCss.includes("0%{transform:translateY(-77%)}") && heroCss.includes("100%{transform:translateY(-77%)}") && heroCss.includes("16%{transform:translateY(8%)}") && heroCss.includes(".em-fan.is-duck{animation:em-duck 2.2s"));
+t("resting Em is one third of the card and sits on its top edge", /\.em-fan\{[^}]*height:33%[^}]*top:0[^}]*translate\(-50%,-100%\)[^}]*pointer-events:auto/.test(heroCss));
+t("duck peeks onto the art and returns to the same rest", heroCss.includes("@keyframes em-duck") && heroCss.includes("0%{transform:translate(-50%,-100%)}") && heroCss.includes("100%{transform:translate(-50%,-100%)}") && heroCss.includes("16%{transform:translate(-50%,-62%)}") && heroCss.includes("72%{transform:translate(-50%,-62%)}") && heroCss.includes(".em-fan.is-duck{animation:em-duck 2.2s"));
 t("reduced motion plays no duck", /prefers-reduced-motion:reduce\)\{\*\{transition:none!important\}\.em-fan,\.em-fan\.is-duck\{animation:none!important\}/.test(index));
 const wallSrc = readFileSync(new URL("../src/home-wall.mjs", import.meta.url), "utf8");
-t("the duck uses the image already on the middle card", wallSrc.includes('src="/img/em/em-cutout-face.png"') && !index.includes("avatar-1796502072606718506") && !wallSrc.includes("avatar-1796502072606718506"));
+t("the duck uses the cutout already on the card", wallSrc.includes('src="/img/em/em-cutout-face.png"') && !index.includes("avatar-1796502072606718506") && !wallSrc.includes("avatar-1796502072606718506"));
 
 const row = (id, name, price, changePct, kind = "single") => ({
   id, name, set: "Fake Set", price, changePct, windowDays: 7, href: (kind === "sealed" ? "/p/" : "/c/") + id, image: "",
@@ -67,46 +67,52 @@ const browser = await chromium.launch({ executablePath: exe, args: ["--no-sandbo
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await page.goto(base + "/", { waitUntil: "load" });
   const before = await page.evaluate(() => {
-    const em = document.querySelector(".fan-c .em-fan");
+    const em = document.querySelector(".em-home .em-fan");
     const cs = getComputedStyle(em);
-    return { pe: cs.pointerEvents, duck: em.classList.contains("is-duck"), name: cs.animationName };
+    return { pe: cs.pointerEvents, duck: em.classList.contains("is-duck"), name: cs.animationName, n: document.querySelectorAll(".em-fan").length };
   });
-  t("Em starts at rest and ignores the pointer", before.pe === "none" && before.duck === false && (before.name === "none" || before.name === ""));
-  await page.hover(".fan-c");
+  t("one Em starts at rest and can take a tap", before.n === 1 && before.pe === "auto" && before.duck === false && (before.name === "none" || before.name === ""));
+  await page.hover(".em-home");
   const during = await page.evaluate(() => {
-    const em = document.querySelector(".fan-c .em-fan");
+    const em = document.querySelector(".em-home .em-fan");
     return { duck: em.classList.contains("is-duck"), name: getComputedStyle(em).animationName };
   });
   t("hover starts the duck", during.duck === true && during.name === "em-duck");
   await page.evaluate(() => {
-    const em = document.querySelector(".fan-c .em-fan");
+    const em = document.querySelector(".em-home .em-fan");
     em.dispatchEvent(new Event("animationend", { bubbles: true }));
   });
-  const after = await page.evaluate(() => document.querySelector(".fan-c .em-fan").classList.contains("is-duck"));
+  const after = await page.evaluate(() => document.querySelector(".em-home .em-fan").classList.contains("is-duck"));
   t("the duck class leaves when the animation ends", after === false);
   const covered = await page.evaluate(() => {
-    const card = document.querySelector(".fan-c .fan-card");
+    const card = document.querySelector(".em-home .fan-card");
     const problems = [];
+    const em = document.querySelector(".em-home .em-fan");
+    em.style.transform = "translate(-50%, -62%)";
     for (const sel of [".price", ".nm", ".chip"]) {
       const el = card.querySelector(sel);
       const r = el.getBoundingClientRect();
       const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
       if (!top || !card.contains(top)) problems.push(sel);
     }
+    em.style.transform = "";
     return problems;
   });
-  t("price, name and chip stay uncovered", covered.length === 0);
+  t("price, name and chip stay uncovered at the peek", covered.length === 0);
   if (covered.length) console.log(covered);
+  const stayed = page.url();
+  await page.locator(".em-fan").click();
+  t("a tap on Em does not follow the card link", page.url() === stayed);
   await page.close();
 }
 {
   const page = await browser.newPage({ viewport: { width: 390, height: 800 } });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(base + "/", { waitUntil: "load" });
-  await page.hover(".fan-c");
-  await page.evaluate(() => document.querySelector(".fan-c").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })));
+  await page.hover(".em-home");
+  await page.evaluate(() => document.querySelector(".em-home").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })));
   const still = await page.evaluate(() => {
-    const em = document.querySelector(".fan-c .em-fan");
+    const em = document.querySelector(".em-home .em-fan");
     const cs = getComputedStyle(em);
     return { duck: em.classList.contains("is-duck"), anim: cs.animationName };
   });
