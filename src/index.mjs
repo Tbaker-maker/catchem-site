@@ -1,4 +1,4 @@
-import { FAVICON_SVG, ROOT_CSS, appleTouchPng, faviconIco } from "./design.mjs";
+import { ROOT_CSS, appleTouchPng, faviconIco, faviconPng } from "./design.mjs";
 import { edgeFetch } from "./edge-cache.mjs";
 import { setStripAssets, stripSlugFor, stripPageFor } from "./strip-index.mjs";
 import { withShareMeta } from "./seo.mjs";
@@ -248,8 +248,6 @@ export async function noindex(res) {
   headers.set("x-robots-tag", "noindex");
   return new Response(body, { status: r.status, headers });
 }
-
-export { FAVICON_SVG };
 
 export function notFoundPage(feed = false) {
   const res = new Response(ensureAffiliation(renderNotFound("", { feed })), {
@@ -1471,8 +1469,15 @@ const worker = {
         const body = faviconIco();
         return new Response(request.method === "HEAD" ? null : body, { headers: { "content-type": "image/x-icon", "cache-control": "public, max-age=86400" } });
       }
-      if (url.pathname === "/favicon.svg") {
-        return new Response(request.method === "HEAD" ? null : FAVICON_SVG, { headers: { "content-type": "image/svg+xml", "cache-control": "public, max-age=86400" } });
+      if (url.pathname === "/favicon-16.png") {
+        const body = faviconPng(16);
+        return new Response(request.method === "HEAD" ? null : body, { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" } });
+      }
+      // /favicon.svg stays so older pages that still name it get Em, not the yellow card.
+      // An SVG cannot hold this raster cleanly, so the response is the 32px PNG.
+      if (url.pathname === "/favicon-32.png" || url.pathname === "/favicon.png" || url.pathname === "/favicon.svg") {
+        const body = faviconPng(32);
+        return new Response(request.method === "HEAD" ? null : body, { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" } });
       }
       if (url.pathname === "/apple-touch-icon.png") {
         const body = appleTouchPng();

@@ -8,6 +8,8 @@ const STATIC = new Set([
   "/",
   "/corrections",
   "/favicon.svg",
+  "/favicon-32.png",
+  "/favicon-16.png",
   "/favicon.ico",
   "/apple-touch-icon.png",
   "/og.png",

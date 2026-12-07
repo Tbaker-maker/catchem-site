@@ -1,4 +1,4 @@
-import { ROOT_CSS } from "./design.mjs";
+import { ROOT_CSS, ICON_LINKS } from "./design.mjs";
 // Discord sign-in for the AI seat. No session is minted without SESSION_SECRET.
 // If Discord is not configured, the page is one line and has no button.
 
@@ -73,7 +73,7 @@ export function inviteOnlyDocument(env, signedIn = false) {
     : discordReady(env)
       ? `<a class="btn" href="/auth/discord?next=/post-office">Sign in with Discord</a>`
       : "";
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><title>Invite only · Catch'em</title><style>${ROOT_CSS}
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">${ICON_LINKS}<title>Invite only · Catch'em</title><style>${ROOT_CSS}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--paper);color:var(--ink);font:17px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;padding:24px}
 .card{background:var(--surface);border-radius:24px;box-shadow:0 8px 40px rgba(0,0,0,.08);padding:44px 36px;max-width:420px;width:100%;text-align:center}
 h1{font-size:28px;font-weight:600;letter-spacing:-.02em;margin:0 0 10px}p{color:var(--dim);margin:0 0 28px}
@@ -112,7 +112,7 @@ export function signInDocument(env) {
   const link = ready
     ? `<p><a href="/auth/discord?next=${back}">Sign in with Discord to save your picks. Free.</a></p>`
     : `<p>Sign in with Discord to save your picks. Free. Discord sign-in is not turned on yet.</p>`;
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="description" content="${about}"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><title>Sign in · Catch'em</title></head><body style="margin:24px;font:16px/1.5 sans-serif;background:var(--paper);color:var(--ink)">${link}<p><a href="${back}">${backLabel}</a></p><footer><p>Not affiliated with Nintendo, The Pokémon Company, or Creatures.</p><p>Catch'em. From Base Set to the latest drops.</p></footer></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="description" content="${about}">${ICON_LINKS}<title>Sign in · Catch'em</title></head><body style="margin:24px;font:16px/1.5 sans-serif;background:var(--paper);color:var(--ink)">${link}<p><a href="${back}">${backLabel}</a></p><footer><p>Not affiliated with Nintendo, The Pokémon Company, or Creatures.</p><p>Catch'em. From Base Set to the latest drops.</p></footer></body></html>`;
 }
 
 export async function sessionView(request, env) {

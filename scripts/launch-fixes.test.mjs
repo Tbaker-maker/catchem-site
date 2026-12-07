@@ -2,7 +2,7 @@
 import { banGuard } from "../src/advice-rules.mjs";
 // Whole pages carry code comments, so dashes are checked by their own assertion here.
 const PAGE = { skipKinds: ["house"] };
-import worker, { notFoundPage, FAVICON_SVG } from "../src/index.mjs";
+import worker, { notFoundPage } from "../src/index.mjs";
 import { renderNotFound, renderRotation } from "../src/ui.mjs";
 import { setValueBlock } from "../src/features.mjs";
 import { addShareMeta } from "../src/seo.mjs";
@@ -25,7 +25,7 @@ t("unknown route serves the branded 404", miss.status === 404 && (await miss.tex
 const icon = await worker.fetch(new Request("https://catchemtcg.com/favicon.ico"), env);
 const iconBytes = new Uint8Array(await icon.arrayBuffer());
 t("favicon.ico is served as an icon", icon.status === 200 && icon.headers.get("content-type") === "image/x-icon" && iconBytes[0] === 0 && iconBytes[1] === 0 && iconBytes[2] === 1 && iconBytes[3] === 0);
-t("every chrome page links the favicon", nf.includes('rel="icon" href="/favicon.svg"'));
+t("every chrome page links the favicon", nf.includes('rel="icon" href="/favicon.ico"') && nf.includes('href="/favicon-32.png"') && nf.includes('href="/favicon-16.png"') && nf.includes('href="/apple-touch-icon.png"') && !nf.includes("/favicon.svg"));
 t("practice is out of the site nav and dock", !/href="\/practice"/.test(nf) && !/href="\/practice"/.test(fs.readFileSync(new URL("../index.html", import.meta.url), "utf8")));
 t("mobile dock is Feed, Explore, Rip value, Heatmap, Collection", (() => { const dock = (nf.match(/<nav class=\"dock\"[\s\S]*?<\/nav>/) || [""])[0]; return dock.includes('href="/feed"') && dock.includes('href="/explore"') && dock.includes('href="/collection"') && dock.includes('href="/heatmap"') && dock.includes('href="/rip"') && />Feed</.test(dock) && />Explore</.test(dock) && />Rip value</.test(dock) && />Heatmap</.test(dock) && />Collection</.test(dock) && !dock.includes('href="/reads"') && !dock.includes('href="/releases"') && nf.includes("min-height:48px") && nf.includes("min-width:44px") && nf.includes("padding-bottom:88px"); })());
 t("footer commission line", PAID_FOOTER === "Paid link. We may earn a commission from links on this page." && !/\bbuy\b/.test(PAID_FOOTER));
