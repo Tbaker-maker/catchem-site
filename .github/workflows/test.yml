@@ -109,6 +109,7 @@ jobs:
       - run: node scripts/sealed-cutout-product.test.mjs
       - run: node scripts/set-logo.test.mjs
       - run: node scripts/home-assets.test.mjs
+      - run: node scripts/em-avatar-icons.test.mjs
       - run: node scripts/home-stable-scroll.test.mjs
       - run: node --check scripts/live-smoke.mjs
       - run: node scripts/live-smoke-issue.test.mjs

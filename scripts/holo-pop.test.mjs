@@ -76,11 +76,17 @@ const env = { ASSETS: { fetch: async () => new Response("", { status: 404 }) } }
 const ico = await worker.fetch(new Request("https://catchemtcg.com/favicon.ico"), env);
 const png = await worker.fetch(new Request("https://catchemtcg.com/apple-touch-icon.png"), env);
 const svg = await worker.fetch(new Request("https://catchemtcg.com/favicon.svg"), env);
+const png32 = await worker.fetch(new Request("https://catchemtcg.com/favicon-32.png"), env);
 const pngBytes = new Uint8Array(await png.arrayBuffer());
+const svgBytes = new Uint8Array(await svg.arrayBuffer());
+const png32Bytes = new Uint8Array(await png32.arrayBuffer());
 const w = (pngBytes[16] << 24) | (pngBytes[17] << 16) | (pngBytes[18] << 8) | pngBytes[19];
 const h = (pngBytes[20] << 24) | (pngBytes[21] << 16) | (pngBytes[22] << 8) | pngBytes[23];
+const w32 = (png32Bytes[16] << 24) | (png32Bytes[17] << 16) | (png32Bytes[18] << 8) | png32Bytes[19];
+const h32 = (png32Bytes[20] << 24) | (png32Bytes[21] << 16) | (png32Bytes[22] << 8) | png32Bytes[23];
 t("favicon.ico is an icon", ico.status === 200 && String(ico.headers.get("content-type")).includes("icon"));
-t("favicon.svg is svg", svg.status === 200 && svg.headers.get("content-type") === "image/svg+xml");
+t("favicon.svg serves the Em png", svg.status === 200 && svg.headers.get("content-type") === "image/png" && svgBytes[0] === 137 && svgBytes[1] === 80);
+t("favicon-32.png is 32 px", png32.status === 200 && png32.headers.get("content-type") === "image/png" && w32 === 32 && h32 === 32);
 t("apple touch icon is a 180 png", png.status === 200 && png.headers.get("content-type") === "image/png" && w === 180 && h === 180);
 
 function idatInflates(bytes) {

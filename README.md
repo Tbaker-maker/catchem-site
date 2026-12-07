@@ -28,8 +28,8 @@ only used if that read fails.
 ## Files
 
 - `index.html`: the waitlist page. Self-contained (inline CSS/JS, Google Fonts).
-- `og.png.b64`: the 1200×630 social image as base64 text; the build writes `og.png`.
-- `favicon.svg`: fanned card outlines (also inlined in `index.html`).
+- `og.png.b64`: the 1200x630 social image as base64 text (Em on paper #F7F5F0). The build writes `og.png`.
+- `favicon.svg`: kept so the build still ships a favicon file. The worker serves the Em PNG at that path. Tab icons are `/favicon.ico`, `/favicon-32.png`, and `/favicon-16.png`.
 
 ## Waitlist form
 

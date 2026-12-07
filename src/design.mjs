@@ -2,6 +2,7 @@
 // Pages pass real dated rows. A missing price date or a one point series stays off.
 
 import { allowedImageUrl } from "./brand.mjs";
+import { EM_PNG_16, EM_PNG_32, EM_PNG_180 } from "./em-icon-bytes.mjs";
 
 export const TOKENS = Object.freeze({
   paper: "#F7F5F0",
@@ -92,135 +93,38 @@ export const LEGACY_HEAT_CSS = `
 .lg-up{background:#3ddc84;color:#06210f}
 .lg-down{background:#ff7b72;color:#2a0606}
 `.trim();
-export const HEAD_LINKS = `<link rel="icon" href="/favicon.ico" sizes="32x32"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="theme-color" content="${T.paper}"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preload" as="style" href="${FONT_HREF}" onload="this.onload=null;this.rel='stylesheet'">`;
+export const ICON_LINKS = `<link rel="icon" href="/favicon.ico" sizes="32x32"><link rel="icon" type="image/png" href="/favicon-32.png" sizes="32x32"><link rel="icon" type="image/png" href="/favicon-16.png" sizes="16x16"><link rel="apple-touch-icon" href="/apple-touch-icon.png">`;
+export const HEAD_LINKS = `${ICON_LINKS}<meta name="theme-color" content="${T.paper}"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preload" as="style" href="${FONT_HREF}" onload="this.onload=null;this.rel='stylesheet'">`;
 const LOGO_APOS = `<svg class="logo-apos" viewBox="0 0 32 38" aria-hidden="true" focusable="false"><path d="M16 10 V5" stroke="#161616" stroke-width="3" stroke-linecap="round"/><path d="M15 6 C10 1 4 1 2 2 C2 7 7 10 15 8 Z" fill="#5DBB4A" stroke="#161616" stroke-width="2.2" stroke-linejoin="round"/><path d="M17 6 C22 1 28 1 30 2 C30 7 25 10 17 8 Z" fill="#5DBB4A" stroke="#161616" stroke-width="2.2" stroke-linejoin="round"/><circle cx="16" cy="24" r="11.5" fill="#FFD02E" stroke="#161616" stroke-width="2.6"/><ellipse cx="11.6" cy="23" rx="1.7" ry="2.8" fill="#161616"/><ellipse cx="20.4" cy="23" rx="1.7" ry="2.8" fill="#161616"/><ellipse cx="8.6" cy="27.6" rx="2.1" ry="1.25" fill="#F28BA8"/><ellipse cx="23.4" cy="27.6" rx="2.1" ry="1.25" fill="#F28BA8"/><path d="M12.8 28.4 Q16 30.8 19.2 28.4" fill="none" stroke="#161616" stroke-width="2" stroke-linecap="round"/></svg>`;
 export function logoHtml(href = "/") {
   return `<a class="logo" href="${String(href || "/")}" aria-label="Catch'em home"><span class="logo-word">catch</span>${LOGO_APOS}<span class="logo-word logo-em">em</span><span class="logo-dot" aria-hidden="true"></span></a>`;
 }
-export const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="${T.paper}"/><g transform="rotate(-8 16 16)"><rect x="8" y="5" width="16" height="22" rx="3" fill="${T.brand}" stroke="${T.ink}" stroke-width="2"/><path d="M12 18 L16 13 L20 18" fill="none" stroke="${T.ink}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`;
-
-// Workers have no Buffer (no nodejs_compat), so the icons are built from plain Uint8Array.
-const be32 = (a, v, o) => { a[o] = (v >>> 24) & 255; a[o + 1] = (v >>> 16) & 255; a[o + 2] = (v >>> 8) & 255; a[o + 3] = v & 255; };
+// Workers have no Buffer, so the Em icons are decoded with atob.
 const le16 = (a, v, o) => { a[o] = v & 255; a[o + 1] = (v >>> 8) & 255; };
 const le32 = (a, v, o) => { le16(a, v & 0xffff, o); le16(a, (v >>> 16) & 0xffff, o + 2); };
 const joinBytes = (parts) => { const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out; };
-function pngChunk(type, data) {
-  const table = pngChunk.crc || (pngChunk.crc = (() => {
-    const t = new Uint32Array(256);
-    for (let n = 0; n < 256; n++) {
-      let c = n;
-      for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-      t[n] = c >>> 0;
-    }
-    return t;
-  })());
-  const len = data.length;
-  const out = new Uint8Array(12 + len);
-  be32(out, len, 0);
-  for (let i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i);
-  out.set(data, 8);
-  let c = 0xffffffff;
-  for (let i = 4; i < 8 + len; i++) c = table[(c ^ out[i]) & 255] ^ (c >>> 8);
-  be32(out, (c ^ 0xffffffff) >>> 0, 8 + len);
+let png16, png32, png180, favIco;
+function bytesFromB64(b64) {
+  const bin = atob(String(b64 || "").replace(/\s+/g, ""));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i) & 255;
   return out;
 }
-function hexRgb(hex) {
-  const h = hex.replace("#", "");
-  return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
-}
-function drawMark(size) {
-  const [pr, pg, pb] = hexRgb(T.paper);
-  const [br, bgc, bb] = hexRgb(T.brand);
-  const [ir, ig, ib] = hexRgb(T.ink);
-  const raw = new Uint8Array(size * size * 3);
-  const cx = size / 2, cy = size / 2;
-  const ang = 8 * Math.PI / 180;
-  const cos = Math.cos(ang), sin = Math.sin(ang);
-  const cardW = size * 0.46, cardH = size * 0.66, rad = size * 0.08;
-  const border = Math.max(2, Math.round(size * 0.035));
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const dx = x + 0.5 - cx, dy = y + 0.5 - cy;
-      const lx = dx * cos - dy * sin, ly = dx * sin + dy * cos;
-      const ax = Math.abs(lx), ay = Math.abs(ly);
-      const box = (w, h, r) => {
-        if (ax <= w / 2 - r && ay <= h / 2) return true;
-        if (ay <= h / 2 - r && ax <= w / 2) return true;
-        const ox = ax - (w / 2 - r), oy = ay - (h / 2 - r);
-        return ox >= 0 && oy >= 0 && ox * ox + oy * oy <= r * r;
-      };
-      const inside = box(cardW, cardH, rad);
-      const core = inside && box(cardW - border * 2, cardH - border * 2, Math.max(1, rad - border));
-      let r = pr, g = pg, b = pb;
-      if (inside && !core) { r = ir; g = ig; b = ib; }
-      else if (core) { r = br; g = bgc; b = bb; }
-      const y1 = -cardH * 0.02, y2 = cardH * 0.16, x1 = -cardW * 0.22, x2 = cardW * 0.22;
-      const thick = Math.max(1.6, size * 0.035);
-      const span = x2 - x1;
-      const t = (lx - x1) / span;
-      if (inside && t >= 0 && t <= 1) {
-        const peak = t < 0.5 ? y2 + (y1 - y2) * (t / 0.5) : y1 + (y2 - y1) * ((t - 0.5) / 0.5);
-        if (Math.abs(ly - peak) <= thick / 2) { r = ir; g = ig; b = ib; }
-      }
-      const o = (y * size + x) * 3;
-      raw[o] = r; raw[o + 1] = g; raw[o + 2] = b;
-    }
+export function faviconPng(size) {
+  if (size === 16) {
+    if (!png16) png16 = bytesFromB64(EM_PNG_16);
+    return png16;
   }
-  return raw;
+  if (!png32) png32 = bytesFromB64(EM_PNG_32);
+  return png32;
 }
-function adler32(buf) {
-  let a = 1, b = 0;
-  const MOD = 65521;
-  for (let i = 0; i < buf.length; i++) {
-    a += buf[i];
-    b += a;
-    if ((i & 4095) === 4095) { a %= MOD; b %= MOD; }
-  }
-  a %= MOD; b %= MOD;
-  return ((b << 16) | a) >>> 0;
-}
-function zlibStore(data) {
-  const chunks = [new Uint8Array([0x78, 0x01])];
-  const MAX = 65535;
-  let off = 0;
-  do {
-    const n = Math.min(MAX, data.length - off);
-    const last = off + n >= data.length;
-    const hdr = new Uint8Array(5);
-    hdr[0] = last ? 1 : 0;
-    le16(hdr, n, 1);
-    le16(hdr, (n ^ 0xffff) & 0xffff, 3);
-    chunks.push(hdr);
-    if (n) chunks.push(data.subarray(off, off + n));
-    off += n;
-  } while (off < data.length);
-  const tail = new Uint8Array(4);
-  be32(tail, adler32(data), 0);
-  chunks.push(tail);
-  return joinBytes(chunks);
-}
-function encodePng(size, rgb) {
-  const ihdr = new Uint8Array(13);
-  be32(ihdr, size, 0);
-  be32(ihdr, size, 4);
-  ihdr[8] = 8; ihdr[9] = 2;
-  const rows = new Uint8Array(size * (1 + size * 3));
-  for (let y = 0; y < size; y++) {
-    const row = y * (1 + size * 3);
-    rows[row] = 0;
-    rows.set(rgb.subarray(y * size * 3, (y + 1) * size * 3), row + 1);
-  }
-  const sig = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
-  return joinBytes([sig, pngChunk("IHDR", ihdr), pngChunk("IDAT", zlibStore(rows)), pngChunk("IEND", new Uint8Array(0))]);
-}
-let applePng, favIco;
 export function appleTouchPng() {
-  if (!applePng) applePng = encodePng(180, drawMark(180));
-  return applePng;
+  if (!png180) png180 = bytesFromB64(EM_PNG_180);
+  return png180;
 }
 export function faviconIco() {
   if (!favIco) {
-    const png = encodePng(32, drawMark(32));
+    const png = faviconPng(32);
     const hdr = new Uint8Array(22);
     le16(hdr, 0, 0); le16(hdr, 1, 2); le16(hdr, 1, 4);
     hdr[6] = 32; hdr[7] = 32;
