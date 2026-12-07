@@ -34,6 +34,7 @@ jobs:
       - run: npm install --no-save --no-package-lock playwright-core
       - run: node scripts/feed-step.test.mjs
       - run: node scripts/home-fan-fit.test.mjs
+      - run: node scripts/launch-qa-022.test.mjs
       - run: node scripts/reads.test.mjs
       - run: node scripts/letter-presets.test.mjs
       - run: node scripts/ppp-kinds.test.mjs
