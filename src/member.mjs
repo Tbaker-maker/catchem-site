@@ -160,7 +160,7 @@ export async function handleSmartCollection(request) {
   const views = body.views && typeof body.views === "object" ? body.views : {};
   const goal = normalizeGoal(body.goal) || defaultGoal(holdings);
   const briefPrefs = normalizeBriefPrefs(body.briefPrefs || { pinned: body.briefPinned, hidden: body.briefHidden });
-  const payload = buildSmartPayload({ holdings, prevHoldings, setDocs, reads, views, goal, briefPrefs });
+  const payload = buildSmartPayload({ holdings, prevHoldings, setDocs, reads, views, goal, briefPrefs, focusSet: body.focusSet || "" });
   return json(payload);
 }
 
@@ -290,8 +290,9 @@ const CSS = `
 .switch input{width:44px;height:44px;flex:0 0 44px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .goal-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.goal-row button{width:100%}
-.goal-row button[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink);border:0}
+.mem .goal-row button{width:100%;background:var(--paper);color:var(--ink);border:1px solid var(--ink)}
+.mem .goal-row button[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink);border:1px solid var(--ink)}
+.mem button[hidden]{display:none !important}
 .brief-sec{display:flex;flex-direction:column;gap:8px}
 .brief-sec header{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .brief-sec h3{margin:0;font:600 16px/1.3 var(--sans)}
@@ -311,6 +312,7 @@ const CSS = `
 @media(max-width:700px){.grid2,.goal-row{grid-template-columns:1fr}}
 .mem .muted{color:var(--dim);opacity:1}
 .mem button.quiet,.mem a.quiet{min-height:44px;min-width:44px;padding:0 12px}
+.mem #hit-more{scroll-margin-bottom:120px;margin:8px 0 4px}
 .mem #hits{display:flex;flex-direction:column;gap:6px}
 .mem #hits button{width:100%;justify-content:flex-start;text-align:left}
 .mem .onboard{border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--surface)}
@@ -813,6 +815,30 @@ function paintSetShare(focus, gaps){
   if(note) note.textContent="";
 }
 
+function paintFocusMiss(){
+  var note=document.getElementById("focus-note");
+  var body=document.getElementById("focus-body");
+  var barWrap=document.getElementById("focus-progress");
+  var cele=document.getElementById("focus-celebrate");
+  if(barWrap) barWrap.hidden=true;
+  if(cele) cele.hidden=true;
+  clearSetShare();
+  if(note) note.textContent="This set did not load.";
+  if(body) body.innerHTML="<p class=\\"muted\\">The gap list is not on file for this set.</p>";
+}
+function gapShape(r){
+  var id=String(r&&r.id||"");
+  var m=id.match(/tcgcsv-(\\d+)/);
+  return { kind:r&&r.kind==="sealed"?"sealed":"single", image:m?"/api/card-img?pid="+m[1]:"", placeholder:!m };
+}
+function gapTile(r, focus){
+  var price=money(r.price)||"Price not on file";
+  var when=hitDate(r.asOf||(focus&&focus.asOf)||"");
+  var source=(focus&&focus.source)||"TCGplayer market";
+  var srcLine=source+(when?", "+when:"");
+  var setName=(focus&&focus.name)||"";
+  return "<div class=\\"saved-top gap-tile\\">"+artHtml(gapShape(r))+"<div><p class=\\"hit-name\\">"+rowLink(r)+"</p>"+(setName?"<p class=\\"hit-set\\">"+esc(setName)+"</p>":"")+"<p class=\\"hit-price\\">"+esc(price)+"</p><p class=\\"hit-src\\">"+esc(srcLine)+"</p></div></div>";
+}
 function paintFocus(focus){
   var sec=document.getElementById("focus-set");
   var body=document.getElementById("focus-body");
@@ -851,15 +877,15 @@ function paintFocus(focus){
   lines.push("<p><b>Cost to finish</b> "+esc(money(g.cost)||"not on file")+" across "+(g.costPriced||0)+" priced gaps.</p>");
   var cheap=(g.cheapest||[]).slice(0,5);
   var rare=(g.rarest||[]).slice(0,5);
-  lines.push("<h3>Cheapest missing</h3>"+(cheap.length?cheap.map(function(r){ return "<p>"+rowLink(r)+(r.printing?" · "+esc(r.printing):"")+": "+esc(money(r.price))+"</p>"; }).join(""):"<p class=\\"muted\\">No priced gaps on file.</p>"));
-  
+  lines.push("<h3>Cheapest missing</h3>"+(cheap.length?cheap.map(function(r){ return gapTile(r, focus); }).join(""):"<p class=\\"muted\\">No priced gaps on file.</p>"));
   if(cheap.length) lines.push(cheapestAddButton(cheap[0], { asOf:focus.asOf||g.asOf||"", source:focus.source||g.source||"TCGplayer market", slug:focus.slug||state.focusSet||"", setName:focus.name||"" }));
-  lines.push("<h3>Rarest missing</h3>"+(rare.length?rare.map(function(r){ return "<p>"+rowLink(r)+(r.printing?" · "+esc(r.printing):"")+": "+esc(money(r.price))+"</p>"; }).join(""):"<p class=\\"muted\\">No priced gaps on file.</p>"));
+  lines.push("<h3>Rarest missing</h3>"+(rare.length?rare.map(function(r){ return gapTile(r, focus); }).join(""):"<p class=\\"muted\\">No priced gaps on file.</p>"));
   if(focus.sealed && focus.sealed.total){
     var s=focus.sealed;
     lines.push("<p class=\\"muted\\">Sealed in this set: "+s.have+" of "+s.total+". Cost to finish "+esc(money(s.cost)||"not on file")+".</p>");
   }
   body.innerHTML=lines.join("");
+  bindHitPhotos(body);
   body.querySelectorAll("[data-view]").forEach(function(a){ a.addEventListener("click", function(){ bumpView(a.getAttribute("data-view")); }); });
   body.querySelectorAll("[data-add-cheap]").forEach(function(btn){
     btn.onclick=function(){
@@ -929,6 +955,13 @@ function refreshSmart(rows, summary){
   state.rows=rows; state.summary=summary;
   var goal=state.goal||"collecting";
   setGoalButtons(goal);
+  var focusWait=null;
+  if(state.focusSet){
+    focusWait=setTimeout(function(){
+      var body=document.getElementById("focus-body");
+      if(body && /Loading set gaps/.test(body.textContent||"")) paintFocusMiss();
+    }, 8000);
+  }
   loadSetDocs(rows).then(function(setDocs){
     var prefs=loadBriefPrefs();
     return fetch("/api/collection/smart",{
@@ -946,15 +979,19 @@ function refreshSmart(rows, summary){
       })
     }).then(function(r){ return r.json(); });
   }).then(function(smart){
-    if(!smart||!smart.ok) return;
+    if(focusWait) clearTimeout(focusWait);
+    if(!smart||!smart.ok){ if(state.focusSet) paintFocusMiss(); return; }
     state.goal=smart.goal||goal;
     setGoalButtons(state.goal);
     document.getElementById("score") && paintScore(smart.score && typeof smart.score.score==="number" ? smart.score.score : null);
     paintBrief(smart.brief);
     paintPanel(state.goal, smart.panels);
-    paintFocus(smart.focusSet||(smart.panels&&smart.panels.collecting&&smart.panels.collecting.focus)||null);
-  }).catch(function(){});
+    var focus=smart.focusSet||(smart.panels&&smart.panels.collecting&&smart.panels.collecting.focus)||null;
+    if(state.focusSet && !focus) paintFocusMiss();
+    else paintFocus(focus);
+  }).catch(function(){ if(focusWait) clearTimeout(focusWait); if(state.focusSet) paintFocusMiss(); });
 }
+
 function paint(rows, summary){
   rows = applyImports(rows||[]);
   document.getElementById("skel").hidden=true;
@@ -1214,22 +1251,31 @@ function placeholderHtml(kind){
     : "<svg viewBox=\\"0 0 24 24\\" width=\\"22\\" height=\\"22\\" aria-hidden=\\"true\\"><rect x=\\"6\\" y=\\"3\\" width=\\"12\\" height=\\"18\\" rx=\\"2\\" fill=\\"none\\" stroke=\\"currentColor\\" stroke-width=\\"2\\"/></svg>";
   return "<span class=\\"hit-ph\\" data-kind=\\""+(sealed?"sealed":"single")+"\\">"+icon+"</span>";
 }
+function catchemHitMiss(img){
+  if(!img || img.getAttribute("data-missed")==="1") return;
+  img.setAttribute("data-missed","1");
+  img.onerror=null;
+  var kind=img.getAttribute("data-kind")==="sealed"?"sealed":"single";
+  var hold=document.createElement("span");
+  hold.innerHTML=placeholderHtml(kind);
+  var tile=hold.firstChild;
+  if(!tile) return;
+  var parent=img.parentNode;
+  if(parent && parent.classList && parent.classList.contains("hit-art")) parent.replaceWith(tile);
+  else img.replaceWith(tile);
+}
 function bindHitPhotos(root){
   if(!root) return;
   root.querySelectorAll("img.hit-photo").forEach(function(img){
-    img.onerror=function(){
-      var kind=img.getAttribute("data-kind")==="sealed"?"sealed":"single";
-      var hold=document.createElement("span");
-      hold.innerHTML=placeholderHtml(kind);
-      if(hold.firstChild) img.replaceWith(hold.firstChild);
-    };
+    img.onerror=function(){ catchemHitMiss(img); };
+    if(img.complete && img.naturalWidth===0) catchemHitMiss(img);
   });
 }
 function artHtml(row){
   var kind=row&&row.kind==="sealed"?"sealed":"single";
   var src=row&&row.image?String(row.image):"";
-  if(!src) return placeholderHtml(kind);
-  return "<span class=\\"hit-art\\"><img class=\\"hit-photo\\" alt=\\"\\" width=\\"56\\" height=\\"78\\" data-kind=\\""+kind+"\\" src=\\""+esc(src)+"\\"></span>";
+  if(!src || row.placeholder===true) return placeholderHtml(kind);
+  return "<span class=\\"hit-art\\"><img class=\\"hit-photo\\" alt=\\"\\" width=\\"56\\" height=\\"78\\" data-kind=\\""+kind+"\\" onerror=\\"catchemHitMiss(this)\\" src=\\""+esc(src)+"\\"></span>";
 }
 function hitDate(iso){
   var m=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(iso||""));
@@ -1288,6 +1334,16 @@ function skeletonHtml(n){
   var html="";
   for(var i=0;i<n;i++) html+="<div class=\\"hit-skel\\" aria-hidden=\\"true\\"><span class=\\"skel-box\\"></span><span class=\\"skel-copy\\"><span></span><span></span><span></span></span></div>";
   return html;
+}
+function syncMore(doc){
+  var more=document.getElementById("hit-more");
+  var box=document.getElementById("hits");
+  if(!more) return;
+  var total=Number(doc&&doc.total)||0;
+  var shown=box?box.querySelectorAll("button.hit").length:0;
+  var page=Number(doc&&doc.page)||1;
+  var pages=Number(doc&&doc.pages)||1;
+  more.hidden=total===0 || shown>=total || page>=pages;
 }
 function syncSearchUrl(){
   try {
@@ -1381,7 +1437,7 @@ function runSearch(page, append){
     bindHitPhotos(box);
     var total=Number(doc.total)||0;
     if(count) count.textContent=total===1?"1 result":(total+" results");
-    if(more) more.hidden=!(Number(doc.page)<Number(doc.pages));
+    syncMore(doc);
     syncSearchUrl();
   }).catch(function(){
     if(gen!==searchGen) return;

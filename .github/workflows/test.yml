@@ -35,6 +35,7 @@ jobs:
       - run: node scripts/feed-step.test.mjs
       - run: node scripts/home-fan-fit.test.mjs
       - run: node scripts/collection-search.test.mjs
+      - run: node scripts/collection-qa.test.mjs
       - run: node scripts/em-duck.test.mjs
       - run: node scripts/launch-qa-022.test.mjs
       - run: node scripts/reads.test.mjs

@@ -2,7 +2,7 @@
 // Pictures use the sealed cutout, then the same official source as /c/ and /p/.
 import { exploreView, loadExploreRows } from "./explorer.mjs";
 import { loadJson } from "./data.mjs";
-import { officialSrc, sealedCutoutSrc } from "./catalogue-image.mjs";
+import { officialSrc, sealedCutoutSrc, noPublicCardPhoto } from "./catalogue-image.mjs";
 
 function clean(s) {
   return String(s ?? "").replace(/\s*[\u2013\u2014]\s*/g, " - ").replace(/\s+/g, " ").trim();
@@ -49,7 +49,9 @@ export async function searchCollectionCatalogue(query = {}, fetchImpl = fetch) {
     const shaped = { id, sku: id, kind: row.kind, name: row.name };
     const cut = row.kind === "sealed" ? sealedCutoutSrc(shaped, cuts) : null;
     const pic = cut && cut.src ? cut : officialSrc(shaped, images);
-    const src = pic && pic.src ? String(pic.src) : "";
+    let src = pic && pic.src ? String(pic.src) : "";
+    const proxy = src.match(/\/api\/card-img\?pid=(\d+)/);
+    if (proxy && noPublicCardPhoto(proxy[1])) src = "";
     const price = Number(row.price);
     return {
       id,
