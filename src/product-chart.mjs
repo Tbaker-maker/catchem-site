@@ -347,7 +347,7 @@ function draw(){
   var win=chartWindow(view,days,P,L),p=win.p,l=win.l,t0=win.t0,t1=win.t1,useP=win.useP,useL=win.useL,bars=!useP;
   var nDays=Math.max(1,Math.round((t1-t0)/864e5)),bw=Math.max(1.2,Math.min(14,W/(nDays+1)*0.7)),inset=useL?bw/2+1:0;
   function X(d){return inset+((ms(d)-t0)/(t1-t0))*(W-2*inset);}
-  var body="",gl="",tg="";
+  var body="",gl="",tg="",prevGl=-100;
   var base=null,pr=Preal(p);if(view==="change"&&pr.length)base=pr[0][1];
   function val(x){return view==="change"?(x[1]/base-1)*100:x[1];}
   var Yp=null,Yl=null;
@@ -355,7 +355,7 @@ function draw(){
     var dom=yDomain(p.map(val),view),mn=dom[0],mx=dom[1];
     var top=PT,bot=view==="both"?H*.62:H-PB;
     Yp=function(v){return top+(1-(v-mn)/(mx-mn))*(bot-top);};
-    for(var k=1;k<=3;k++){var gy=top+(bot-top)*k/4,gv=mn+(1-(gy-top)/(bot-top))*(mx-mn);body+='<line x1="0" x2="'+W+'" y1="'+gy.toFixed(1)+'" y2="'+gy.toFixed(1)+'" stroke="var(--veil)" stroke-width="1" vector-effect="non-scaling-stroke"/>';gl+='<span class="hc-gl l" style="top:'+(gy/H*100).toFixed(2)+'%">'+(view==="change"?pct(gv):grid$(gv,mx-mn))+'</span>';}
+    for(var k=1;k<=3;k++){var gy=top+(bot-top)*k/4,gv=mn+(1-(gy-top)/(bot-top))*(mx-mn),topPct=gy/H*100;body+='<line x1="0" x2="'+W+'" y1="'+gy.toFixed(1)+'" y2="'+gy.toFixed(1)+'" stroke="var(--veil)" stroke-width="1" vector-effect="non-scaling-stroke"/>';if(!(k>1 && topPct-(prevGl||0)<8)){prevGl=topPct;gl+='<span class="hc-gl l" style="top:'+topPct.toFixed(2)+'%">'+(view==="change"?pct(gv):grid$(gv,mx-mn))+'</span>';}}
     if(view==="change"){var zy=Yp(0).toFixed(1);body+='<line x1="0" x2="'+W+'" y1="'+zy+'" y2="'+zy+'" stroke="var(--veil)" stroke-width="1" vector-effect="non-scaling-stroke"/>';}
   }
   if(useL&&l.length){
@@ -375,20 +375,20 @@ function draw(){
     if(view==="price"&&pr.length>=2){
       var hi=pr[0],lo=pr[0];pr.forEach(function(x){if(x[1]>=hi[1])hi=x;if(x[1]<lo[1])lo=x;});
       [[hi,"High"],[lo,"Low"]].forEach(function(h,i){if(i&&h[0]===hi)return;var y=Yp(h[0][1]);body+='<line x1="0" x2="'+W+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="var(--ink)" stroke-opacity=".22" stroke-width="1" vector-effect="non-scaling-stroke"/><circle cx="'+X(h[0][0]).toFixed(1)+'" cy="'+y.toFixed(1)+'" r="3.5" fill="'+(i?"var(--ink)":"none")+'" stroke="var(--ink)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>';
-        var xp=Math.max(12,Math.min(88,X(h[0][0])/W*100));tg+='<span class="pc-tag'+(i?" lo":"")+'" style="left:'+xp.toFixed(1)+'%;top:'+(y/H*100).toFixed(2)+'%">'+h[1]+" "+money(h[0][1])+" · "+short(h[0][0])+'</span>';});
+        var xp=Math.max(22,Math.min(86,X(h[0][0])/W*100));tg+='<span class="pc-tag'+(i?" lo":"")+'" style="left:'+xp.toFixed(1)+'%;top:'+(y/H*100).toFixed(2)+'%">'+h[1]+" "+money(h[0][1])+" · "+short(h[0][0])+'</span>';});
     }
   }
   svg.innerHTML='<defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+GOLD+'" stop-opacity=".28"/><stop offset="1" stop-color="'+GOLD+'" stop-opacity="0"/></linearGradient></defs>'+body+'<line class="hc-x" x1="0" x2="0" y1="'+PT+'" y2="'+(H-PB)+'" stroke="var(--veil)" stroke-width="1" vector-effect="non-scaling-stroke" visibility="hidden"/><circle class="hc-dot" r="4" fill="'+(view==="listings"||view==="sold"?GREEN:GOLD)+'" stroke="var(--ink)" stroke-width="2" visibility="hidden"/>';
   gls.innerHTML=gl;tags.innerHTML=tg;
   var mid=new Date((t0+t1)/2).toISOString().slice(0,10),a=new Date(t0).toISOString().slice(0,10),b=new Date(t1).toISOString().slice(0,10);
-  ax.innerHTML="<span>"+short(a)+"</span><span>"+short(mid)+"</span><span>"+short(b)+"</span>";
+  ax.innerHTML="<span>"+short(a)+"</span> <span>"+short(mid)+"</span> <span>"+short(b)+"</span>";
   ul.textContent=view==="sold"?"eBay sold comps per day":view==="listings"?"Listings counted":view==="change"?"% change from "+(pr.length?short(pr[0][0]):""):"Price (USD)";
   ur.textContent=view==="both"?"Listings counted":"";
   // Readout: newest real point and its move from the first real point in range.
   var lr=bars?l:pr;if(lr.length){var last=lr[lr.length-1],first=lr[0];
     if(view==="sold"){var tot=0;lr.forEach(function(x){tot+=x[1];});priceEl.textContent=cnt(tot)+" eBay sold comps";dateEl.innerHTML=short(first[0])+" to "+short(last[0]);}
-    else if(view==="listings"){var dn=last[1]-first[1];priceEl.textContent=cnt(last[1])+" listings counted";dateEl.innerHTML=short(last[0])+(lr.length>1?' · <span class="'+(dn>0?"pc-up":dn<0?"pc-down":"")+'">'+(dn>0?"+":"")+cnt(dn)+(first[1]>0?" ("+pct(dn/first[1]*100)+")":"")+"</span> since "+short(first[0]):"");}
-    else{var ch=(last[1]/first[1]-1)*100;priceEl.textContent=view==="change"?pct(ch):money(last[1]);dateEl.innerHTML=short(last[0])+' · <span class="'+(ch>0?"pc-up":ch<0?"pc-down":"")+'">'+(view==="change"?money(last[1]):pct(ch))+"</span> "+(view==="change"?"on "+short(last[0]):"since "+short(first[0]));}}
+    else if(view==="listings"){var dn=last[1]-first[1];priceEl.textContent=cnt(last[1])+" listings counted";dateEl.innerHTML=lr.length>1?'<span>'+short(last[0])+'</span><span aria-hidden="true">·</span><span class="'+(dn>0?"pc-up":dn<0?"pc-down":"")+'">'+(dn>0?"+":"")+cnt(dn)+(first[1]>0?" ("+pct(dn/first[1]*100)+")":"")+'</span><span>since '+short(first[0])+'</span>':'<span>'+short(last[0])+'</span>';}
+    else{var ch=(last[1]/first[1]-1)*100;priceEl.textContent=view==="change"?pct(ch):money(last[1]);dateEl.innerHTML='<span>'+short(last[0])+'</span><span aria-hidden="true">·</span><span class="'+(ch>0?"pc-up":ch<0?"pc-down":"")+'">'+(view==="change"?money(last[1]):pct(ch))+'</span><span>'+(view==="change"?"on "+short(last[0]):"since "+short(first[0]))+'</span>';}}
   var mk=fig.querySelector(".pc-mark-t"),mw=fig.querySelector(".pc-mark");if(mk){var md=mw.getAttribute("data-day"),ms_=mw.getAttribute("data-src-"+(view==="change"?"price":view))||mw.getAttribute("data-src-price")||"";mk.textContent=ms_+(md?", "+md:"");}
   st={p:p,l:l,X:X,Yp:Yp,Yl:Yl,val:val};
 }

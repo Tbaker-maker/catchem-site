@@ -62,6 +62,22 @@ export function normalizeHolding(raw) {
   };
 }
 
+function realMove(n) {
+  return typeof n === "number" && Number.isFinite(n);
+}
+
+export function moveText(n) {
+  if (!realMove(n)) return "still collecting";
+  return (n > 0 ? "+" : "") + n + "%";
+}
+
+function byMove(a, b) {
+  const af = realMove(a.change7);
+  const bf = realMove(b.change7);
+  if (af !== bf) return af ? -1 : 1;
+  return Math.abs(bf ? b.change7 : 0) - Math.abs(af ? a.change7 : 0);
+}
+
 export function collectionSummary(rows) {
   const items = Array.isArray(rows) ? rows.filter(Boolean) : [];
   let value = 0;
@@ -82,9 +98,9 @@ export function collectionSummary(rows) {
     }
   }
   const top = items
-    .filter((row) => Number.isFinite(row.change7) && row.price > 0)
+    .filter((row) => row.price > 0)
     .slice()
-    .sort((a, b) => Math.abs(b.change7) - Math.abs(a.change7))
+    .sort(byMove)
     .slice(0, 5);
   return {
     value: Math.round(value * 100) / 100,
@@ -312,8 +328,8 @@ const CSS = `
 .mem .guided-progress{display:flex;flex-direction:column;gap:8px}
 .mem .guided-progress .count{font:600 15px/1.3 var(--sans)}
 .mem #guided-hits{display:flex;flex-direction:column;gap:6px}
-.mem #guided-hits button{width:100%;justify-content:flex-start;text-align:left;min-height:44px}
-.mem #guided-hits button .meta{display:block;font:500 13px/1.3 var(--sans);opacity:.75;margin-top:2px}
+.mem #guided-hits button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;width:100%;height:auto;text-align:left;min-height:44px;padding:8px 12px;white-space:normal;line-height:1.3}
+.mem #guided-hits button .meta{display:block;font:500 13px/1.3 var(--sans);opacity:.75;margin-top:0}
 .mem .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:40;max-width:min(92vw,420px);padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--surface);box-shadow:0 8px 28px rgba(0,0,0,.35);display:none;gap:10px;align-items:center;flex-wrap:wrap}
 .mem .toast.is-on{display:flex}
 .mem .toast[hidden]{display:none!important}
@@ -360,7 +376,7 @@ ${check}
 <button type="button" data-goal="growth" aria-pressed="false">Growth</button>
 </div>
 <p id="goal-note" class="muted"></p>
-<p id="score-line"><span class="muted">Collection Score</span> <span id="score" class="score-pill" aria-live="polite">-</span> <span id="brief-streak" class="streak" hidden></span></p>
+<p id="score-line"><span class="muted">Collection Score</span> <span id="score" aria-live="polite">still collecting</span> <span id="brief-streak" class="streak" hidden></span></p>
 </section>
 <form id="add-form" class="rowcard" aria-labelledby="add-h">
 <h2 id="add-h">Add something</h2>
@@ -495,6 +511,21 @@ form.onsubmit=function(ev){
 }
 
 const CLIENT = `
+function moveText(n){
+  if(typeof n!=="number" || !Number.isFinite(n)) return "still collecting";
+  return (n>0?"+":"")+n+"%";
+}
+function paintScore(n){
+  var el=document.getElementById("score");
+  if(!el) return;
+  if(typeof n==="number" && Number.isFinite(n)){
+    el.className="score-pill";
+    el.textContent=String(n);
+    return;
+  }
+  el.className="";
+  el.textContent="still collecting";
+}
 var MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 function dayLabel(iso){ var m=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(iso||"")); if(!m) return ""; return MONTHS[Number(m[2])-1]+" "+Number(m[3]); }
 function money(n){ return !(Number(n)>0)?"":"$"+Number(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}); }
@@ -613,7 +644,7 @@ function paintBrief(brief){
     } else if(sec.id==="liquidity"){
       body=(sec.rows&&sec.rows.length)?sec.rows.map(function(r){ var lc=r.listings!=null?("Listings counted "+r.listings+(r.listingsAsOf?", "+dayLabel(r.listingsAsOf):"")):"Listings counted: not on file"; return "<p>"+rowLink(r)+". "+esc(lc)+".</p>"; }).join(""):("<p class=\\"muted\\">"+esc(sec.empty)+"</p>");
     } else if(sec.id==="demand"){
-      body=(sec.rows&&sec.rows.length)?sec.rows.map(function(r){ return "<p>"+rowLink(r)+": 7D "+(r.change7>0?"+":"")+r.change7+"%. "+esc(money(r.price))+(r.asOf?", "+dayLabel(r.asOf):"")+". TCGplayer market.</p>"; }).join(""):("<p class=\\"muted\\">"+esc(sec.empty)+"</p>");
+      body=(sec.rows&&sec.rows.length)?sec.rows.map(function(r){ return "<p>"+rowLink(r)+": 7D "+esc(moveText(r.change7))+". "+esc(money(r.price))+(r.asOf?", "+dayLabel(r.asOf):"")+". TCGplayer market.</p>"; }).join(""):("<p class=\\"muted\\">"+esc(sec.empty)+"</p>");
     } else if(sec.id==="risk"){
       var risk=sec.risk;
       body=risk&&risk.topShare!=null?("<p>Top item "+esc(risk.topName)+" is "+Math.round(risk.topShare*100)+"% of "+esc(money(risk.total))+". "+risk.n+" priced lines.</p>"):("<p class=\\"muted\\">"+esc(sec.empty)+"</p>");
@@ -796,7 +827,12 @@ function summarise(rows){
       windows[pair[0]].n+=1; windows[pair[0]].base+=line; windows[pair[0]].delta+=line*(pct/100);
     });
   });
-  var top=rows.filter(function(row){ return Number.isFinite(Number(row.change7)) && Number(row.price)>0; }).slice().sort(function(a,b){ return Math.abs(b.change7)-Math.abs(a.change7); }).slice(0,5);
+  var top=rows.filter(function(row){ return Number(row.price)>0; }).slice().sort(function(a,b){
+    var af=typeof a.change7==="number" && Number.isFinite(a.change7);
+    var bf=typeof b.change7==="number" && Number.isFinite(b.change7);
+    if(af!==bf) return af?-1:1;
+    return Math.abs(bf?b.change7:0)-Math.abs(af?a.change7:0);
+  }).slice(0,5);
   return { value:Math.round(value*100)/100, n:rows.length, windows:windows, top:top };
 }
 function uniqueSlugs(rows){
@@ -850,7 +886,7 @@ function refreshSmart(rows, summary){
     if(!smart||!smart.ok) return;
     state.goal=smart.goal||goal;
     setGoalButtons(state.goal);
-    document.getElementById("score").textContent=String(smart.score&&smart.score.score!=null?smart.score.score:"-");
+    document.getElementById("score") && paintScore(smart.score && typeof smart.score.score==="number" ? smart.score.score : null);
     paintBrief(smart.brief);
     paintPanel(state.goal, smart.panels);
     paintFocus(smart.focusSet||(smart.panels&&smart.panels.collecting&&smart.panels.collecting.focus)||null);
@@ -869,7 +905,7 @@ function paint(rows, summary){
   (summary&&summary.top||[]).forEach(function(row){
     var card=document.createElement("article");
     card.className="rowcard";
-    var pct=(row.change7>0?"+":"")+row.change7+"%";
+    var pct=moveText(row.change7);
     card.innerHTML="<h3>"+esc(row.name)+"</h3><p>7D "+esc(pct)+". "+esc(money(row.price))+"</p><p class=\\"muted\\">"+esc(sourceLine(row))+"</p>";
     movers.appendChild(card);
   });

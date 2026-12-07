@@ -457,9 +457,14 @@ export function morningBrief(input = {}) {
   const cashout = cashoutEstimate(holdings);
   const liq = liquidityRank(holdings).slice(0, 6);
   const demand = holdings
-    .filter((r) => Number.isFinite(Number(r.change7)) && Number(r.price) > 0)
+    .filter((r) => Number(r.price) > 0)
     .slice()
-    .sort((a, b) => Math.abs(b.change7) - Math.abs(a.change7))
+    .sort((a, b) => {
+      const af = typeof a.change7 === "number" && Number.isFinite(a.change7);
+      const bf = typeof b.change7 === "number" && Number.isFinite(b.change7);
+      if (af !== bf) return af ? -1 : 1;
+      return Math.abs(bf ? b.change7 : 0) - Math.abs(af ? a.change7 : 0);
+    })
     .slice(0, 6)
     .map((r) => ({
       id: r.id,

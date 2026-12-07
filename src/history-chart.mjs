@@ -121,7 +121,7 @@ ${pts.some((p) => p[2] === "g") ? `<p class="hc-gapnote muted">Dashed stretches 
 
 export const HISTORY_CSS = `.hc{margin:16px 0;padding:16px 16px 12px;border-radius:20px;background:linear-gradient(180deg,var(--veil),var(--veil));border:1px solid var(--veil);box-shadow:0 8px 30px rgba(0,0,0,.18)}
 .hc-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:8px}
-.hc-read{display:flex;flex-direction:column;gap:2px;min-height:40px}.hc-price{font-size:22px;font-weight:650;letter-spacing:-.01em}.hc-date{font-size:13px}
+.hc-read{display:flex;flex-direction:column;gap:2px;min-height:40px}.hc-price{font-size:22px;font-weight:650;letter-spacing:-.01em}.hc-date{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;font-size:13px;line-height:1.35}
 .hc-pills{display:inline-flex;gap:4px;padding:3px;border-radius:999px;background:var(--veil)}
 .hc-pill{appearance:none;border:0;background:transparent;color:inherit;font:inherit;font-size:13px;font-weight:600;min-height:44px;min-width:44px;padding:6px 12px;border-radius:999px;cursor:pointer;opacity:.7;transition:background .2s,opacity .2s}
 .hc-pill[aria-pressed="true"]{background:var(--veil);opacity:1}.hc-pill:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
@@ -131,7 +131,7 @@ export const HISTORY_CSS = `.hc{margin:16px 0;padding:16px 16px 12px;border-radi
 @media (min-width:1280px){.hc-tip{max-width:280px}}
 .hc-gls{position:absolute;inset:0;pointer-events:none;overflow:hidden}.hc-gl{position:absolute;left:4px;right:auto;transform:translateY(-120%);font-size:11px;line-height:1.2;padding:1px 5px;border-radius:6px;background:var(--surface);color:var(--dim);border:1px solid var(--veil);max-width:45%;white-space:nowrap}
 .hc-tag{position:absolute;transform:translate(-50%,-135%);font-size:11px;font-weight:600;line-height:1.2;padding:2px 7px;border-radius:999px;background:var(--surface);color:var(--ink);border:1px solid var(--line);white-space:nowrap}
-.hc-axis{display:flex;justify-content:space-between;font-size:12px;margin-top:4px}.hc-gapnote{font-size:12px;margin:6px 0 0}
+.hc-axis{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;font-size:12px;margin-top:4px}.hc-axis>span{white-space:nowrap}.hc-gapnote{font-size:12px;margin:6px 0 0}
 .hc-gaps{}
 @media(max-width:600px){.hc{padding:14px 12px 10px;border-radius:18px}.hc-plot{height:180px}.hc-pill{padding:6px 10px}}
 .hc-sum{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
@@ -181,7 +181,7 @@ if(unit!=="count"){
 var g="",gl="";for(var k=1;k<=3;k++){var yy=PT+(H-PT-PB)*k/4,y=yy.toFixed(1);g+='<line x1="0" x2="'+W+'" y1="'+y+'" y2="'+y+'" stroke="var(--veil)" stroke-width="1" vector-effect="non-scaling-stroke"/>';var gv=mn+(1-(yy-PT)/(H-PT-PB))*(mx-mn);gl+='<span class="hc-gl" style="top:'+(yy/H*100).toFixed(2)+'%">'+gridVal(gv)+'</span>';}
 if(unit!=="count"&&hiP){var hx=Math.max(18,Math.min(82,X(hiP[0])/W*100)),hy=Y(hiP[1])/H*100;gl+='<span class="hc-tag" style="left:'+hx.toFixed(1)+'%;top:'+Math.max(hy,9).toFixed(2)+'%">High '+showVal(hiP[1])+'</span>';}
 var glBox=fig.querySelector(".hc-gls");if(glBox)glBox.innerHTML=gl;
-var lab="";var ax=fig.querySelector(".hc-axis");if(ax)ax.innerHTML="<span>"+short(view[0][0])+"</span><span>"+short(iso((t0+t1)/2))+"</span><span>"+short(view[view.length-1][0])+"</span>";
+var lab="";var ax=fig.querySelector(".hc-axis");if(ax)ax.innerHTML="<span>"+short(view[0][0])+"</span> <span>"+short(iso((t0+t1)/2))+"</span> <span>"+short(view[view.length-1][0])+"</span>";
 svg.innerHTML='<defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+color+'" stop-opacity=".28"/><stop offset="1" stop-color="'+color+'" stop-opacity="0"/></linearGradient></defs>'+g+body+lab+'<line class="hc-x" x1="0" x2="0" y1="'+PT+'" y2="'+(H-PB)+'" stroke="var(--veil)" stroke-width="1" vector-effect="non-scaling-stroke" visibility="hidden"/><circle class="hc-dot" r="4" fill="'+color+'" stroke="var(--ink)" stroke-width="2" visibility="hidden"/>';
 svg._X=X;svg._Y=Y;head(view[view.length-1]);}
 function near(cx){var r=plot.getBoundingClientRect(),x=(cx-r.left)/r.width*W,pool=view;if(snap==="real"){var reals=view.filter(function(p){return !p[3];});if(reals.length)pool=reals;}var best=pool[0],bd=1e9;pool.forEach(function(p){var d=Math.abs(svg._X(p[0])-x);if(d<bd){bd=d;best=p;}});return best;}
