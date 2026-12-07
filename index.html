@@ -33,7 +33,7 @@
 
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;overflow-x:clip}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}.em-fan,.em-fan.is-duck{animation:none!important}}
 body{margin:0;background:var(--bg);color:var(--text);font:400 17px/1.6 var(--sans);
   -webkit-font-smoothing:antialiased;overflow-x:clip;padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px))}
 a,a:visited,a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
@@ -107,6 +107,13 @@ a,a:visited,a:hover{color:var(--ink);text-decoration:underline;text-underline-of
 .fan-card .price{font-weight:800;font-size:1rem;margin-top:8px;color:var(--ink);line-height:1.1}
 .fan-card .nm{font-weight:700;font-size:.78rem;color:var(--ink);line-height:1.25;margin-top:4px;overflow-wrap:anywhere}
 .em-fan{position:absolute;z-index:0;width:48%;height:auto;aspect-ratio:1170 / 1416;left:26%;top:0;transform:translateY(-77%);pointer-events:none;border:0;background:transparent;object-fit:contain}
+.em-fan.is-duck{animation:em-duck 2.2s ease-in forwards}
+@keyframes em-duck{
+  0%{transform:translateY(-77%)}
+  16%{transform:translateY(8%)}
+  72%{transform:translateY(8%)}
+  100%{transform:translateY(-77%)}
+}
 .chip{display:inline-flex;align-items:center;gap:3px;border-radius:999px;padding:3px 8px;margin-top:8px;font:700 12px/1.2 var(--sans);white-space:nowrap;color:var(--ink);border:1px solid var(--ink);max-width:100%}
 .chip small{font-weight:600;color:var(--ink)}
 .chip.mv-up{background:var(--heat-up);color:var(--ink)}
@@ -433,6 +440,25 @@ footer a{color:var(--ink);text-decoration:underline;text-underline-offset:2px;mi
 <nav class="dock" aria-label="Primary">
   <a href="/feed"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="5" rx="2"/><rect x="4" y="13" width="16" height="6" rx="2"/></svg><span>Feed</span></a><a href="/explore"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg><span>Explore</span></a><a href="/rip"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2 6h6l-5 4 2 6-5-3-5 3 2-6-5-4h6z"/></svg><span>Rip value</span></a><a href="/heatmap"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="10" height="6" rx="1"/><rect x="3" y="11" width="10" height="10" rx="1"/><rect x="15" y="11" width="6" height="10" rx="1"/></svg><span>Heatmap</span></a><a href="/collection"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 9h6"/><path d="M9 13h6"/><path d="M9 17h4"/></svg><span>Collection</span></a>
 </nav>
+<script>
+(function(){
+  var slot=document.querySelector(".fan-c");
+  if(!slot) return;
+  var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function duck(){
+    if(reduce) return;
+    var em=slot.querySelector(".em-fan");
+    if(!em || em.classList.contains("is-duck")) return;
+    em.classList.add("is-duck");
+  }
+  slot.addEventListener("mouseenter", duck);
+  slot.addEventListener("pointerdown", duck);
+  slot.addEventListener("animationend", function(ev){
+    var em=ev.target;
+    if(em && em.classList) em.classList.remove("is-duck");
+  });
+})();
+</script>
 <script>
 (function(){
   fetch("/data/counts.json").then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(c){
