@@ -74,6 +74,7 @@ const browser = await chromium.launch({ executablePath: exe, args: ["--no-sandbo
 const views = [
   { width: 380, height: 1800 },
   { width: 390, height: 844 },
+  { width: 500, height: 900 },
   { width: 768, height: 1800 },
   { width: 820, height: 1800 },
   { width: 1024, height: 1800 },
@@ -129,12 +130,16 @@ for (const view of views) {
     if (em && card) {
       const er = em.getBoundingClientRect();
       const cr = card.getBoundingClientRect();
-      const third = em.offsetHeight / card.offsetHeight;
-      if (!(third > 0.30 && third < 0.37)) problems.push("em scale " + third.toFixed(3));
+      const peek = card.offsetHeight ? (cr.top - er.top) / card.offsetHeight : 0;
+      if (!(peek > 0.28 && peek < 0.40)) problems.push("peek " + peek.toFixed(3));
       if (!(er.top < cr.top - 4)) problems.push("face not above the card");
       if (!(er.bottom > cr.top + 8 && er.bottom < cr.bottom - 2)) problems.push("bottom not behind the card");
       const over = (Math.min(er.bottom, cr.bottom) - cr.top) / er.height;
-      if (!(over > 0.40 && over < 0.70)) problems.push("tuck " + over.toFixed(3));
+      if (!(over > 0.20 && over < 0.36)) problems.push("tuck " + over.toFixed(3));
+      const eyeY = er.top + er.height * 0.62;
+      if (!(eyeY < cr.top - 1)) problems.push("eyes below the edge");
+      const eye = document.elementFromPoint(er.left + er.width * 0.42, eyeY);
+      if (!eye || !eye.classList.contains("em-fan")) problems.push("eyes covered");
       if (er.left < cr.left - 2 || er.right > cr.right + 2) problems.push("hand outside");
       const face = document.elementFromPoint(er.left + er.width * 0.5, er.top + er.height * 0.28);
       if (!face || !face.classList.contains("em-fan")) problems.push("face covered");

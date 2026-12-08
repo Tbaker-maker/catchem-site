@@ -31,3 +31,4 @@ xytrainerkitbisharpandwigglytuff  6469 bytes  image/png  Designed name tile (XY 
 xytrainerkitlatiasandlatios  4724 bytes  image/png  Designed name tile (XY Trainer Kit: Latias and Latios). No open trainer kit logo. Checked 2026-12-08.
 xytrainerkitpikachulibreandsuicune  6657 bytes  image/png  Designed name tile (XY Trainer Kit: Pikachu Libre and Suicune). No open trainer kit logo. Checked 2026-12-08.
 xytrainerkitsylveonandnoivern  5684 bytes  image/png  Designed name tile (XY Trainer Kit: Sylveon and Noivern). No open trainer kit logo. Checked 2026-12-08.
+sv3pt5  8194 bytes  image/webp  TCGdex set sv03.5 logo, https://assets.tcgdex.net/en/sv/sv03.5/logo.webp, replaces the clipped catalogue logo.png, checked 2026-12-08  fetched https://assets.tcgdex.net/en/sv/sv03.5/logo.webp

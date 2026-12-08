@@ -11,7 +11,7 @@ const t = (name, cond) => { if (cond) console.log("  ok ", name); else { fail++;
 
 t("no smooth scrolling on the page", !/scroll-behavior\s*:\s*smooth/.test(html));
 const imgs = [...html.matchAll(/<img\b[^>]*src="\/img\/home\/[^"]+"[^>]*>/g)].map((m) => m[0]);
-t("five home screenshots", imgs.length === 5);
+t("four home screenshots, and the feed preview reserves its box without an image", imgs.length === 4 && !html.includes('src="/img/home/feed.jpg"') && html.includes('class="feed-preview"') && /\.home-feat \.feed-preview\{[^}]*min-height:148px/.test(html));
 for (const tag of imgs) {
   const w = tag.match(/\swidth="(\d+)"/), h = tag.match(/\sheight="(\d+)"/), ar = tag.match(/style="aspect-ratio:(\d+)\/(\d+)"/);
   const name = tag.match(/src="([^"]+)"/)[1];

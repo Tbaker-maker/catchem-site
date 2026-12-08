@@ -3,10 +3,11 @@ import { ROOT_CSS, logoHtml } from "./design.mjs";
 // A row is shown only when that row has a source and a date. The clock is not a date.
 // Sealed names drop condition words. Listings counted is printed only when the field is present.
 
-import { loadJson } from "./data.mjs";
+import { loadJson, bucketRows } from "./data.mjs";
 import { queryShardIds } from "./search-shards.mjs";
 import { createRank } from "./catalog-rank.mjs";
-import { brandedTile, feedFaceSrc, sealedCutoutSrc } from "./catalogue-image.mjs";
+import { feedFaceSrc, sealedCutoutSrc } from "./catalogue-image.mjs";
+import { setTile, SET_TILE_CSS } from "./set-tile.mjs";
 import { publishedLogoPath } from "./open-set-logos.mjs";
 
 const { expandQuery, rankRows } = createRank();
@@ -316,6 +317,7 @@ const KIND_LABEL = { set: "Set", sealed: "Sealed", single: "Single" };
 
 function rowFace(row, ctx, index) {
   const load = index < 4 ? 'loading="eager"' : 'loading="lazy"';
+  const tileName = row.kind === "set" ? (row.name || "Set") : (row.name || "Card");
   let hit = { src: "", alts: [] };
   if (row.kind === "set") {
     if (row.logo) hit = { src: row.logo, alts: [] };
@@ -327,10 +329,9 @@ function rowFace(row, ctx, index) {
   if (hit.src) {
     const alts = (hit.alts || []).filter((u) => /^[A-Za-z0-9:/._?=&%-]+$/.test(String(u)));
     const alt = alts.length ? ` data-alts="${esc(alts.join("|"))}"` : "";
-    return `<img class="ex-img" alt="" width="64" height="64" ${load} decoding="async" src="${esc(hit.src)}"${alt} onerror="exMiss(this)">`;
+    return `<img class="ex-img" alt="" width="64" height="64" ${load} decoding="async" src="${esc(hit.src)}"${alt} data-name="${esc(tileName)}" onerror="exMiss(this)">`;
   }
-  const kind = row.kind === "set" ? "logo" : row.kind === "sealed" ? "sealed" : "row";
-  return brandedTile(kind, { kind: row.kind, name: row.name });
+  return setTile({ name: tileName });
 }
 
 function headingText(row) {
@@ -358,7 +359,11 @@ function rowHtml(row, ctx, index) {
   const priceText = Number(row.price) > 0
     ? "$" + Number(row.price).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
     : "";
-  const price = priceText ? `<p class="ex-price">${esc(priceText)}</p>` : "";
+  const price = priceText
+    ? `<p class="ex-price">${esc(priceText)}</p>`
+    : (row.kind === "single" || row.kind === "sealed")
+      ? `<p class="ex-price">No price on file yet</p>`
+      : "";
   const ident = [row.name, row.num, row.kind === "set" ? "" : row.detail, priceText].filter(Boolean);
   const identHtml = ident.length > 1 ? `<p class="ex-id">${esc(ident.join(" · "))}</p>` : "";
   return `<article class="ex-row" data-kind="${esc(row.kind)}" data-source="${esc(row.source)}" data-date="${esc(row.date)}" data-date-kind="${esc(row.dateKind)}"><div class="ex-face">${rowFace(row, ctx, index)}</div><div class="ex-copy"><p class="ex-k">${KIND_LABEL[row.kind]}</p><h2>${title}</h2>${identHtml}${detail}${price}${counted}${sourceHtml}<p class="ex-date">${esc(dateLine)}</p></div></article>`;
@@ -375,8 +380,8 @@ const CSS = `
 .ex-row{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:0 0 10px}
 .ex-face{width:64px;min-width:64px}
 .ex-face img,.ex-img{width:64px;height:64px;max-width:100%;object-fit:contain;border-radius:10px;background:var(--paper);display:block}
-.ex-face .tile{width:64px;max-width:64px;height:64px;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:10px;background:var(--brand);color:var(--ink);border:1px solid var(--ink);padding:4px;font:600 8px/1.1 var(--sans);text-align:center}
-.ex-ph{width:64px;height:64px;border-radius:10px;background:var(--brand);border:1px solid var(--ink)}
+.ex-face .set-tile{width:64px;height:64px;min-height:64px;aspect-ratio:auto;padding:4px;border-radius:10px;gap:2px}
+.ex-face .set-tile-name{font-size:9px;line-height:1.15}
 .ex-copy{min-width:0}
 .ex-id{margin:0 0 4px;font-size:14px;line-height:1.35;overflow-wrap:anywhere}
 .ex-k{margin:0 0 4px;color:var(--ink);font:600 12px/1 var(--sans);letter-spacing:.04em}
@@ -423,14 +428,19 @@ export function renderExplore(rows, query = {}, ctx = {}) {
     ? `<nav class="ex-pages" aria-label="Pages">${view.page > 1 ? `<a href="${esc(pageHref(view, view.page - 1))}">Previous</a>` : ""}<span>Page ${view.page} of ${view.pages}</span>${view.page < view.pages ? `<a href="${esc(pageHref(view, view.page + 1))}">Next</a>` : ""}</nav>`
     : "";
   const list = view.rows.map((row, index) => rowHtml(row, faceCtx, index)).join("");
-  return `<style>${ROOT_CSS}${CSS}</style><script>
+  return `<style>${ROOT_CSS}${CSS}${SET_TILE_CSS}</style><script>
 function exMiss(img){
   var rest=String(img.getAttribute("data-alts")||"").split("|").filter(Boolean);
   if(rest.length){ img.setAttribute("data-alts", rest.slice(1).join("|")); img.src=rest[0]; return; }
-  var d=document.createElement("div");
-  d.className="ex-ph";
+  var name=img.getAttribute("data-name")||"Set";
+  var d=document.createElement("span");
+  d.className="set-tile";
   d.setAttribute("role","img");
-  d.setAttribute("aria-label","Catch'em");
+  d.setAttribute("aria-label", name);
+  var n=document.createElement("span");
+  n.className="set-tile-name";
+  n.textContent=name;
+  d.appendChild(n);
   if(img.replaceWith) img.replaceWith(d);
 }
 </script><main id="main" tabindex="-1" class="wrap ex">
@@ -522,7 +532,27 @@ async function loadShardProducts(fetchImpl, q, kind) {
       });
     }
   }
+  await fillProductPrices(products, fetchImpl);
   return { products, listings };
+}
+
+async function fillProductPrices(products, fetchImpl) {
+  const missing = products.filter((p) => (p.kind === "sealed" || p.kind === "single") && !(Number(p.price) > 0) && /^tcgcsv-\d+$/.test(String(p.id || "")));
+  if (!missing.length) return;
+  let found = new Map();
+  try { found = await bucketRows(missing.map((p) => p.id), fetchImpl); } catch { return; }
+  if (!found || typeof found.get !== "function") return;
+  for (const product of missing) {
+    const card = found.get(product.id);
+    const price = Number(card && card.price);
+    if (!(price > 0)) continue;
+    product.price = price;
+    const day = String((card && (card.asOf || card.priceAsOf)) || "").slice(0, 10);
+    if (DAY.test(day)) {
+      product.priceAsOf = day;
+      product.date = day;
+    }
+  }
 }
 
 export async function loadExploreRows(fetchImpl, query = {}) {

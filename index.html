@@ -95,7 +95,7 @@ a,a:visited,a:hover{color:var(--ink);text-decoration:underline;text-underline-of
    The middle card sits highest. The side cards sit lower, like a hand of cards. */
 .wall{position:relative;margin:8px 0 0}
 .wall:empty{display:none}
-.fan{position:relative;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:18px 14px;width:100%;max-width:980px;margin:0 auto;padding:clamp(72px,14%,120px) 8px 0;height:auto}
+.fan{position:relative;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:18px 14px;width:100%;max-width:980px;margin:0 auto;padding:clamp(120px,22vw,220px) 8px 0;height:auto}
 .fan-slot{position:relative;flex:1 1 0;min-width:0;max-width:300px}
 .fan-l{margin-top:clamp(22px,5vw,36px);transform:rotate(-7deg);transform-origin:center bottom;z-index:1}
 .fan-c{transform:rotate(0deg);transform-origin:center bottom;z-index:2}
@@ -107,13 +107,13 @@ a,a:visited,a:hover{color:var(--ink);text-decoration:underline;text-underline-of
 .fan-card .price{font-weight:800;font-size:1rem;margin-top:8px;color:var(--ink);line-height:1.1}
 .fan-card .nm{font-weight:700;font-size:.78rem;color:var(--ink);line-height:1.25;margin-top:4px;overflow-wrap:anywhere}
 .fan-slot.em-home{z-index:4}
-.em-fan{position:absolute;z-index:1;width:auto;height:33%;max-width:78%;aspect-ratio:1170 / 1416;left:50%;top:0;transform:translate(-50%,-46%);pointer-events:auto;border:0;background:transparent;object-fit:contain;object-position:center bottom}
+.em-fan{position:absolute;z-index:1;width:auto;height:46%;max-width:100%;aspect-ratio:1170 / 1416;left:50%;top:0;transform:translate(-50%,-74%);pointer-events:auto;border:0;background:transparent;object-fit:contain;object-position:center bottom}
 .em-fan.is-duck{animation:em-duck 2.2s ease-in forwards}
 @keyframes em-duck{
-  0%{transform:translate(-50%,-46%)}
-  16%{transform:translate(-50%,-28%)}
-  72%{transform:translate(-50%,-28%)}
-  100%{transform:translate(-50%,-46%)}
+  0%{transform:translate(-50%,-74%)}
+  16%{transform:translate(-50%,-62%)}
+  72%{transform:translate(-50%,-62%)}
+  100%{transform:translate(-50%,-74%)}
 }
 .chip{display:inline-flex;align-items:center;gap:3px;border-radius:999px;padding:3px 8px;margin-top:8px;font:700 12px/1.2 var(--sans);white-space:nowrap;color:var(--ink);border:1px solid var(--ink);max-width:100%}
 .chip small{font-weight:600;color:var(--ink)}
@@ -164,6 +164,9 @@ a,a:visited,a:hover{color:var(--ink);text-decoration:underline;text-underline-of
 .home-feat .go{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 18px;border-radius:999px;background:var(--ink);color:var(--paper);text-decoration:none;font:600 15px/1 var(--sans)}
 .home-feat .shot{background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
 .home-feat .shot img{width:100%;height:auto;display:block}
+.home-feat .feed-preview{box-sizing:border-box;min-height:148px;padding:18px 18px 20px;background:var(--paper);color:var(--ink)}
+.home-feat .feed-preview p{margin:0;font:600 15px/1.4 var(--sans);color:var(--ink)}
+.home-feat .feed-preview .fp-k{margin:0 0 8px;font:700 12px/1.2 var(--sans);letter-spacing:.06em;text-transform:uppercase}
 .home-discord{padding:40px 0 40px;border-top:1px solid var(--line)}
 .home-discord .k{margin:0 0 6px;font:600 13px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
 .home-discord h2{font:700 28px/1.12 var(--display);letter-spacing:-.03em;margin:0 0 8px;color:var(--ink)}
@@ -347,7 +350,7 @@ footer a{color:var(--ink);text-decoration:underline;text-underline-offset:2px;mi
     <h2>Daily reads, published each morning.</h2>
     <a class="go" href="/feed">Open the Feed</a>
   </div>
-  <div class="shot"><img src="/img/home/feed.jpg" alt="The Feed, with today's top read" width="1640" height="764" style="aspect-ratio:1640/764" loading="lazy"></div>
+  <div class="shot"><div class="feed-preview"><p class="fp-k">Feed</p><p>Daily reads from the morning file. The date stays on the read, not in this preview.</p></div></div>
 </section>
 
 <section class="home-feat" id="tool-explore">
@@ -470,10 +473,19 @@ footer a{color:var(--ink);text-decoration:underline;text-underline-offset:2px;mi
   function fitEm(){
     var card=slot.querySelector(".fan-card");
     if(!card) return;
-    var h=Math.round(card.offsetHeight*0.33);
-    if(h<48) return;
+    var cut=0.74;
+    var peek=Math.round(card.offsetHeight*0.33);
+    if(peek<48) return;
+    var h=Math.round(peek/cut);
+    var w=Math.round(h*1170/1416);
+    var maxW=Math.max(48, card.offsetWidth-4);
+    if(w>maxW){
+      w=maxW;
+      h=Math.round(w*1416/1170);
+    }
     em.style.height=h+"px";
-    em.style.maxWidth=Math.round(card.offsetWidth*0.78)+"px";
+    em.style.width=w+"px";
+    em.style.maxWidth=maxW+"px";
   }
   fitEm();
   requestAnimationFrame(fitEm);

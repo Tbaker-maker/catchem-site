@@ -367,6 +367,8 @@ const CSS = `
 .mem .saved-tools .seg{width:auto;flex:1 1 180px}
 .mem .saved-tools label{flex:1 1 160px}
 .mem .saved-top{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:start}
+.mem #saved.list .saved-top{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:start}
+.mem #saved.list .hit-art,.mem #saved.list .hit-ph{display:block}
 .mem #saved.grid{display:grid;grid-template-columns:1fr;gap:8px}
 .mem .picked{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:14px;background:var(--paper)}
 .mem .picked .hit-art,.mem .picked .hit-ph{width:72px;height:100px}
@@ -594,6 +596,23 @@ form.onsubmit=function(ev){
 }
 
 const CLIENT = `
+function withLivePrices(rows, liteById, asOf){
+  var list=Array.isArray(rows)?rows:[];
+  var map=liteById && typeof liteById==="object"?liteById:null;
+  if(!map) return list;
+  var day=/^\\d{4}-\\d{2}-\\d{2}$/.test(String(asOf||"").slice(0,10))?String(asOf).slice(0,10):"";
+  return list.map(function(row){
+    if(!row || typeof row!=="object") return row;
+    var live=map[String(row.id||"")];
+    var price=Array.isArray(live)?Number(live[6]):Number(live&&live.price);
+    if(!(price>0)) return row;
+    var next={};
+    Object.keys(row).forEach(function(k){ next[k]=row[k]; });
+    next.price=price;
+    if(day) next.asOf=day;
+    return next;
+  });
+}
 function moveText(n){
   if(typeof n!=="number" || !Number.isFinite(n)) return "";
   return (n>0?"+":"")+n+"%";
@@ -1046,6 +1065,10 @@ function liveFace(row){
 }
 function paint(rows, summary){
   rows = applyImports(rows||[]);
+  if(liveById){
+    rows = withLivePrices(rows, liveById, liveDay);
+    summary = summarise(rows);
+  }
   document.getElementById("skel").hidden=true;
   var total=document.getElementById("total");
   var value=summary && summary.value>0 ? money(summary.value) : "not on file";
@@ -1073,7 +1096,7 @@ function paint(rows, summary){
   }
   if(!shownMovers && !waiting) movers.innerHTML="<p class=\\"muted\\">No 7-day move on file.</p>";
   var box=document.getElementById("saved");
-  box.className=savedLayout()==="grid"?"grid":"";
+  box.className=savedLayout()==="grid"?"grid":"list";
   box.innerHTML="";
   var empty=document.getElementById("empty-cta");
   if(empty) empty.hidden=!!rows.length;
@@ -1087,15 +1110,11 @@ function paint(rows, summary){
     var listed=kind==="sealed" ? (row.listings!=null && row.listingsAsOf ? "Listings counted "+row.listings+", "+dayLabel(row.listingsAsOf)+"." : "Listings counted: not on file.") : "";
     var imp=row.importLine ? "<p class=\\"your-import\\">"+esc(row.importLine)+"</p>" : "";
     var idm=String(row.id||row.sku||"").match(/tcgcsv-(\\d+)/);
-    var live=liveById&&liveById[String(row.id||"")];
-    var showPrice=row.price;
-    var showAsOf=row.asOf;
-    if(live && Number(live[6])>0){ showPrice=Number(live[6]); if(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(liveDay)) showAsOf=liveDay; }
     var faceSrc=liveFace(row);
     var shape={ kind:kind, image:faceSrc, placeholder:!faceSrc };
-    var priceBit=money(showPrice)||"Price not on file";
+    var priceBit=money(row.price)||"Price not on file";
     var savedTitle=[row.name, row.num].map(function(bit){ return String(bit||"").trim(); }).filter(Boolean).join(" · ");
-    var shown=Object.assign({}, row, { price:showPrice, asOf:showAsOf });
+    var shown=row;
     card.innerHTML="<div class=\\"saved-top\\">"+artHtml(shape)+"<div class=\\"saved-copy\\"><h3><a href=\\""+esc(row.href||"#")+"\\" data-view=\\""+esc(row.id)+"\\">"+esc(savedTitle||row.name)+"</a></h3><span hidden data-po-slot data-po-id=\\""+esc(row.id)+"\\" data-kind=\\""+kind+"\\" data-po-overflow=\\"1\\"></span><p><span class=\\"hit-tag\\">"+(kind==="sealed"?"Sealed":"Single")+"</span></p><p class=\\"hit-price\\">"+esc(priceBit)+" x "+esc(row.qty)+esc(cond)+"</p><p class=\\"hit-set\\">"+esc(row.set||"")+"</p><p class=\\"muted hit-src\\">"+esc(sourceLine(shown))+"</p>"+(listed?"<p class=\\"muted\\">"+esc(listed)+"</p>":"")+imp+"<button type=\\"button\\" class=\\"quiet\\" data-id=\\""+esc(row.id)+"\\">Remove</button></div></div>";
     card.querySelector("button").onclick=function(){ remove(row.id); };
     card.querySelector("[data-view]").addEventListener("click", function(){ bumpView(row.id); });
@@ -1899,7 +1918,7 @@ function applySavedLayout(mode){
   if(listBtn) listBtn.setAttribute("aria-pressed", next==="list"?"true":"false");
   if(gridBtn) gridBtn.setAttribute("aria-pressed", next==="grid"?"true":"false");
   var box=document.getElementById("saved");
-  if(box) box.className=next==="grid"?"grid":"";
+  if(box) box.className=next==="grid"?"grid":"list";
 }
 var savedList=document.getElementById("saved-list");
 var savedGrid=document.getElementById("saved-grid");

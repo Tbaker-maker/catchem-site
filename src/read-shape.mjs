@@ -2,6 +2,8 @@
 // is named and left off. Levels change the words, never the numbers box.
 // No streaks, no guilt, no advice.
 
+import { splitReadHeadline } from "./display-name.mjs";
+
 export const LEVELS = ["beginner", "novice", "advanced"];
 export const TEACH_LINE = "Want to learn this? Open Learning, one short lesson at a time. Teach me if you want more.";
 export const TAKE_LINE = "A take is our read of the numbers, not advice.";
@@ -54,9 +56,14 @@ function nameOf(row) {
   return one(row && (row.name || row.headline)) || "This read";
 }
 
+function isSiteMark(src) {
+  const s = String(src || "");
+  return /\/og\.png(?:$|\?)/i.test(s) || /em-cutout-face/i.test(s);
+}
+
 function isCutout(src) {
   const s = String(src || "").trim();
-  if (!s || /\/og\.png(?:$|\?)/.test(s)) return "";
+  if (!s || /\/og\.png(?:$|\?)/.test(s) || /em-cutout-face/i.test(s)) return "";
   if (s.startsWith("/") && !s.startsWith("//")) return s;
   try {
     const url = new URL(s);
@@ -345,12 +352,14 @@ export function shapeRead(row, level = "beginner", ctx = {}) {
   const use = LEVELS.includes(level) ? level : "beginner";
   const nums = lines(numbersFor(row || {}));
   const path = lessonPath(ctx.rows || [], row && row.id);
-  const image = isCutout(row && row.image);
+  const siteMark = isSiteMark(row && row.image);
+  const image = siteMark ? "" : isCutout(row && row.image);
   return {
     level: use,
     type: learningType(row) || "read",
     image,
-    tileName: image ? "" : nameOf(row),
+    siteMark,
+    tileName: image || siteMark ? "" : nameOf(row),
     plain: plainFor(row),
     numbers: nums,
     meaning: lines(meaningFor(row || {}, use, nums)),
@@ -405,6 +414,9 @@ function block(title, body) {
 }
 
 function face(shape) {
+  if (shape.siteMark) {
+    return `<figure class="em-guide"><img src="/img/em/em-cutout-face.png" alt="" width="117" height="142"></figure>`;
+  }
   if (shape.image) {
     return `<img class="rs-face" alt="" src="${esc(shape.image)}" onerror="this.hidden=true;var t=this.nextElementSibling;if(t)t.hidden=false"><div class="rs-tile" hidden>${esc(shape.name)}</div>`;
   }
@@ -417,6 +429,8 @@ const SHAPE_CSS = `
 .rs-levels button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #161616;background:#F7F5F0;color:#161616;font:600 14px/1 var(--sans,Inter,sans-serif);cursor:pointer}
 .rs-levels button[aria-pressed="true"]{background:#FFD23F;border-color:transparent}
 .rs-face{display:block;width:min(220px,70%);height:auto;background:transparent;object-fit:contain}
+.em-guide{margin:0;width:117px;height:142px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;border-radius:18px;background:#F7F5F0}
+.em-guide img{width:117px;height:142px;object-fit:contain;background:transparent;display:block}
 .rs-tile{box-sizing:border-box;width:min(220px,100%);min-height:120px;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;border-radius:16px;background:#FFD23F;color:#161616;font:700 18px/1.2 var(--sans,Inter,sans-serif)}
 .rs-plain,.rs-teach,.rs-recall,.rs-take,.rs-pos{margin:0;overflow-wrap:anywhere;max-width:100%}
 .rs-k{font-weight:700}
@@ -521,14 +535,18 @@ export function renderReadShape(row, ctx = {}) {
 export function learningListCard(row) {
   const type = learningType(row);
   if (!type) return "";
-  const title = one(row.headline || row.name) || "Read";
+  const raw = one(row.headline || row.name) || "Read";
+  const parts = splitReadHeadline(raw, row);
+  const title = parts ? parts.name : raw;
   const href = row.id ? `/feed/r/${encodeURIComponent(String(row.id))}` : "";
   const image = isCutout(row.image);
   const pic = image
     ? `<img class="fv-thumb" alt="" width="84" height="116" src="${esc(image)}">`
     : `<div class="rs-tile" style="width:84px;min-height:116px;flex:none">${esc(nameOf(row))}</div>`;
   const head = href ? `<h2><a href="${esc(href)}">${esc(title)}</a></h2>` : `<h2>${esc(title)}</h2>`;
-  return `<article class="fv-card" data-row-view="learning" data-learning="${esc(type)}">${pic}<div class="fv-copy">${head}<p>${esc(plainFor(row))}</p></div></article>`;
+  const setLine = parts ? `<p class="fv-set">${esc(parts.setLine)}</p>` : "";
+  const blurb = parts ? parts.sentence : plainFor(row);
+  return `<article class="fv-card" data-row-view="learning" data-learning="${esc(type)}">${pic}<div class="fv-copy">${head}${setLine}<p>${esc(blurb)}</p></div></article>`;
 }
 
 export function textOf(html) {
@@ -561,7 +579,7 @@ export function scoreRead(row, ctx = {}) {
   const shapes = LEVELS.map((level) => shapeRead(row, level, ctx));
   const numbers = shapes[0].numbers.join("\n");
   if (!shapes.every((s) => s.numbers.join("\n") === numbers)) miss.push("numbers");
-  if (!html.includes('class="rs-face"') && !html.includes('class="rs-tile"')) miss.push("image");
+  if (!html.includes('class="rs-face"') && !html.includes('class="rs-tile"') && !html.includes('class="em-guide"')) miss.push("image");
   if (!html.includes("In plain words:")) miss.push("plain");
   if (!html.includes("1 The numbers") || !html.includes("2 What this means") || !html.includes("3 The example")) miss.push("blocks");
   if (shapes.some((s) => s.numbers.length > 3 || s.meaning.length > 3 || s.example.length > 3 || s.numbers.length < 1)) miss.push("lines");

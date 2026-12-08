@@ -1,0 +1,7 @@
+Source: TCGdex set sv03.5
+Page: https://api.tcgdex.net/v2/en/sets/sv03.5
+File: https://assets.tcgdex.net/en/sv/sv03.5/logo
+Saved as img/sv3pt5/logo.png (220x167 PNG, 28301 bytes)
+The logo route serves the WebP copy stored in src/open-set-logos.mjs under sv3pt5.
+That copy is https://assets.tcgdex.net/en/sv/sv03.5/logo.webp, checked 2026-12-08.
+Opaque pixels on the PNG touch the canvas on all four sides. This is the file named for the swap. It replaces the clipped catalogue logo.png.

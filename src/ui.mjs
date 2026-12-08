@@ -6,7 +6,7 @@ import { openDataHref, ITEM_SECTIONS } from "./open-data.mjs";
 import { artType, artTypeSource } from "./art-type.mjs";
 import { marketOverMsrp, msrpSourceLabel } from "./msrp.mjs";
 import { REFUND_LINE } from "./policy.mjs";
-import { splitName, itemTitle } from "./display-name.mjs";
+import { splitName, itemTitle, splitReadHeadline } from "./display-name.mjs";
 import { leadImageFromCards } from "./deep-lead.mjs";
 import { needsTile, setTile, SET_TILE_CSS } from "./set-tile.mjs";
 import { historyChart, mergeHistory, HISTORY_CSS, HISTORY_JS } from "./history-chart.mjs";
@@ -3010,7 +3010,8 @@ const ITEM_CSS = `.item-jump{display:flex;gap:8px;overflow-x:auto;margin:14px 0 
 .all-reads .rk{display:inline-flex;align-items:center;min-height:26px;padding:0 10px;border-radius:999px;background:rgba(217,183,121,.12);color:var(--accent);font:600 12px/1 var(--sans);margin-right:8px}
 .all-reads h3{margin:8px 0 4px;font:600 16px/1.35 var(--sans)}.all-reads details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font:600 14px/1 var(--sans);color:var(--accent)}.all-reads ul{margin:0 0 6px;padding-left:18px}
 .all-reads .rd-go{min-height:44px;display:inline-flex;align-items:center}
-.rel-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.rel-grid a{min-height:44px;display:flex;flex-direction:column;justify-content:center;padding:12px 14px;border-radius:16px;background:var(--surface);border:1px solid var(--line);color:inherit;text-decoration:none}.rel-grid b{font:600 14px/1.3 var(--sans)}.rel-grid span{font:500 13px/1.3 var(--sans);color:var(--dim)}`;
+.rel-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.rel-grid a{min-height:44px;display:flex;flex-direction:column;justify-content:center;padding:12px 14px;border-radius:16px;background:var(--surface);border:1px solid var(--line);color:inherit;text-decoration:none}.rel-grid b{font:600 14px/1.3 var(--sans)}.rel-grid span{font:500 13px/1.3 var(--sans);color:var(--dim)}
+.all-reads .rd-name{display:block}.all-reads .rd-set{display:block;margin-top:2px;font:500 13px/1.35 var(--sans);color:var(--dim)}.all-reads .rd-sent{margin:4px 0 0}`;
 
 export function itemRankHtml(card) {
   const rank = Number(card?.rank);
@@ -3022,7 +3023,7 @@ export function itemRankHtml(card) {
   return `<section class="item-sec" id="rank"><h2>Where it ranks in its set</h2><p class="rank-big">#${rank} of ${of}</p><div class="rank-bar" aria-hidden="true"><i style="width:${fill}%"></i></div><p class="muted">By TCGplayer market price among priced ${card.kind === "sealed" ? "products" : "singles"} in ${setName}. Top ${pctTop}%.</p></section>`;
 }
 
-export function itemReadsHtml(reads, { feed = false, sealed = false, held = false, dropNm = false } = {}) {
+export function itemReadsHtml(reads, { feed = false, sealed = false, held = false, dropNm = false, card = null } = {}) {
   const stripNm = (text) => String(text || "")
     .replace(/\s*\((?:NM|Near Mint)\)/gi, "")
     .replace(/(\$[\d,]+(?:\.\d{1,2})?)\s+NM\b/g, "$1")
@@ -3041,10 +3042,20 @@ export function itemReadsHtml(reads, { feed = false, sealed = false, held = fals
     const when = priceDay(String(r.asOf || "").slice(0, 10));
     const label = KIND_LABEL[r.kind] || "Read";
     const headline = (sealed || dropNm) ? stripNm(r.headline) : String(r.headline || "");
+    const ctx = {
+      name: String((r && r.name) || (card && card.name) || "").trim(),
+      set: String((r && r.set) || (card && card.set) || "").trim(),
+      num: String((r && (r.number || r.num)) || (card && (card.num || card.number)) || "").replace(/^#/, "").trim(),
+    };
+    const parts = splitReadHeadline(headline, ctx);
+    const titleHtml = parts
+      ? `<span class="rd-name">${esc(parts.name)}</span><span class="rd-set">${esc(parts.setLine)}</span>`
+      : esc(headline);
+    const sent = parts ? `<p class="rd-sent">${esc(parts.sentence)}</p>` : "";
     const lines = (r.lines || []).filter(Boolean).map((l) => ((sealed || dropNm) ? stripNm(l) : l)).filter(Boolean);
     const more = lines.length ? `<details><summary>Full read</summary><ul>${lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>${r.source ? `<p class="muted">${esc(r.source)}</p>` : ""}</details>` : "";
     const go = feed && r.id ? `<a class="rd-go" href="/feed/r/${encodeURIComponent(r.id)}">Open this read</a>` : "";
-    return `<li id="read-${esc(r.id || "")}"><span class="rk">${esc(label)}</span>${when ? `<span class="muted">${esc(when)}</span>` : ""}<h3>${esc(headline)}</h3>${more}${go}</li>`;
+    return `<li id="read-${esc(r.id || "")}"><span class="rk">${esc(label)}</span>${when ? `<span class="muted">${esc(when)}</span>` : ""}<h3>${titleHtml}</h3>${sent}${more}${go}</li>`;
   }).join("");
   return `<section class="item-sec" id="reads"><h2>All reads about this item <span class="muted">(${list.length})</span></h2><ul class="all-reads">${items}</ul></section>`;
 }
@@ -3268,7 +3279,7 @@ function renderSingleCard({ card, opts, price, endDay, hist, priceSeries, rangeR
   const also = (card.also || []).map((row) => `<a href="/c/${esc(row.id)}">${esc(row.name)}</a>`).join(" · ");
   void also;
   const math = [];
-  const allReadsHtml = itemReadsHtml(opts.allReads, { feed: !!opts.feed, held, dropNm: held || !view.selected || view.selected.key !== "NM" });
+  const allReadsHtml = itemReadsHtml(opts.allReads, { feed: !!opts.feed, held, dropNm: held || !view.selected || view.selected.key !== "NM", card });
   const factPrice = view.selected ? Number(view.selected.amount) : Number(card.price);
   const factCopy = productCopyFact({ card, opts, endDay, series: priceSeries, held: held || !(factPrice > 0), price: factPrice, listings: listRow });
 
@@ -3547,7 +3558,7 @@ export function renderCard(card, stamp, opts = {}) {
     sealed: true,
     asOf: endDay,
   }), { rules: opts.priceLedgerRules || null, asOf: endDay });
-  const allReadsHtml = itemReadsHtml(opts.allReads, { feed: !!opts.feed, sealed: true });
+  const allReadsHtml = itemReadsHtml(opts.allReads, { feed: !!opts.feed, sealed: true, card });
   const released = priceDay(String(card.release || "").slice(0, 10));
   void also;
   const showMarket = Number(shown) > 0;
@@ -4774,6 +4785,7 @@ export function renderPackDestruction(stamp, opts = {}) {
 <p>Pack Destruction is an estimate, not a count. The inputs are our own pop files, each with a source and a date. That input is not on this page yet, so the estimate stays off.</p>
 <p>The grading rate, when it is used, is labelled Catch'em estimate, no source measures this.</p>
 <p>How it works: when the pop files are on this page, the estimate is the share of packs that the graded population implies are out of circulation. Until those files are here, this page stays an explanation and does not print a number.</p>
+<p><a href="/rip#estimated">Estimated rip value</a></p>
 <p><a href="/">Home</a></p>
 <style>.pd-fig{margin:12px 0;width:117px}.pd-fig img{width:117px;height:142px;object-fit:contain;background:var(--paper);border-radius:16px;display:block}</style>
 </main>`;
@@ -5396,6 +5408,11 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
   const opened = page === "read" ? pool.find((row) => String(row.id) === String(startId)) : null;
   const sheet = opened ? readSheet(opened, { meta: opts.readYear?.meta, logo: opts.logo || "", rotation: opts.rotation || null, reads: pool, facts: opts.facts || null }) : "";
   const shaped = page === "read" && opened ? renderReadShape(opened, { rows: pool }) : "";
+  const hiddenSheet = shaped ? String(sheet).replace(/<figure class="em-guide">[\s\S]*?<\/figure>/g, "") : sheet;
+  const pageGuide = shaped && /<figure class="em-guide">/.test(shaped)
+    ? `<figure class="em-guide"><img src="/img/em/em-cutout-face.png" alt="" width="117" height="142"></figure>`
+    : "";
+  const shapedOut = pageGuide ? shaped.replace(/<figure class="em-guide">[\s\S]*?<\/figure>/, "") : shaped;
   const signalHead = opened ? signalRowHtml(opened, { href: "" }) : "";
   const factPool = feedFactPool(page === "read" ? (opened ? [opened] : []).concat(first) : first);
   let body = `${FEED_VIEW_STYLE}<style>${css}</style><main id="main" tabindex="-1" class="wrap feed-page${page === "read" ? " read-page" : ""}">
@@ -5403,8 +5420,9 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
 <link rel="preload" href="/data/feed/browse.json" as="fetch" crossorigin>
 ${page === "read" ? `<div class="read-tools"><a href="/feed" id="feed-back">Back</a><a href="/post-office">Make a post</a></div><p class="read-kicker">${esc(readKicker(opened))}</p><h1>${esc(readPageTitle(opened))}</h1>` + signalHead : `<h1>${focusTitle || "The Feed"}</h1>
 ${focusTitle ? '<p><a class="tap" href="/feed" id="feed-back">Back</a></p>' : '<p><a class="tap" href="/feed/mine">My tracked reads</a></p>'}`}
-${shaped}
-${shaped ? `<div hidden>${sheet}</div>` : sheet}
+${pageGuide}
+${shapedOut}
+${shaped ? `<div hidden>${hiddenSheet}</div>` : sheet}
 ${!focusTitle && page !== "read" ? `${switcherHtml(bundle && bundle.views, viewId)}
 <label id="hide-facts"${opts.premium === true ? "" : " hidden"}><input type="checkbox" id="f-hide-facts"> Hide Pokémon facts</label>` : ""}
 ${focusTitle && page !== "read" ? `<form class="feed-filters" id="feed-filters">
@@ -6417,7 +6435,10 @@ function deepEl(card){
   }
   var leadOk=leadSrc && (String(leadSrc).charAt(0)==="/" || String(leadSrc).indexOf("https://")===0);
   var leadImg=leadOk?'<img class="deep-lead-img" alt="" width="72" height="100" loading="eager" decoding="async" src="'+html(leadSrc)+'">':"";
-  el.innerHTML='<p class="news-kicker"><span class="k">DEEP READ</span></p>'+glanceChips(card)+signalBits(card)+leadImg+'<h2>'+html(shownHead||card.name||"")+'</h2><details class="deep-more"><summary>Tap for the full read</summary><ul class="deep-lines">'+lines+"</ul>"+deepChartSvg(card.chart, card)+'<p class="muted">'+html(card.source||"")+"</p></details>"+go;
+  var split=splitReadHeadline(shownHead||"", card);
+  var titleHtml=split?'<span class="rd-name">'+html(split.name)+'</span><span class="rd-set">'+html(split.setLine)+'</span>':html(shownHead||card.name||"");
+  var sent=split?'<p class="rd-sent">'+html(split.sentence)+'</p>':'';
+  el.innerHTML='<p class="news-kicker"><span class="k">DEEP READ</span></p>'+glanceChips(card)+signalBits(card)+leadImg+'<h2>'+titleHtml+'</h2>'+sent+'<details class="deep-more"><summary>Tap for the full read</summary><ul class="deep-lines">'+lines+"</ul>"+deepChartSvg(card.chart, card)+'<p class="muted">'+html(card.source||"")+"</p></details>"+go;
   bindShare(el, card);
   return el;
 }
@@ -6425,6 +6446,7 @@ ${leadImageFromCards.toString()}
 ${SIGNAL_CLIENT}
 ${splitName.toString()}
 ${itemTitle.toString()}
+${splitReadHeadline.toString()}
 // Title is name, then set and number, so two cards with the same name stay distinct.
 function readTitle(card){ return itemTitle(card); }
 function cardEl(card, facts){

@@ -4,6 +4,7 @@ import { DESIGN_CSS, itemTile, sparkPoints, localImageUrl } from "./design.mjs";
 import { allowedImageUrl } from "./brand.mjs";
 import { tcgPid, noPublicCardPhoto } from "./catalogue-image.mjs";
 import { learningType, learningListCard } from "./read-shape.mjs";
+import { splitReadHeadline } from "./display-name.mjs";
 
 export const SWITCH_VIEWS = [
   ["top", "Top", "/feed?v=top"],
@@ -265,13 +266,16 @@ export function moverCard(row) {
 
 export function readCard(row) {
   if (!row || row.view !== "reads") return "";
-  const title = collapseDates(String(row.headline || row.name || "Read").trim());
+  const raw = collapseDates(String(row.headline || row.name || "Read").trim());
+  const parts = splitReadHeadline(raw, row);
+  const title = parts ? parts.name : raw;
   const href = readHref(row);
   const head = href ? `<h2><a href="${esc(href)}">${esc(title)}</a></h2>` : `<h2>${esc(title)}</h2>`;
-  const line = oneLine(row, title);
+  const setLine = parts ? `<p class="fv-set">${esc(parts.setLine)}</p>` : "";
+  const line = parts ? parts.sentence : oneLine(row, title);
   const body = line ? `<p>${esc(line)}</p>` : "";
   const pic = thumb(row);
-  return `<article class="fv-card" data-row-view="reads">${pic}<div class="fv-copy">${head}${body}</div></article>`;
+  return `<article class="fv-card" data-row-view="reads">${pic}<div class="fv-copy">${head}${setLine}${body}</div></article>`;
 }
 
 export function patternExplainer(row) {
