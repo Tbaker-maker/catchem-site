@@ -34,7 +34,7 @@ for (const p of local) {
 // Set logos still go to the catalogue handler.
 globalThis.fetch = async (u) => String(u).includes("/me55/logo.png") ? new Response(new Uint8Array([137, 80, 78, 71]), { status: 200 }) : new Response("", { status: 404 });
 const logo = await worker.fetch(new Request("https://catchemtcg.com/img/me55/logo.png"), { ASSETS }, { waitUntil() {} });
-t("/img/{set}/logo.png still serves set logos", logo.status === 200 && logo.headers.get("content-type") === "image/png");
+t("/img/{set}/logo.png still serves set logos", logo.status === 200 && logo.headers.get("content-type") === "image/webp");
 globalThis.fetch = realFetch;
 
 // Workers have no Buffer. The icons must build without it (live /favicon.ico threw error 1101).

@@ -6,6 +6,8 @@ import { ROOT_CSS, logoHtml } from "./design.mjs";
 import { loadJson } from "./data.mjs";
 import { queryShardIds } from "./search-shards.mjs";
 import { createRank } from "./catalog-rank.mjs";
+import { brandedTile, feedFaceSrc, sealedCutoutSrc } from "./catalogue-image.mjs";
+import { publishedLogoPath } from "./open-set-logos.mjs";
 
 const { expandQuery, rankRows } = createRank();
 
@@ -120,6 +122,13 @@ function safeHref(href) {
   return "";
 }
 
+function safeLogo(logo) {
+  const s = String(logo || "");
+  if (/^\/img\/[a-z0-9]+\/logo\.png$/i.test(s)) return "/img/" + s.split("/")[2].toLowerCase() + "/logo.png";
+  if (s.startsWith("https://") && !s.includes(" ")) return s;
+  return "";
+}
+
 export function prepareExploreRow(raw) {
   if (!raw || typeof raw !== "object") return null;
   const kind = KINDS.includes(raw.kind) ? raw.kind : "";
@@ -143,6 +152,9 @@ export function prepareExploreRow(raw) {
     href: safeHref(raw.href),
     num: clean(raw.num),
   };
+  if (raw.id) row.id = String(raw.id).slice(0, 80);
+  const logo = safeLogo(raw.logo);
+  if (logo) row.logo = logo;
   const price = Number(raw.price);
   if (Number.isFinite(price) && price > 0) row.price = price;
   if (kind === "sealed") {
@@ -193,6 +205,7 @@ export function catalogRows({ sets = null, products = [], listings = null } = {}
       dateKind: "released",
       priceAsOf: DAY.test(priceAsOf) ? priceAsOf : "",
       href: /^[a-z0-9-]+$/.test(slug) ? "/sets/" + slug : "",
+      logo: publishedLogoPath(slug, set.logo),
     });
   }
   const index = listingIndex(listings);
@@ -280,7 +293,26 @@ function pageHref(view, page) {
 
 const KIND_LABEL = { set: "Set", sealed: "Sealed", single: "Single" };
 
-function rowHtml(row) {
+function rowFace(row, ctx, index) {
+  const load = index < 4 ? 'loading="eager"' : 'loading="lazy"';
+  let hit = { src: "", alts: [] };
+  if (row.kind === "set") {
+    if (row.logo) hit = { src: row.logo, alts: [] };
+  } else {
+    const cut = row.kind === "sealed" ? sealedCutoutSrc(row, ctx.cutouts) : null;
+    const face = cut || feedFaceSrc({ id: row.id, kind: row.kind, name: row.name }, ctx.images || {});
+    if (face && face.src) hit = face;
+  }
+  if (hit.src) {
+    const alts = (hit.alts || []).filter((u) => /^[A-Za-z0-9:/._?=&%-]+$/.test(String(u)));
+    const alt = alts.length ? ` data-alts="${esc(alts.join("|"))}"` : "";
+    return `<img class="ex-img" alt="" width="64" height="64" ${load} decoding="async" src="${esc(hit.src)}"${alt} onerror="exMiss(this)">`;
+  }
+  const kind = row.kind === "set" ? "logo" : row.kind === "sealed" ? "sealed" : "row";
+  return brandedTile(kind, { kind: row.kind, name: row.name });
+}
+
+function rowHtml(row, ctx, index) {
   const title = row.href ? `<a href="${esc(row.href)}">${esc(row.name)}</a>` : esc(row.name);
   const detail = row.detail ? `<p class="ex-detail">${esc(row.detail)}</p>` : "";
   const counted = row.kind === "sealed" && row.listingsCounted != null
@@ -294,7 +326,13 @@ function rowHtml(row) {
     ? (row.priceAsOf && row.source ? `Source: ${row.source}. Prices as of ${row.priceAsOf}.` : "")
     : `Source: ${row.source}`;
   const sourceHtml = sourceLine ? `<p class="ex-src">${esc(sourceLine)}</p>` : "";
-  return `<article class="ex-row" data-kind="${esc(row.kind)}" data-source="${esc(row.source)}" data-date="${esc(row.date)}" data-date-kind="${esc(row.dateKind)}"><p class="ex-k">${KIND_LABEL[row.kind]}</p><h2>${title}</h2>${detail}${counted}${sourceHtml}<p class="ex-date">${esc(dateLine)}</p></article>`;
+  const priceText = Number(row.price) > 0
+    ? "$" + Number(row.price).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    : "";
+  const price = priceText ? `<p class="ex-price">${esc(priceText)}</p>` : "";
+  const ident = [row.name, row.num, row.kind === "set" ? "" : row.detail, priceText].filter(Boolean);
+  const identHtml = ident.length > 1 ? `<p class="ex-id">${esc(ident.join(" · "))}</p>` : "";
+  return `<article class="ex-row" data-kind="${esc(row.kind)}" data-source="${esc(row.source)}" data-date="${esc(row.date)}" data-date-kind="${esc(row.dateKind)}"><div class="ex-face">${rowFace(row, ctx, index)}</div><div class="ex-copy"><p class="ex-k">${KIND_LABEL[row.kind]}</p><h2>${title}</h2>${identHtml}${detail}${price}${counted}${sourceHtml}<p class="ex-date">${esc(dateLine)}</p></div></article>`;
 }
 
 const CSS = `
@@ -305,11 +343,18 @@ const CSS = `
 .ex-form input,.ex-form select,.ex-form button{box-sizing:border-box;min-height:44px;min-width:44px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:16px/1.2 var(--sans);padding:0 12px;width:100%}
 .ex-form button{background:var(--brand);color:var(--brand-ink);font-weight:600}
 .ex-count-line{color:var(--dim);margin:0 0 10px}
-.ex-row{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:0 0 10px}
+.ex-row{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:0 0 10px}
+.ex-face{width:64px;min-width:64px}
+.ex-face img,.ex-img{width:64px;height:64px;max-width:100%;object-fit:contain;border-radius:10px;background:var(--paper);display:block}
+.ex-face .tile{width:64px;max-width:64px;height:64px;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:10px;background:var(--brand);color:var(--ink);border:1px solid var(--ink);padding:4px;font:600 8px/1.1 var(--sans);text-align:center}
+.ex-ph{width:64px;height:64px;border-radius:10px;background:var(--brand);border:1px solid var(--ink)}
+.ex-copy{min-width:0}
+.ex-id{margin:0 0 4px;font-size:14px;line-height:1.35;overflow-wrap:anywhere}
 .ex-k{margin:0 0 4px;color:var(--ink);font:600 12px/1 var(--sans);letter-spacing:.04em}
-.ex-row h2{font-family:Georgia,"Times New Roman",serif;font-weight:500;font-size:22px;line-height:1.25;margin:0 0 4px}
+.ex-row h2{font-family:Georgia,"Times New Roman",serif;font-weight:500;font-size:22px;line-height:1.25;margin:0 0 4px;overflow-wrap:anywhere}
 .ex-row h2 a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
-.ex-detail,.ex-count{margin:0 0 4px}
+.ex-detail,.ex-count,.ex-price{margin:0 0 4px}
+.ex-price{font-weight:600}
 .ex-src,.ex-date{margin:0;color:var(--dim);font-size:14px}
 .ex-pages{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 0}
 .ex-pages a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none}
@@ -321,8 +366,12 @@ const CSS = `
 }
 `;
 
-export function renderExplore(rows, query = {}) {
+export function renderExplore(rows, query = {}, ctx = {}) {
   const view = exploreView(rows, query);
+  const faceCtx = {
+    images: ctx && ctx.images && typeof ctx.images === "object" ? ctx.images : {},
+    cutouts: ctx && ctx.cutouts ? ctx.cutouts : null,
+  };
   const kindOptions = [["", "All"], ["set", "Set"], ["sealed", "Sealed"], ["single", "Single"]]
     .map(([id, label]) => `<option value="${id}"${id === view.kind ? " selected" : ""}>${label}</option>`)
     .join("");
@@ -342,8 +391,18 @@ export function renderExplore(rows, query = {}) {
   const pages = view.pages > 1
     ? `<nav class="ex-pages" aria-label="Pages">${view.page > 1 ? `<a href="${esc(pageHref(view, view.page - 1))}">Previous</a>` : ""}<span>Page ${view.page} of ${view.pages}</span>${view.page < view.pages ? `<a href="${esc(pageHref(view, view.page + 1))}">Next</a>` : ""}</nav>`
     : "";
-  const list = view.rows.map(rowHtml).join("");
-  return `<style>${ROOT_CSS}${CSS}</style><main id="main" tabindex="-1" class="wrap ex">
+  const list = view.rows.map((row, index) => rowHtml(row, faceCtx, index)).join("");
+  return `<style>${ROOT_CSS}${CSS}</style><script>
+function exMiss(img){
+  var rest=String(img.getAttribute("data-alts")||"").split("|").filter(Boolean);
+  if(rest.length){ img.setAttribute("data-alts", rest.slice(1).join("|")); img.src=rest[0]; return; }
+  var d=document.createElement("div");
+  d.className="ex-ph";
+  d.setAttribute("role","img");
+  d.setAttribute("aria-label","Catch'em");
+  if(img.replaceWith) img.replaceWith(d);
+}
+</script><main id="main" tabindex="-1" class="wrap ex">
 <h1>Explore</h1>
 <p class="ex-lead">Sets, sealed products, and singles. A set shows its release date. A product shows the price file date.</p>
 <form class="ex-form" method="get" action="/explore" role="search">

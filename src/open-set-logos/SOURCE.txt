@@ -1,0 +1,33 @@
+Open set logos stored 2026-12-08.
+The logo route serves these bytes from the worker before the catalogue plate.
+Open logos are WebP copies of images.pokemontcg.io or api.tcgdex.net files.
+A set with no open logo gets a designed PNG name tile: ink #161616 on brand #FFD23F.
+No TCGplayer, eBay, Collectr, or Shiny scrape.
+
+xy11  11106 bytes  320x106  image/webp  Steam Siege logo from images.pokemontcg.io/xy11/logo.png  fetched https://images.pokemontcg.io/xy11/logo.png
+smpromos  5656 bytes  155x140  image/webp  SM Promos logo from images.pokemontcg.io/smp/logo.png (site id smpromos, host id smp)  fetched https://images.pokemontcg.io/smp/logo.png
+me1  7620 bytes  320x65  image/webp  ME01 Mega Evolution logo from images.pokemontcg.io/me1/logo.png  fetched https://images.pokemontcg.io/me1/logo.png
+me2  17294 bytes  320x138  image/webp  ME02 Phantasmal Flames logo from images.pokemontcg.io/me2/logo.png  fetched https://images.pokemontcg.io/me2/logo.png
+me2pt5  10592 bytes  274x140  image/webp  Ascended Heroes logo from api.tcgdex.net set me02.5 (site id me2pt5)  fetched https://assets.tcgdex.net/en/me/me02.5/logo.png
+me3  9580 bytes  320x128  image/webp  Perfect Order logo from api.tcgdex.net set me03 (site id me3)  fetched https://assets.tcgdex.net/en/me/me03/logo.png
+me4  13186 bytes  320x92  image/webp  Chaos Rising logo from api.tcgdex.net set me04 (site id me4)  fetched https://assets.tcgdex.net/en/me/me04/logo.png
+me5  10462 bytes  320x92  image/webp  Pitch Black logo from api.tcgdex.net set me05 (site id me5)  fetched https://assets.tcgdex.net/en/me/me05/logo.png
+me55  7164 bytes  257x140  image/webp  30th Celebration logo from api.tcgdex.net set 30th (site id me55)  fetched https://assets.tcgdex.net/en/me/30th/logo.png
+me6  3728 bytes  image/png  Designed name tile (Delta Reign). No logo on images.pokemontcg.io/me6 or api.tcgdex.net set me06. Checked 2026-12-08.
+mep  5137 bytes  image/png  Designed name tile (Mega Evolution Promo). No logo on api.tcgdex.net set mep. Checked 2026-12-08.
+mee  5254 bytes  image/png  Designed name tile (Mega Evolution Energies). No logo on api.tcgdex.net set mee. Checked 2026-12-08.
+me07flowingfists  3706 bytes  image/png  Designed name tile (Flowing Fists). No allowed logo on file. Checked 2026-12-08.
+svscarletandvioletpromocards  5302 bytes  image/png  Designed name tile (SV Promo Cards). Catalogue plate was the generic logo. Checked 2026-12-08.
+svescarletandvioletenergies  4177 bytes  image/png  Designed name tile (SV Energies). Catalogue plate was the generic logo. Checked 2026-12-08.
+swshswordandshieldpromocards  5628 bytes  image/png  Designed name tile (SWSH Promo Cards). Catalogue plate was the generic logo. Checked 2026-12-08.
+bwtrainerkitexcadrillandzoroark  5611 bytes  image/png  Designed name tile (BW Trainer Kit: Excadrill and Zoroark). No open trainer kit logo. Checked 2026-12-08.
+dptrainerkitmanaphyandlucario  5541 bytes  image/png  Designed name tile (DP Trainer Kit: Manaphy and Lucario). No open trainer kit logo. Checked 2026-12-08.
+extrainerkit1latiasandlatios  4485 bytes  image/png  Designed name tile (EX Trainer Kit: Latias and Latios). No open trainer kit logo. Checked 2026-12-08.
+extrainerkit2plusleandminun  4723 bytes  image/png  Designed name tile (EX Trainer Kit: Plusle and Minun). No open trainer kit logo. Checked 2026-12-08.
+hgsstrainerkitgyaradosandraichu  6206 bytes  image/png  Designed name tile (HGSS Trainer Kit: Gyarados and Raichu). No open trainer kit logo. Checked 2026-12-08.
+smtrainerkitalolansandslashandalolanninetales  5061 bytes  image/png  Designed name tile (SM Trainer Kit: Sandslash and Ninetales). No open trainer kit logo. Checked 2026-12-08.
+smtrainerkitlycanrocandalolanraichu  5557 bytes  image/png  Designed name tile (SM Trainer Kit: Lycanroc and Raichu). No open trainer kit logo. Checked 2026-12-08.
+xytrainerkitbisharpandwigglytuff  6469 bytes  image/png  Designed name tile (XY Trainer Kit: Bisharp and Wigglytuff). No open trainer kit logo. Checked 2026-12-08.
+xytrainerkitlatiasandlatios  4724 bytes  image/png  Designed name tile (XY Trainer Kit: Latias and Latios). No open trainer kit logo. Checked 2026-12-08.
+xytrainerkitpikachulibreandsuicune  6657 bytes  image/png  Designed name tile (XY Trainer Kit: Pikachu Libre and Suicune). No open trainer kit logo. Checked 2026-12-08.
+xytrainerkitsylveonandnoivern  5684 bytes  image/png  Designed name tile (XY Trainer Kit: Sylveon and Noivern). No open trainer kit logo. Checked 2026-12-08.

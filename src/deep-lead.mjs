@@ -1,0 +1,34 @@
+// Lead Deep Read: one heading and one picture. The picture is the top item's
+// art when that file has one. No second copy of the heading under the title.
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => {
+    if (c === "&") return "&" + "amp;";
+    if (c === "<") return "&" + "lt;";
+    if (c === ">") return "&" + "gt;";
+    if (c === '"') return "&" + "quot;";
+    return "&" + "#39;";
+  });
+}
+
+export function leadImageFromCards(card) {
+  const faces = Array.isArray(card && card.lineCards) ? card.lineCards : [];
+  for (const row of faces) {
+    const pics = Array.isArray(row && row.cards) ? row.cards : (row && row.image ? [{ image: row.image }] : []);
+    for (const pic of pics) {
+      const src = String(pic && pic.image || "");
+      if (src.charAt(0) === "/" || src.indexOf("https://") === 0) return src;
+    }
+  }
+  const own = String(card && (card.image || card.logo) || "");
+  if (own.charAt(0) === "/" || own.indexOf("https://") === 0) return own;
+  return "";
+}
+
+export function deepLeadMarkup(heading, imageSrc) {
+  const head = String(heading || "");
+  const src = String(imageSrc || "");
+  const ok = src.charAt(0) === "/" || src.indexOf("https://") === 0;
+  const img = ok ? `<img class="deep-lead-img" alt="" width="72" height="100" loading="eager" decoding="async" src="${esc(src)}">` : "";
+  return img + "<h2>" + esc(head) + "</h2>";
+}

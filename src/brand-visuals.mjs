@@ -576,7 +576,7 @@ export const BRAND_CSS = `
 .bv-stage img,.bv-ph{width:auto;max-width:64px;display:block;object-fit:contain;object-position:center bottom;border-radius:8px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.65)) drop-shadow(0 0 1px rgba(0,0,0,.4))}
 .bv-ph{width:62%;min-width:28px;border-radius:10px;background:var(--paper)}
 .bv-copy{display:flex;flex-direction:column;min-width:0;padding-bottom:4px;overflow:hidden}
-.bv-copy strong{font-weight:600;font-size:14px;line-height:1.25;font-family:${BRAND.font};letter-spacing:-0.02em;white-space:normal;overflow-wrap:break-word;word-break:normal;hyphens:none;-webkit-hyphens:none}
+.bv-copy strong{font-weight:600;font-size:14px;line-height:1.25;font-family:${BRAND.font};letter-spacing:-0.02em;white-space:normal;overflow-wrap:normal;word-break:normal;hyphens:none;-webkit-hyphens:none}
 .bv-row a,.bv-row a:visited,.bv-row a:hover,a.po-make,a.po-make:visited,a.po-make:hover{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
 .bv-copy > span:not(.bv-mom){color:${BRAND.dim};font:12px/1.3 ${BRAND.font}}
 .bv-mom{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
@@ -600,10 +600,10 @@ export const BRAND_CSS = `
 .bv-shares{display:grid;gap:14px;margin-top:22px}
 @media (max-width:1023px){.bv-heat{--name-w:196px}}
 @media (max-width:520px){
-.bv-heat{--name-w:148px}
+.bv-heat{--name-w:180px}
 .bv-scroll{overflow:auto;overflow-x:auto;-webkit-overflow-scrolling:touch}
-.bv-heat{min-width:calc(148px + var(--m) * 78px)}
-.bv-head,.bv-row{grid-template-columns:148px repeat(var(--m),minmax(72px,1fr))}
+.bv-heat{min-width:calc(180px + var(--m) * 78px)}
+.bv-head,.bv-row{grid-template-columns:180px repeat(var(--m),minmax(72px,1fr))}
 .bv-hh{min-height:32px;font-size:11px;line-height:1.15}
 .bv-hh:first-child,.bv-name{position:sticky;left:0;z-index:2;background:var(--surface)}
 .bv-name{min-height:72px;margin-top:0;box-shadow:6px 0 8px -6px rgba(0,0,0,.55);overflow:hidden}

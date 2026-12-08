@@ -280,7 +280,7 @@ function momentumCard(m) {
   const sc = svg ? sparkScale(m.series, m.from, m.to) : null;
   const lvl = (v) => (Math.round(Number(v) * 10) / 10).toLocaleString("en-US", { maximumFractionDigits: 1 });
   const chart = svg && sc
-    ? `<div class="rd-spark-wrap">${svg}<span class="rd-yl rd-yl-t">${esc(lvl(sc.max))}</span><span class="rd-yl rd-yl-b">${esc(lvl(sc.min))}</span></div><div class="rd-spark-x"><span>${esc(dayLabel(sc.from))}</span><span>${esc(dayLabel(sc.to))}</span></div><p class="muted">${esc(`Index level, ${lvl(sc.start)} on ${shortDay(sc.from)} to ${lvl(sc.end)} on ${shortDay(sc.to)}. The labels at the left are the highest and lowest level in the window.`)}</p>`
+    ? `<div class="rd-spark-wrap">${svg}<span class="rd-yl rd-yl-t">${esc(lvl(sc.max))}</span> <span class="rd-yl rd-yl-b">${esc(lvl(sc.min))}</span></div><div class="rd-spark-x"><span>${esc(dayLabel(sc.from))}</span> to <span>${esc(dayLabel(sc.to))}</span></div><p class="muted">${esc(`Index level, ${lvl(sc.start)} on ${shortDay(sc.from)} to ${lvl(sc.end)} on ${shortDay(sc.to)}. The labels at the left are the highest and lowest level in the window.`)}</p>`
     : svg;
   const slug = /^[a-z0-9-]+$/.test(String(m.slug || "")) ? m.slug : "";
   const hash = m.kind === "sealed" ? "sealed-chart" : "single-chart";

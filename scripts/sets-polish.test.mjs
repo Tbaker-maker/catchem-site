@@ -10,6 +10,8 @@ t("30th Celebration goes to the subline", splitName("Pikachu - 001/030 (30th Cel
 t("row number wins over the name suffix", splitName("Misty's Psyduck - 193/182", "193/182").num === "193/182" && splitName("Misty's Psyduck - 193/182", "193/182").title === "Misty's Psyduck");
 t("plain names untouched", splitName("Charizard ex", "").title === "Charizard ex" && !splitName("Charizard ex", "").variants.length);
 t("hyphen inside a name is kept", splitName("Ho-Oh ex", "").title === "Ho-Oh ex");
+const vance = splitName("Oricorio - 2023 (Vance Kelley)", "042/264");
+t("a championship year stays in the name and the printed number stays", vance.title === "Oricorio - 2023" && vance.num === "042/264" && vance.variants.join() === "Vance Kelley");
 const sets = renderSets({ sets: [
   { slug: "mee-mega-evolution-energies", name: "MEE: Mega Evolution Energies", era: "Mega Evolution", logo: "/img/mee/logo.png", single: 16, sealed: 0 },
   { slug: "jumbo-cards", name: "Jumbo Cards", era: "Promos", logo: "/img/jumbocards/logo.png", single: 1, sealed: 0 },

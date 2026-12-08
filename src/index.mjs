@@ -79,6 +79,7 @@ import { paintPublicHtml, premiumMode } from "./premium-mode.mjs";
 import { openAccess } from "./open-access.mjs";
 import { exploreOn, exploreResponse, paintExplore } from "./explore-page.mjs";
 import { loadExploreRows, renderExplore } from "./explorer.mjs";
+import { openLogo, publishedLogoPath } from "./open-set-logos.mjs";
 import { renderToolsPage } from "./tools.mjs";
 import { handlePremiumRequest, noteConverted, renderWaitlistPage } from "./premium-waitlist.mjs";
 
@@ -810,7 +811,7 @@ export async function renderPath(pathname, fetchImpl = fetch, opts = {}) {
       const extra = await setFeatureHtml(slug, fetchImpl);
       const meterDoc = await loadJson("market-meter.json", fetchImpl).catch(() => null);
       const meterHtml = gaugeHtml(meterDoc?.sets?.[slug], { href: `/meter?set=${encodeURIComponent(slug)}`, asOf: meterDoc?.asOf, published: meterDoc?.published !== false, kicker: setDoc?.name || "Set" });
-      return html(renderSetShell(slug, stamp, { ...pageOpts, title: setDoc?.name, meterHtml, ...extra }));
+      return html(renderSetShell(slug, stamp, { ...pageOpts, title: setDoc?.name, logo: publishedLogoPath(slug, setDoc?.logo), meterHtml, ...extra }));
     } catch {
       if (SET_PAIRS[slug]) {
         const valueDoc = await loadJson(`set-value/${slug}.json`, fetchImpl).catch(() => null);
@@ -1250,8 +1251,12 @@ export async function renderPath(pathname, fetchImpl = fetch, opts = {}) {
   }
   if (kind === "search") return html(renderSearch(pageOpts));
   if (kind === "explore") {
-    const rows = await loadExploreRows(fetchImpl, { q: opts.q || "", kind: opts.kind || "" });
-    return html(pageChrome("Explore", renderExplore(rows, { q: opts.q || "", kind: opts.kind || "", sort: opts.sort || "", page: opts.page || "" }), "Explore", stamp, "", pageOpts.feed === true));
+    const [rows, images, cutouts] = await Promise.all([
+      loadExploreRows(fetchImpl, { q: opts.q || "", kind: opts.kind || "" }),
+      catalogueMap(fetchImpl),
+      sealedCutoutsDoc(fetchImpl),
+    ]);
+    return html(pageChrome("Explore", renderExplore(rows, { q: opts.q || "", kind: opts.kind || "", sort: opts.sort || "", page: opts.page || "" }, { images, cutouts }), "Explore", stamp, "", pageOpts.feed === true));
   }
   if (kind === "watch") return html(renderWatch(stamp, pageOpts));
   if (kind === "receipts") return home302();
@@ -1330,7 +1335,7 @@ export async function renderPath(pathname, fetchImpl = fetch, opts = {}) {
     for (const set of setsDoc?.sets || []) {
       if (!set || !set.slug) continue;
       if (set.era) eras[set.slug] = set.era;
-      if (set.logo) logos[set.slug] = set.logo;
+      if (set.logo || set.slug === "me-mega-evolution-promo") logos[set.slug] = publishedLogoPath(set.slug, set.logo);
     }
     return html(pageChrome("Rip value", ripBody(doc, { eras, logos, products: redirects?.products }), "Rip value", stamp, "", pageOpts.feed === true));
   }
@@ -1914,12 +1919,17 @@ async function cardHero(request, url, ctx) {
 export default worker;
 
 
-// /img/{setId}/logo.png: Post Office catalogue file in Catchem-data first,
-// then the same id on images.pokemontcg.io (already in IMAGE_HOSTS). Else 404.
+// /img/{setId}/logo.png: a stored open logo or designed name tile first,
+// then the Post Office catalogue file, then images.pokemontcg.io. Else 404.
 export async function handleSetLogo(request, pathname, fetchImpl = fetch) {
   const m = pathname.match(/^\/img\/([a-z0-9]+)\/logo\.png$/);
   const miss = () => new Response(null, { status: 404, headers: { "cache-control": "no-store" } });
   if (!m) return miss();
+  const local = openLogo(m[1]);
+  if (local && local.bytes && local.bytes.length > 32) {
+    const headers = { "content-type": local.type || "image/png", "cache-control": "public, max-age=86400" };
+    return new Response(request.method === "HEAD" ? null : local.bytes, { status: 200, headers });
+  }
   const headers = { "content-type": "image/png", "cache-control": "public, max-age=86400" };
   try {
     const hit = await fetchRepo(`research/assets/img/${m[1]}/logo.png`, fetchImpl, { cf: { cacheTtl: 3600 } });

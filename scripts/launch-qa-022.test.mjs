@@ -19,7 +19,7 @@ t("the first feed card paints before the network wait", boot.includes("paintLead
 t("the feed skeleton is a visible panel and the page does not say Loading", /\.skel-card\{[^}]*background:var\(--surface\)[^}]*border:1px solid var\(--line\)/.test(ui) && !ui.includes(">Loading"));
 t("Up next keeps the title beside the image and the Same line in its own block", ui.includes(".up-strip .fl-row{display:grid;grid-template-columns:84px minmax(0,1fr)") && ui.includes(".fl-bits{flex:0 0 auto;width:100%") && ui.includes('class="fl-why"') && ui.includes("hyphens:none"));
 t("a null change is still collecting", moveText(null) === "still collecting" && !String(moveText(null)).includes("null"));
-t("heatmap names break on words only", /\.bv-copy strong\{[^}]*overflow-wrap:break-word[^}]*word-break:normal[^}]*hyphens:none/.test(BRAND_CSS) && !BRAND_CSS.includes("hyphens:auto") && !BRAND_CSS.includes("break-all") && !BRAND_CSS.includes("overflow-wrap:anywhere"));
+t("heatmap names wrap on spaces only", /\.bv-copy strong\{[^}]*overflow-wrap:normal[^}]*word-break:normal[^}]*hyphens:none/.test(BRAND_CSS) && !BRAND_CSS.includes("hyphens:auto") && !BRAND_CSS.includes("break-all") && !BRAND_CSS.includes("overflow-wrap:anywhere") && !BRAND_CSS.includes("overflow-wrap:break-word"));
 t("chart dates and percents are separate spans with a gap", PRODUCT_CHART_CSS.length > 0 && HISTORY_CSS.includes(".hc-date{display:flex;flex-wrap:wrap") && HISTORY_CSS.includes(".hc-axis{display:flex;flex-wrap:wrap") && HISTORY_CSS.includes("gap:4px 12px") && ui.includes("since "));
 
 function chromePath() {
@@ -65,7 +65,7 @@ const chart = productChart({
 const chartHtml = `<!doctype html><html><head><meta charset="utf-8"><style>:root{--paper:#F7F5F0;--surface:#fff;--veil:rgba(22,22,22,.06);--line:#E4E0D6;--ink:#161616;--dim:#5C564C;--up:#0B7A43;--down:#C2261D;--brand:#FFD23F;--accent:#161616;--sans:Inter,system-ui,sans-serif;--serif:Georgia,serif}${HISTORY_CSS}</style></head><body style="margin:0;background:#F7F5F0">${chart}</body></html>`;
 
 const heatHtml = `<!doctype html><html><head><meta charset="utf-8"><style>${BRAND_CSS}
-.probe{width:148px}.wide{width:224px}
+.probe{width:180px}.wide{width:224px}
 </style></head><body>
 <div class="bv-name probe"><span class="bv-copy"><strong>Phantasmal Flames Elite Trainer Box</strong><span>Sealed</span></span></div>
 <div class="bv-name wide"><span class="bv-copy"><strong>Champion's Path</strong><span>Sealed</span></span></div>

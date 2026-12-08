@@ -9,7 +9,7 @@ export function splitName(name, num) {
     var p = s.match(/\s*\(([^()]+)\)\s*$/);
     if (p) { variants.unshift(p[1].trim()); s = s.slice(0, p.index).trim(); continue; }
     var d = s.match(/\s+-\s+([A-Za-z]{0,6}\d+[A-Za-z]?(?:\/[A-Za-z]{0,6}\d+)?)\s*$/);
-    if (d) { found = found || d[1]; s = s.slice(0, d.index).trim(); continue; }
+    if (d && !/^(?:19|20)\d{2}$/.test(d[1])) { found = found || d[1]; s = s.slice(0, d.index).trim(); continue; }
     break;
   }
   var n = String(num == null ? "" : num).trim() || found;

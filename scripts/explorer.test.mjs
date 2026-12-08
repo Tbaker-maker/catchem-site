@@ -64,6 +64,44 @@ const second = renderExplore(many, { sort: "name", page: 2 });
 t("page size is 25", articles(first).length === PAGE_SIZE && !first.includes("Card 26") && first.includes(">Next</a>") && articles(second).length === 1 && second.includes("Card 26"));
 t("copy stays plain", !/[\u2014\u2013]/.test(all) && !/\bsold\b/i.test(all) && !/Collectr/i.test(all) && all.includes("min-height:44px"));
 
+const vance = renderExplore([{
+  kind: "single",
+  id: "tcgcsv-541813",
+  name: "Oricorio - 2023 (Vance Kelley)",
+  detail: "World Championship Decks",
+  num: "042/264",
+  price: 0.83,
+  source: "TCGplayer market",
+  date: "2026-12-07",
+  dateKind: "prices",
+  href: "/c/tcgcsv-541813",
+}], { q: "oricorio" });
+t("a championship row keeps the full name, printed number, set and price", vance.includes("Oricorio - 2023 (Vance Kelley)") && vance.includes("042/264") && vance.includes("World Championship Decks") && vance.includes("$0.83") && vance.includes('class="ex-id"') && !vance.includes(">Vance Kelley<"));
+t("a row with no catalogue photo still has a face", vance.includes('class="ex-face"') && (vance.includes("<img") || vance.includes('class="tile')));
+const one51 = renderExplore([{
+  kind: "set",
+  name: "Scarlet & Violet 151",
+  detail: "Scarlet & Violet",
+  source: "TCGplayer market",
+  date: "2023-09-22",
+  dateKind: "released",
+  href: "/sets/sv-scarlet-and-violet-151",
+  logo: "/img/sv3pt5/logo.png",
+}], { q: "151" });
+t("a set search shows the set logo", one51.includes('class="ex-img"') && one51.includes('src="/img/sv3pt5/logo.png"') && one51.includes('loading="eager"'));
+const lazyRows = Array.from({ length: 6 }, (_, i) => ({
+  kind: "single",
+  id: "tcgcsv-" + (8000 + i),
+  name: "Lazy " + i,
+  source: "TCGplayer market",
+  date: "2026-12-07",
+  dateKind: "prices",
+  href: "/c/tcgcsv-" + (8000 + i),
+  logo: "",
+}));
+const lazyHtml = renderExplore(lazyRows, {}, { images: { "tcgcsv-8000": "/cards/a.png", "tcgcsv-8005": "/cards/f.png" } });
+t("only the first rows load immediately", (lazyHtml.match(/loading="eager"/g) || []).length <= 4 && lazyHtml.includes('loading="lazy"'));
+
 const built = catalogRows({
   sets: {
     source: "TCGplayer market",
