@@ -38,7 +38,7 @@ export function setTile(set) {
   return `<span class="set-tile" role="img" aria-label="${esc(name)}"><span class="set-tile-name">${esc(name)}</span></span>`;
 }
 
-export const SET_TILE_CSS = `.set-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%;aspect-ratio:220/72;min-height:72px;box-sizing:border-box;padding:10px 14px;border-radius:16px;background:radial-gradient(120% 140% at 0% 0%,rgba(217,183,121,.22),transparent 55%),linear-gradient(135deg,var(--ink),var(--ink));border:1px solid rgba(217,183,121,.35);overflow:hidden}
+export const SET_TILE_CSS = `.set-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%;aspect-ratio:220/72;min-height:72px;box-sizing:border-box;padding:10px 14px;border-radius:16px;background:var(--brand);border:1px solid var(--ink);overflow:hidden}
 .set-tile img{max-width:70%;max-height:44px;width:auto;height:auto;object-fit:contain}
-.set-tile-name{font:650 15px/1.25 var(--sans);color:var(--accent);text-align:center;letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.set-pill{display:inline-flex;align-items:center;min-height:24px;max-width:100%;padding:0 10px;border-radius:999px;background:rgba(217,183,121,.16);color:var(--accent);font:600 12px/1.2 var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}`;
+.set-tile-name{font:650 15px/1.25 var(--sans);color:var(--ink);text-align:center;letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.set-pill{display:inline-flex;align-items:center;min-height:24px;max-width:100%;padding:0 10px;border-radius:999px;background:var(--paper);color:var(--ink);font:600 12px/1.2 var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}`;

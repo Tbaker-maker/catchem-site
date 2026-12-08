@@ -59,6 +59,7 @@ export function normalizeHolding(raw) {
     listingsAsOf: kind === "sealed" && dayOk(raw?.listingsAsOf) ? String(raw.listingsAsOf) : "",
     set: String(raw?.set || "").replace(/\s+/g, " ").trim().slice(0, 80),
     setSlug: /^[a-z0-9-]+$/.test(String(raw?.setSlug || "")) ? String(raw.setSlug) : "",
+    num: /^[A-Za-z0-9][A-Za-z0-9./-]{0,23}$/.test(String(raw?.num || "").trim()) ? String(raw.num).trim().slice(0, 24) : "",
     href: kind === "sealed" ? `/p/${id}` : `/c/${id}`,
   };
 }
@@ -1027,7 +1028,8 @@ function paint(rows, summary){
     var idm=String(row.id||row.sku||"").match(/tcgcsv-(\\d+)/);
     var shape={ kind:kind, image:idm?"/api/card-img?pid="+idm[1]:"", placeholder:!idm };
     var priceBit=money(row.price)||"Price not on file";
-    card.innerHTML="<div class=\\"saved-top\\">"+artHtml(shape)+"<div class=\\"saved-copy\\"><h3><a href=\\""+esc(row.href||"#")+"\\" data-view=\\""+esc(row.id)+"\\">"+esc(row.name)+"</a></h3><span hidden data-po-slot data-po-id=\\""+esc(row.id)+"\\" data-kind=\\""+kind+"\\"></span><p><span class=\\"hit-tag\\">"+(kind==="sealed"?"Sealed":"Single")+"</span></p><p class=\\"hit-price\\">"+esc(priceBit)+" x "+esc(row.qty)+esc(cond)+"</p><p class=\\"hit-set\\">"+esc(row.set||"")+"</p><p class=\\"muted hit-src\\">"+esc(sourceLine(row))+"</p>"+(listed?"<p class=\\"muted\\">"+esc(listed)+"</p>":"")+imp+"<button type=\\"button\\" class=\\"quiet\\" data-id=\\""+esc(row.id)+"\\">Remove</button></div></div>";
+    var savedTitle=[row.name, row.num].map(function(bit){ return String(bit||"").trim(); }).filter(Boolean).join(" · ");
+    card.innerHTML="<div class=\\"saved-top\\">"+artHtml(shape)+"<div class=\\"saved-copy\\"><h3><a href=\\""+esc(row.href||"#")+"\\" data-view=\\""+esc(row.id)+"\\">"+esc(savedTitle||row.name)+"</a></h3><span hidden data-po-slot data-po-id=\\""+esc(row.id)+"\\" data-kind=\\""+kind+"\\"></span><p><span class=\\"hit-tag\\">"+(kind==="sealed"?"Sealed":"Single")+"</span></p><p class=\\"hit-price\\">"+esc(priceBit)+" x "+esc(row.qty)+esc(cond)+"</p><p class=\\"hit-set\\">"+esc(row.set||"")+"</p><p class=\\"muted hit-src\\">"+esc(sourceLine(row))+"</p>"+(listed?"<p class=\\"muted\\">"+esc(listed)+"</p>":"")+imp+"<button type=\\"button\\" class=\\"quiet\\" data-id=\\""+esc(row.id)+"\\">Remove</button></div></div>";
     card.querySelector("button").onclick=function(){ remove(row.id); };
     card.querySelector("[data-view]").addEventListener("click", function(){ bumpView(row.id); });
     box.appendChild(card);
@@ -1312,6 +1314,18 @@ function sortSaved(rows){
   });
   return copy;
 }
+function identityLine(row){
+  var name=String(row&&row.name||"").trim();
+  var num=String(row&&row.num||"").trim();
+  var setName=String(row&&row.set||"").trim();
+  var price=money(row&&row.price);
+  var bits=[];
+  if(name) bits.push(name);
+  if(num) bits.push(num);
+  if(setName) bits.push(setName);
+  if(price) bits.push(price);
+  return bits.join(" · ");
+}
 function hitButton(row, onPick){
   var b=document.createElement("button");
   b.type="button";
@@ -1325,8 +1339,9 @@ function hitButton(row, onPick){
   var when=hitDate(row.date||row.asOf||"");
   var source=row.source||"TCGplayer market";
   var srcLine=source+(when?", "+when:"");
+  var line=identityLine(row)||row.name||"";
   b.setAttribute("aria-label",(row.name||"Item")+", "+(kind==="sealed"?"Sealed":"Single")+(setLine?", "+setLine:"")+", "+price+", "+srcLine);
-  b.innerHTML=artHtml(row)+"<span><span class=\\"hit-name\\">"+esc(row.name||"")+"</span>"+(setLine?"<span class=\\"hit-set\\">"+esc(setLine)+"</span>":"")+"<span class=\\"hit-tag\\">"+(kind==="sealed"?"Sealed":"Single")+"</span><span class=\\"hit-price\\">"+esc(price)+"</span><span class=\\"hit-src\\">"+esc(srcLine)+"</span></span>";
+  b.innerHTML=artHtml(row)+"<span><span class=\\"hit-name\\">"+esc(line)+"</span>"+(setLine?"<span class=\\"hit-set\\">"+esc(setLine)+"</span>":"")+"<span class=\\"hit-tag\\">"+(kind==="sealed"?"Sealed":"Single")+"</span><span class=\\"hit-price\\">"+esc(price)+"</span><span class=\\"hit-src\\">"+esc(srcLine)+"</span></span>";
   b.onclick=function(){ onPick(row); };
   return b;
 }
@@ -1374,6 +1389,7 @@ function chooseHit(row){
   q.dataset.sku=row.id||row.sku||"";
   q.dataset.set=row.set||"";
   q.dataset.setSlug=row.setSlug||"";
+  q.dataset.num=row.num||"";
   q.dataset.name=row.name||"";
   q.value=row.name||"";
   state.picked=row;
@@ -1499,6 +1515,7 @@ document.getElementById("add-form").onsubmit=function(ev){
     qty:document.getElementById("qty").value, price:found&&found.price!=null?found.price:null, asOf:found?(found.asOf||found.date||""):"",
     change7:found?found.change7:null, change30:found?found.change30:null, change90:found?found.change90:null,
     set:found?(found.set||""):(q.dataset.set||""), setSlug:found?(found.setSlug||""):(q.dataset.setSlug||""),
+    num:found?(found.num||""):(q.dataset.num||""),
     listings:found&&found.listings!=null?found.listings:null, listingsAsOf:found&&found.listingsAsOf?found.listingsAsOf:""
   };
   signedIn().then(function(view){
@@ -1539,7 +1556,7 @@ function holdingFromCat(row){
     condition:kind==="sealed"?null:"NM", qty:1,
     price:Number(row.price)>0?Number(row.price):null, asOf:row.asOf||"",
     change7:row.change7!=null?row.change7:null, change30:row.change30!=null?row.change30:null, change90:row.change90!=null?row.change90:null,
-    set:row.set||"", setSlug:row.setSlug||"",
+    set:row.set||"", setSlug:row.setSlug||"", num:row.num||"",
     listings:row.listings!=null?row.listings:null, listingsAsOf:row.listingsAsOf||"",
     href:(kind==="sealed"?"/p/":"/c/")+row.sku, source:"TCGplayer market price"
   };

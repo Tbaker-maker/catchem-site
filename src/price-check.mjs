@@ -49,7 +49,8 @@ export function money(value) {
   const n = Math.round(Number(value) * 100) / 100;
   if (!Number.isFinite(n)) return "";
   const sign = n < 0 ? "-" : "";
-  return `${sign}$${Math.abs(n).toFixed(2)}`;
+  const abs = Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return `${sign}$${abs}`;
 }
 
 export function pctText(ratio) {

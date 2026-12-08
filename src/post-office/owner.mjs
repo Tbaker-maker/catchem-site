@@ -46,11 +46,12 @@ function esc(s) {
     .replace(/'/g, "&#" + "39;");
 }
 
-export function poSlot(id, kind) {
+export function poSlot(id, kind, opts = {}) {
   const clean = String(id || "").replace(/[^A-Za-z0-9._:-]/g, "");
   if (!clean) return "";
   const k = String(kind || "item").toLowerCase().replace(/[^a-z]/g, "") || "item";
-  return `<span hidden data-po-slot data-po-id="${esc(clean)}" data-kind="${esc(k)}"></span>`;
+  const overflow = opts && opts.overflow ? ' data-po-overflow="1"' : "";
+  return `<span hidden data-po-slot data-po-id="${esc(clean)}" data-kind="${esc(k)}"${overflow}></span>`;
 }
 
 // The boot source must not contain the contiguous studio path or an href to
@@ -96,6 +97,7 @@ export function ownerBootJs() {
     for (var i = 0; i < nodes.length; i++) {
       var el = nodes[i];
       if (el.querySelector("a")) continue;
+      if (el.getAttribute("data-po-overflow") === "1") continue;
       var id = el.getAttribute("data-po-id") || "";
       var kind = el.getAttribute("data-kind") || "";
       var a = document.createElement("a");

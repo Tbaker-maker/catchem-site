@@ -9,7 +9,11 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const BANNED = banGuard("item read", /\bsupply\b/i);
 const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const short = (iso) => (/^\d{4}-\d{2}-\d{2}/.test(iso || "") ? `${months[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}` : "");
-const pp = (n) => (Number(n) > 0 ? "+" : "") + Math.round(Number(n) * 10) / 10 + "%";
+function detailLabel(title) {
+  const t = String(title || "Detail").trim() || "Detail";
+  if ((t === "At the high" || t === "Listings counted") && !t.endsWith(":")) return t + ":";
+  return t;
+}
 
 export function itemReadBlock(f, { skipRip = false, skipRotation = false, skipWindows = false, kind = "", read = null } = {}) {
   if (!f || typeof f !== "object") return "";
@@ -26,7 +30,7 @@ export function itemReadBlock(f, { skipRip = false, skipRotation = false, skipWi
   const detail = extras
     .filter((s) => s && s.text && s.text !== line && !line.includes(s.text) && !BANNED.test(s.text) && !/[\u2014\u2013]/.test(s.text))
     .slice(0, 2)
-    .map((s) => `<p class="ir-detail"><strong>${esc(s.title || "Detail")}</strong> ${esc(s.text)}${s.note ? ` <span class="muted">${esc(s.note)}</span>` : ""}</p>`)
+    .map((s) => `<p class="ir-detail"><strong>${esc(detailLabel(s.title))}</strong> ${esc(s.text)}${s.note ? ` <span class="muted">${esc(s.note)}</span>` : ""}</p>`)
     .join("");
   const all = chips;
   const cardsHtml = fc.ordered || `${fc.range || ""}${fc.cards.join("")}${fc.similar || ""}`;
@@ -52,4 +56,9 @@ const CSS = `.item-read{display:grid;gap:12px;margin:16px 0;padding:16px;border-
 .item-read a.rd-mom{display:block;color:inherit;text-decoration:none;min-height:44px}
 .item-read a.rd-mom:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
 .item-read .rd-spark{display:block;width:100%;height:72px;min-height:72px;max-width:100%;margin:2px 0 8px}
+.item-read .rd-spark-wrap{position:relative}
+.item-read .rd-spark-wrap .rd-spark{margin-bottom:0}
+.item-read .rd-yl{position:absolute;left:4px;font-size:11px;line-height:1.2;padding:1px 5px;border-radius:6px;background:var(--surface);color:var(--dim);border:1px solid var(--veil)}
+.item-read .rd-yl-t{top:2px}.item-read .rd-yl-b{bottom:2px}
+.item-read .rd-spark-x{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--dim);margin:2px 0 6px}
 .item-read .rd-cards{display:grid;gap:10px}@media(min-width:800px){.item-read .rd-cards{grid-template-columns:1fr 1fr}}`;

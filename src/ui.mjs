@@ -6,6 +6,7 @@ import { artType, artTypeSource } from "./art-type.mjs";
 import { marketOverMsrp, msrpSourceLabel } from "./msrp.mjs";
 import { REFUND_LINE } from "./policy.mjs";
 import { splitName, itemTitle } from "./display-name.mjs";
+import { leadImageFromCards } from "./deep-lead.mjs";
 import { needsTile, setTile, SET_TILE_CSS } from "./set-tile.mjs";
 import { historyChart, mergeHistory, HISTORY_CSS, HISTORY_JS } from "./history-chart.mjs";
 import { productChart } from "./product-chart.mjs";
@@ -1936,14 +1937,16 @@ function setRotationBlock(slug) {
 export function renderSetShell(slug, stamp, opts = {}) {
   // The h1 is the set name from the first byte. The page script later writes the same name again.
   const setName = String(opts.title || "").trim() || "Set";
-  const body = `<main id="main" tabindex="-1" class="wrap"><h1 id="title">${esc(setName)}</h1>
+  const logoOk = /^\/img\/[a-z0-9]+\/logo\.png$/i.test(String(opts.logo || ""));
+  const logoImg = logoOk ? `<img class="set-head-logo" alt="" width="112" height="40" decoding="async" src="${esc(opts.logo)}">` : "";
+  const body = `<main id="main" tabindex="-1" class="wrap"><div class="set-head">${logoImg}<h1 id="title">${esc(setName)}</h1></div>
 ${opts.meterHtml || ""}
 <p class="muted" id="completion"></p>
 <p id="my-set-jump" class="set-jumps"><a class="tap" href="/collection?set=${encodeURIComponent(slug)}">My missing cards</a> <span class="muted">Completion, cost to finish, cheapest and rarest gaps.</span></p>
 <p id="variant-jump" class="set-jumps"><a class="tap" href="/variants?set=${encodeURIComponent(slug)}">Track variants</a> <span class="muted">Every printing and finish for this set.</span></p>
 ${typeof opts.rotationHtml === "string" ? opts.rotationHtml : setRotationBlock(slug)}
 ${opts.setValueHtml || ""}
-<style>.st-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}.st-tile{display:flex;flex-direction:column;gap:4px;padding:14px;border-radius:18px;background:var(--surface);border:1px solid var(--line);color:inherit;text-decoration:none;min-width:0}.st-k{font:600 12px/1.2 var(--sans);color:var(--accent)}.st-tile b{font:650 20px/1.1 var(--sans)}.st-n{font:500 12px/1.3 var(--sans);opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media(max-width:600px){.st-tiles{grid-template-columns:1fr 1fr}.st-tile:last-child{grid-column:1/-1}}.jump{position:sticky;top:56px;z-index:5;display:flex;gap:8px;overflow-x:auto;padding:8px 0;margin:8px 0;background:var(--paper);scrollbar-width:none}.jump a{flex:0 0 auto;padding:8px 16px;border-radius:999px;border:1px solid var(--line);color:inherit;text-decoration:none;font:600 14px/1 var(--sans)}</style>
+<style>.set-head{display:flex;align-items:center;gap:12px;min-width:0}.set-head h1{min-width:0;flex:1 1 auto;margin:0}.set-head-logo{width:112px;max-width:28vw;height:40px;object-fit:contain;flex:none;background:var(--paper);border-radius:8px}.st-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}.st-tile{display:flex;flex-direction:column;gap:4px;padding:14px;border-radius:18px;background:var(--surface);border:1px solid var(--line);color:inherit;text-decoration:none;min-width:0}.st-k{font:600 12px/1.2 var(--sans);color:var(--accent)}.st-tile b{font:650 20px/1.1 var(--sans)}.st-n{font:500 12px/1.3 var(--sans);opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media(max-width:600px){.st-tiles{grid-template-columns:1fr 1fr}.st-tile:last-child{grid-column:1/-1}}.jump{position:sticky;top:56px;z-index:5;display:flex;gap:8px;overflow-x:auto;padding:8px 0;margin:8px 0;background:var(--paper);scrollbar-width:none}.jump a{flex:0 0 auto;padding:8px 16px;border-radius:999px;border:1px solid var(--line);color:inherit;text-decoration:none;font:600 14px/1 var(--sans)}</style>
 <style>${SEALED_SHELF_CSS}</style>
 <div id="lines"></div><div id="seal-shelf"></div><nav class="jump" aria-label="Jump to"><a href="#charts">Charts</a><a href="#set-filters">Cards</a><a href="#sections">Sections</a></nav><div id="charts"></div>
 <div class="art-chips" id="art-chips" role="group" aria-label="Art type"><button type="button" data-art="" aria-pressed="true">All</button><button type="button" data-art="Special Illustration Rare">Special Illustration Rare</button><button type="button" data-art="Illustration Rare">Illustration Rare</button><button type="button" data-art="Full Art">Full Art</button><button type="button" data-art="Alt Art">Alt Art</button><button type="button" data-art="Trainer Gallery">Trainer Gallery</button><button type="button" data-art="Textured or Etched">Textured or Etched</button><button type="button" data-art="Holo">Holo</button><button type="button" data-art="Reverse Holo">Reverse Holo</button><button type="button" data-art="Regular">Regular</button></div><div class="filters" id="set-filters"><button type="button" id="mine-toggle" aria-pressed="false">My set</button><select id="scope" aria-label="Set scope"><option value="">All</option><option value="master">Master set</option><option value="grand">Grand master</option><option value="base">Base set only</option></select>
@@ -2185,7 +2188,22 @@ fetch("/data/sets/"+encodeURIComponent(slug)+".json").then(r=>{if(!r.ok) throw 0
   var logoSrc=catalogueUrl(cataloguePath(catImages, slug));
   if(!logoSrc && typeof data.logo==="string" && /^\/img\/[a-z0-9]+\/logo\.png$/i.test(data.logo)) logoSrc=data.logo;
   if(!logoSrc && typeof data.logo==="string" && data.logo.indexOf("https://")===0) logoSrc=data.logo;
+  if(slug==="me-mega-evolution-promo") logoSrc="/img/mep/logo.png";
   setLogo=logoSrc||"";
+  var head=document.querySelector(".set-head");
+  var titleEl=document.getElementById("title");
+  if(head && titleEl && logoSrc){
+    var mark=head.querySelector(".set-head-logo");
+    if(!mark){
+      mark=document.createElement("img");
+      mark.className="set-head-logo";
+      mark.alt="";
+      mark.width=112;
+      mark.height=40;
+      head.insertBefore(mark, titleEl);
+    }
+    mark.src=logoSrc;
+  }
   document.getElementById("lines").innerHTML=(logoSrc?'<img class="set-logo" alt="" width="220" height="72" loading="lazy" decoding="async" src="'+String(logoSrc).replace(/"/g,"")+'" style="height:72px;width:100%;max-width:280px;object-fit:contain;background:var(--paper);border-radius:12px">':brandedTile("logo",{kind:"set",name:data.name}))+setTiles(data);
   const hasIdx=function(a){ return Array.isArray(a) && a.filter(function(p){ return p && p.v!=null && Number(p.n)>0; }).length>=2; };
   const chartScope='<p class="muted" id="chart-scope">This chart is the whole set. The chips below filter the card list.</p>';
@@ -4368,7 +4386,7 @@ export function renderSearch(opts = {}) {
   const warm = queued ? ["/data/feed/search/manifest.json", "/data/catalogue-images.json", "/data/price-hold.json", "/data/set-logos.json"].map((u) => `<link rel="preload" href="${u}" as="fetch" crossorigin>`).join("") : "";
   const body = `${warm}<main id="main" tabindex="-1" class="wrap"><h1>Search</h1><p class="muted">Nicknames, numbers, and set shorthand. 151 ETB means the Elite Trainer Box, not a warehouse bundle. <a href="/search?q=costco">Costco exclusive</a></p>
 <div class="art-chips" id="art-chips" role="group" aria-label="Art type"><button type="button" data-art="" aria-pressed="true">All</button><button type="button" data-art="Special Illustration Rare">Special Illustration Rare</button><button type="button" data-art="Illustration Rare">Illustration Rare</button><button type="button" data-art="Full Art">Full Art</button><button type="button" data-art="Alt Art">Alt Art</button><button type="button" data-art="Trainer Gallery">Trainer Gallery</button><button type="button" data-art="Textured or Etched">Textured or Etched</button><button type="button" data-art="Holo">Holo</button><button type="button" data-art="Reverse Holo">Reverse Holo</button><button type="button" data-art="Regular">Regular</button></div><div class="filters"><input id="q" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="finder" aria-label="Search the catalog" placeholder="Moonbreon, 215/203, or Evolving Skies"${queued ? ` value="${esc(q0)}"` : ""} autofocus><select id="vtag" aria-label="Variant"><option value="">All variants</option><option value="Special Illustration Rare">Special Illustration Rare</option><option value="Illustration Rare">Illustration Rare</option><option value="Tag Team (Alternate Art)">Tag Team (Alternate Art)</option><option value="Alternate Art">Alternate Art</option><option value="Trainer Gallery">Trainer Gallery</option><option value="Galarian Gallery">Galarian Gallery</option><option value="Shiny Vault">Shiny Vault</option><option value="Gold">Gold</option><option value="Rainbow Rare">Rainbow Rare</option><option value="Full Art">Full Art</option><option value="Tag Team">Tag Team</option><option value="Radiant">Radiant</option><option value="Prism Star">Prism Star</option><option value="Amazing Rare">Amazing Rare</option><option value="Shiny">Shiny</option><option value="Classic Collection">Classic Collection</option><option value="Black &amp; White Rare">Black &amp; White Rare</option><option value="ACE SPEC">ACE SPEC</option><option value="Cosmos Holo">Cosmos Holo</option><option value="Cracked Ice Holo">Cracked Ice Holo</option><option value="Poké Ball Pattern">Poké Ball Pattern</option><option value="Master Ball Pattern">Master Ball Pattern</option><option value="Delta Species">Delta Species</option><option value="Promo">Promo</option><option value="Reverse Holo">Reverse Holo</option></select><div id="finder" class="finder" role="listbox" hidden></div></div>
-<style>.filters{position:relative;flex-direction:column;align-items:stretch}.filters input#q,.filters select#vtag{width:100%;max-width:100%;min-width:0;box-sizing:border-box}.finder{position:absolute;z-index:30;left:0;right:0;top:100%;margin-top:8px;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 16px 40px rgba(0,0,0,.45);max-height:min(70vh,420px);overflow:auto;padding:6px}.finder[hidden]{display:none}.finder-opt{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 8px;border-radius:12px;color:inherit;text-decoration:none}.finder-opt[aria-selected="true"],.finder-opt:hover{background:var(--veil)}.finder-opt img{width:36px;height:50px;object-fit:contain;border-radius:6px;background:var(--paper);flex:none}.finder-copy{min-width:0;display:flex;flex-direction:column}.finder-copy b,.finder-copy span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.finder-copy span{color:var(--dim);font:500 13px/1.2 var(--sans)}.finder-type{margin-left:auto;flex:none;font:600 12px/1 var(--sans);color:var(--accent);background:rgba(217,183,121,.12);border-radius:999px;padding:6px 8px}.sugg{margin:6px 0 14px}.sugg[hidden]{display:none}.sg-h{margin:12px 0 6px;font:600 13px/1.2 var(--sans);color:var(--dim)}.sg-row{display:flex;flex-wrap:wrap;gap:8px}.sg-chip,.sg-clear{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:inherit;font:500 15px/1 var(--sans);cursor:pointer}.sg-clear{background:transparent;color:var(--dim)}.filters:has(#finder:not([hidden])) ~ #meta,.filters:has(#finder:not([hidden])) ~ #list{visibility:hidden}</style><div id="sugg" class="sugg" aria-label="Recent and suggested searches"></div><p class="muted" id="meta">${queued ? `Searching for ${esc(q0)}.` : "Type at least 2 letters."}</p><div id="list">${queued ? '<div class="skel-row" aria-hidden="true"></div><div class="skel-row" aria-hidden="true"></div><div class="skel-row" aria-hidden="true"></div>' : ""}</div>
+<style>.filters{position:relative;flex-direction:column;align-items:stretch}.filters input#q,.filters select#vtag{width:100%;max-width:100%;min-width:0;box-sizing:border-box}.filters input#q{-webkit-appearance:none;appearance:none;height:44px;min-height:44px;line-height:44px;padding:0 12px;text-indent:0;background-clip:padding-box}.filters input#q::-webkit-search-decoration,.filters input#q::-webkit-search-cancel-button,.filters input#q::-webkit-search-results-button{-webkit-appearance:none;display:none}.finder{position:absolute;z-index:30;left:0;right:0;top:100%;margin-top:8px;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 16px 40px rgba(0,0,0,.45);max-height:min(70vh,420px);overflow:auto;padding:6px}.finder[hidden]{display:none}.finder-opt{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 8px;border-radius:12px;color:inherit;text-decoration:none}.finder-opt[aria-selected="true"],.finder-opt:hover{background:var(--veil)}.finder-opt img{width:36px;height:50px;object-fit:contain;border-radius:6px;background:var(--paper);flex:none}.finder-copy{min-width:0;display:flex;flex-direction:column}.finder-copy b,.finder-copy span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.finder-copy span{color:var(--dim);font:500 13px/1.2 var(--sans)}.finder-type{margin-left:auto;flex:none;font:600 12px/1 var(--sans);color:var(--accent);background:rgba(217,183,121,.12);border-radius:999px;padding:6px 8px}.sugg{margin:6px 0 14px}.sugg[hidden]{display:none}.sg-h{margin:12px 0 6px;font:600 13px/1.2 var(--sans);color:var(--dim)}.sg-row{display:flex;flex-wrap:wrap;gap:8px}.sg-chip,.sg-clear{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:inherit;font:500 15px/1 var(--sans);cursor:pointer}.sg-clear{background:transparent;color:var(--dim)}.filters:has(#finder:not([hidden])) ~ #meta,.filters:has(#finder:not([hidden])) ~ #list{visibility:hidden}</style><div id="sugg" class="sugg" aria-label="Recent and suggested searches"></div><p class="muted" id="meta">${queued ? `Searching for ${esc(q0)}.` : "Type at least 2 letters."}</p><div id="list">${queued ? '<div class="skel-row" aria-hidden="true"></div><div class="skel-row" aria-hidden="true"></div><div class="skel-row" aria-hidden="true"></div>' : ""}</div>
 <script type="module">
 const rankApi=(${createRank.toString()})();
 const rankCatalog=rankApi.rankCatalog;
@@ -5213,6 +5231,7 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
   .feed-acts button,.feed-acts a,.see-all{min-height:44px;display:inline-flex;align-items:center}
   .read-nav{display:flex;gap:8px}
   .deep-card h2{font-size:1.15rem;line-height:1.35}
+  .deep-lead-img{width:72px;height:100px;max-width:100%;object-fit:contain;border-radius:10px;background:var(--paper);display:block;margin:0 0 8px}
   .deep-more{margin:10px 0 4px;border:1px solid rgba(217,183,121,.35);border-radius:14px;padding:10px 14px;background:rgba(217,183,121,.05)}
   .deep-more summary{cursor:pointer;color:var(--accent);font-weight:600;list-style:none;min-height:28px}
   .deep-more summary::-webkit-details-marker{display:none}
@@ -6306,10 +6325,21 @@ function deepEl(card){
     return '<li class="deep-line">'+thumbs+"<span>"+html(l)+"</span></li>";
   }).join("");
   const go=card.href&&!/^https?:/.test(card.href)?'<p><a class="open-data" href="'+html(openDataHref(card))+'">Open it</a></p>':"";
-  el.innerHTML='<p class="news-kicker"><span class="k">DEEP READ</span></p>'+glanceChips(card)+signalBits(card)+'<h2>'+html(shownHead||card.name||"")+'</h2>'+(shownHead?'<p class="one-line">'+html(listingsWording(shownHead))+'</p>':"")+'<details class="deep-more"><summary>Tap for the full read</summary><ul class="deep-lines">'+lines+"</ul>"+deepChartSvg(card.chart)+'<p class="muted">'+html(card.source||"")+"</p></details>"+go;
+  var leadSrc=leadImageFromCards(card);
+  if(!leadSrc){
+    try{
+      var ph=photoEl(card);
+      if(ph && ph.tagName==="IMG") leadSrc=ph.getAttribute("src")||"";
+      else if(ph && ph.querySelector){ var im=ph.querySelector("img"); if(im) leadSrc=im.getAttribute("src")||""; }
+    }catch(e){}
+  }
+  var leadOk=leadSrc && (String(leadSrc).charAt(0)==="/" || String(leadSrc).indexOf("https://")===0);
+  var leadImg=leadOk?'<img class="deep-lead-img" alt="" width="72" height="100" loading="eager" decoding="async" src="'+html(leadSrc)+'">':"";
+  el.innerHTML='<p class="news-kicker"><span class="k">DEEP READ</span></p>'+glanceChips(card)+signalBits(card)+leadImg+'<h2>'+html(shownHead||card.name||"")+'</h2><details class="deep-more"><summary>Tap for the full read</summary><ul class="deep-lines">'+lines+"</ul>"+deepChartSvg(card.chart)+'<p class="muted">'+html(card.source||"")+"</p></details>"+go;
   bindShare(el, card);
   return el;
 }
+${leadImageFromCards.toString()}
 ${SIGNAL_CLIENT}
 ${splitName.toString()}
 ${itemTitle.toString()}

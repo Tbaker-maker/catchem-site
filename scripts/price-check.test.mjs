@@ -53,6 +53,7 @@ t("a price 2 days old is not over the line", twoDays.rows.find((row) => row.key 
 
 const math = gapMath(100, 118);
 t("hand-worked gap is $18 and 18%", math.gapDollar === 18 && Math.round(math.gapPct * 1000) === 180 && money(math.gapDollar) === "$18.00");
+t("a large price keeps its thousands comma", money(3010.39) === "$3,010.39");
 t("hand-worked proceeds keep 87%", math.proceedsOther === 102.66 && math.proceedsCatch === 87 && math.gapAfterFees === 15.66);
 const collectrGap = all.gaps.find((gap) => gap.key === "collectr");
 t("the plain line matches the fixture", collectrGap.line === "Collectr is 18% above our price, dated Dec 1.");

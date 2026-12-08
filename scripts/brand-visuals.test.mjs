@@ -256,7 +256,7 @@ export function runBrandVisualTests() {
   t("a product name is printed whole and carries a tooltip", longName.includes("<strong title=\"Phantasmal Flames and a Very Long Product Name\">Phantasmal Flames and a Very Long Product Name</strong>"));
   const copyRule = (page.match(/\.bv-copy strong\{[^}]*\}/) || [""])[0];
   t("a product name wraps, never ellipsis", copyRule.includes("white-space:normal") && !copyRule.includes("ellipsis") && !copyRule.includes("nowrap"));
-  t("the name column is wider on desktop and tablet than on a phone", page.includes("--name-w,224px") && page.includes("--name-w:196px") && page.includes("--name-w:148px"));
+  t("the name column is wider on desktop and tablet than on a phone", page.includes("--name-w,224px") && page.includes("--name-w:196px") && page.includes("--name-w:180px"));
 
   // Dec 2 review: thumbnails stayed blank about 5 seconds. 50+ cutouts of about 110 KB each were all eager.
   const many = Array.from({ length: 20 }, () => PULSE_SAMPLE[0]);

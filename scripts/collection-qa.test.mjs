@@ -61,6 +61,7 @@ t("a known missing photo is a placeholder, not a proxy url", denied.total === 1 
 resetJsonCache();
 const proxy = await searchCollectionCatalogue({ q: "637592" }, fetchFor);
 t("an unverified proxy url is still sent for the client to swap", proxy.hits.some((h) => h.id === "tcgcsv-637592" && h.image === "/api/card-img?pid=637592"));
+t("a championship hit keeps the full name and the printed number", proxy.hits.some((h) => h.id === "tcgcsv-637592" && h.name === "Mew ex - 151/165 - 2024 (Evan Pavelski)" && h.num === "151/165" && h.set === "World Championship Decks"));
 
 const pageHtml = renderCollection("");
 t("goal buttons and a failed image have a designed fallback", pageHtml.includes("catchemHitMiss") && pageHtml.includes(".mem .goal-row button{") && pageHtml.includes(".mem button[hidden]{display:none !important}") && pageHtml.includes("background:var(--paper)") && !/[\u2014\u2013]/.test(pageHtml));
@@ -182,6 +183,8 @@ if (chromium && exe) {
       const hit = document.querySelector("#hits button.hit");
       return hit && hit.querySelector(".hit-ph") && !hit.querySelector("img");
     });
+    const ident = await view.locator("#hits .hit-name").first().innerText();
+    const named = ident.includes("Mew ex - 151/165 - 2024 (Evan Pavelski)") && ident.includes("151/165") && ident.includes("World Championship Decks") && ident.includes("$4.00");
     await view.locator("#hits").scrollIntoViewIfNeeded();
     await view.screenshot({ path: new URL("032b-" + width + "-art.png", shotDir).pathname });
     await view.fill("#q", "151");
@@ -197,7 +200,7 @@ if (chromium && exe) {
       return tags.length === 25 && tags.every((el) => el.textContent === "Sealed") && more.hidden;
     });
     const wide = await view.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
-    t(width + " gaps, art, paging and goals", wideGaps && goalsOk && wide && errors.length === 0);
+    t(width + " gaps, art, paging and goals", wideGaps && goalsOk && wide && named && errors.length === 0);
     if (errors.length) console.log(width, errors);
     await view.close();
   }
