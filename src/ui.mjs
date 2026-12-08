@@ -1,6 +1,7 @@
 import { ROOT_CSS, HEAD_LINKS, logoHtml } from "./design.mjs";
 import { itemFromProduct, priceLedgerPublicHtml } from "./price-check.mjs";
 import { canonicalView, FEED_VIEW_STYLE, isContentView, switcherHtml, viewListHtml } from "./feed-views.mjs";
+import { renderReadShape } from "./read-shape.mjs";
 import { openDataHref, ITEM_SECTIONS } from "./open-data.mjs";
 import { artType, artTypeSource } from "./art-type.mjs";
 import { marketOverMsrp, msrpSourceLabel } from "./msrp.mjs";
@@ -5394,6 +5395,7 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
   })) : reads;
   const opened = page === "read" ? pool.find((row) => String(row.id) === String(startId)) : null;
   const sheet = opened ? readSheet(opened, { meta: opts.readYear?.meta, logo: opts.logo || "", rotation: opts.rotation || null, reads: pool, facts: opts.facts || null }) : "";
+  const shaped = page === "read" && opened ? renderReadShape(opened, { rows: pool }) : "";
   const signalHead = opened ? signalRowHtml(opened, { href: "" }) : "";
   const factPool = feedFactPool(page === "read" ? (opened ? [opened] : []).concat(first) : first);
   let body = `${FEED_VIEW_STYLE}<style>${css}</style><main id="main" tabindex="-1" class="wrap feed-page${page === "read" ? " read-page" : ""}">
@@ -5401,7 +5403,8 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
 <link rel="preload" href="/data/feed/browse.json" as="fetch" crossorigin>
 ${page === "read" ? `<div class="read-tools"><a href="/feed" id="feed-back">Back</a><a href="/post-office">Make a post</a></div><p class="read-kicker">${esc(readKicker(opened))}</p><h1>${esc(readPageTitle(opened))}</h1>` + signalHead : `<h1>${focusTitle || "The Feed"}</h1>
 ${focusTitle ? '<p><a class="tap" href="/feed" id="feed-back">Back</a></p>' : '<p><a class="tap" href="/feed/mine">My tracked reads</a></p>'}`}
-${sheet}
+${shaped}
+${shaped ? `<div hidden>${sheet}</div>` : sheet}
 ${!focusTitle && page !== "read" ? `${switcherHtml(bundle && bundle.views, viewId)}
 <label id="hide-facts"${opts.premium === true ? "" : " hidden"}><input type="checkbox" id="f-hide-facts"> Hide Pokémon facts</label>` : ""}
 ${focusTitle && page !== "read" ? `<form class="feed-filters" id="feed-filters">
@@ -6986,6 +6989,7 @@ function cameBack(){
   return !!(nav && nav.type==="back_forward");
 }
 async function showRead(){
+  if(document.getElementById("read-shape")) return;
   const host=document.getElementById("feed-one");
   if(!host || !start) return;
   let card=lead.find(function(r){return r && r.id===start})||null;

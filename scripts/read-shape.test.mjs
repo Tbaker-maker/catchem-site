@@ -1,0 +1,93 @@
+// Read shape: 9 structural points, three levels, Learning filter, wrapping chips.
+import { readFileSync } from "node:fs";
+import { renderFeed } from "../src/ui.mjs";
+import { rowsForView, switcherHtml } from "../src/feed-views.mjs";
+import { learningType, lessonPath, renderReadShape, scoreRead, shapeRead, TEACH_LINE, TAKE_LINE, textOf } from "../src/read-shape.mjs";
+
+let fail = 0;
+const t = (name, cond) => { console.log(`${cond ? "  ok " : " FAIL"} ${name}`); if (!cond) fail++; };
+
+const move = {
+  id: "deep-printings-sample",
+  deep: "printings",
+  name: "Samplemon",
+  headline: "Every Samplemon card we price: 4 cards, from $2.00 to $9.00 tonight.",
+  image: "https://images.pokemontcg.io/base1/4_hires.png",
+  asOf: "2026-12-01",
+  changePct: 99999,
+  source: "TCGplayer market, Dec 1",
+  lines: ["Samplemon Star: $9.00."],
+  countRule: { count: 4, leftOut: { "under the $2 floor": 1 } },
+};
+const grading = {
+  id: "grade-sample",
+  name: "Sample ex",
+  sku: "tcgcsv-100",
+  image: "",
+  grading: { raw: 10, psa9: 20, psa10: 40, gemRate: 12, pop: 8, fee: 25, breakEven: 30, source: "grade file" },
+};
+const market = {
+  id: "breadth-sample",
+  name: "Chase cards this week",
+  image: "https://catchemtcg.com/og.png",
+  receipt: { priced: 10, up: 2, down: 1, flat: 4, start: "2026-11-24", end: "2026-12-01" },
+  source: "TCGplayer market",
+};
+const destruction = {
+  id: "pack-sample",
+  name: "Sample box",
+  destruction: { graded: 3, pulled: 10, packsPerPull: 36, floor: 4, average: 8, ceiling: 20, gradingRate: 0.3 },
+};
+const lesson = {
+  id: "lesson-sample",
+  kind: "learning",
+  name: "Open market",
+  lesson: true,
+  source: "TCGplayer market",
+  headline: "Prices come from the open market.",
+};
+const fact = { id: "fact-sample", kind: "pokemon", view: "facts", name: "Fact", headline: "A fact." };
+
+const rows = [move, grading, market, destruction, lesson, fact];
+
+for (const row of [move, grading, market, destruction, lesson, fact]) {
+  const scored = scoreRead(row, { rows });
+  t(`${row.id} scores 9`, scored.score === 9 && scored.miss.length === 0);
+}
+
+t("numbers box is the same at every level", ["beginner", "novice", "advanced"].map((level) => shapeRead(move, level, { rows }).numbers.join("|")).every((line, _, all) => line === all[0]));
+
+t("Learning keeps only the five types", rowsForView(rows, "learning").map((r) => r.id).join() === "deep-printings-sample,grade-sample,breadth-sample,pack-sample,lesson-sample");
+t("a partial destruction read is not a destruction lesson", learningType({ id: "x", destruction: { floor: 4 } }) === "");
+t("the switcher lists Learning", switcherHtml({}, "learning").includes(">Learning<") && switcherHtml({}, "top").includes('href="/feed?v=learning"'));
+
+const html = renderReadShape(move, { rows });
+t("teach line is exact", textOf(html).includes(TEACH_LINE));
+const body = textOf(html);
+const recall = shapeRead(move, "beginner", { rows }).recall;
+t("shape order ends with the teach line, the recall, then the take", body.indexOf("In plain words:") < body.indexOf("1 The numbers") && body.indexOf("1 The numbers") < body.indexOf("2 What this means") && body.indexOf("2 What this means") < body.indexOf("3 The example") && body.indexOf("3 The example") < body.indexOf(TEACH_LINE) && body.indexOf(TEACH_LINE) < body.indexOf(recall) && body.indexOf(recall) < body.indexOf(TAKE_LINE));
+t("take line closes the read", html.trimEnd().includes(TAKE_LINE) && html.indexOf(TAKE_LINE) > html.indexOf("In plain words:"));
+t("beginner is the default", html.includes('data-level="beginner" aria-pressed="true"'));
+t("a printing spread does not print the stray percent", !html.includes("99999") && !html.includes("Up "));
+t("yellow tile when the picture is the share image", renderReadShape(market, { rows }).includes('class="rs-tile"') && !renderReadShape(market, { rows }).includes('class="rs-face"'));
+t("catalogue image stays, with no white box", html.includes('class="rs-face"') && html.includes("background:transparent"));
+t("save is 1, 3, or 7 days and uses the collection save", html.includes('data-return="1"') && html.includes('data-return="3"') && html.includes('data-return="7"') && html.includes("/api/me") && html.includes("catchem-collection") && !/streak/i.test(html));
+t("path and next stay in one place", html.includes("Read 1 of 5") && html.includes(">Next read<"));
+const path = lessonPath(rows, move.id);
+t("path length is 3 to 5", path.total >= 3 && path.total <= 5 && path.next && path.next.id);
+t("a market read names the part left out of the buckets", renderReadShape(market, { rows }).includes("3 not in those counts"));
+const broken = scoreRead({ id: "broken-sample", name: "Broken week", receipt: { priced: 5, up: 4, down: 3, flat: 1 } }, { rows });
+t("buckets past the counted total are withheld", broken.score === 9 && broken.html.includes("so the total is withheld"));
+
+const src = readFileSync(new URL("../src/read-shape.mjs", import.meta.url), "utf8");
+t("chips wrap at 1280 and 1920", src.includes("overflow-x:hidden") && src.includes("max-width:100%") && src.includes("overflow-wrap:anywhere") && src.includes("white-space:normal") && !src.includes("white-space:nowrap") && !src.includes("min-width:1280") && !src.includes("min-width:1920") && !src.includes("$152.98 30.8% 7d") && !src.includes("$3,010.39 569.7% 1y"));
+t("no em dash and no empty-data phrase", !/[\u2014\u2013]/.test(src) && !/No data|hidden gem/i.test(src));
+
+const page = renderFeed({ reads: rows }, move.id, "Updated", { page: "read" });
+t("the read page leads with the shape and still has the old sheet in the html", page.includes('id="read-shape"') && page.includes('id="read-sheet"') && page.includes("In plain words:") && page.includes('document.getElementById("read-shape")'));
+
+const feed = renderFeed({ reads: rows, viewRows: rows }, "", "Updated", { view: "learning" });
+t("the Learning filter renders the five cards", (feed.match(/data-row-view="learning"/g) || []).length === 5);
+
+if (fail) { console.log(fail + " failed"); process.exit(1); }
+console.log("read shape ok");
