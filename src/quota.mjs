@@ -55,6 +55,8 @@ export async function signSession(user, secret, now = Date.now()) {
   const avatar = String(user.avatar || "").trim().slice(0, 64);
   if (name) payload.name = name;
   if (avatar && /^[A-Za-z0-9_]+$/.test(avatar)) payload.avatar = avatar;
+  if (Number.isInteger(user.ver) && user.ver > 0) payload.ver = user.ver;
+  if (user.site === 1) payload.site = 1;
   const body = b64url(JSON.stringify(payload));
   return body + "." + await hmac(secret, body);
 }
@@ -90,12 +92,23 @@ export async function readUser(request, env) {
     return null;
   }
   if (!payload || !payload.sub || Number(payload.exp) < Date.now()) return null;
-  return {
+  const user = {
     sub: String(payload.sub),
     premium: payload.premium === true,
     name: typeof payload.name === "string" ? payload.name.slice(0, 32) : "",
     avatar: typeof payload.avatar === "string" ? payload.avatar.slice(0, 64) : "",
+    ver: Number.isInteger(payload.ver) ? payload.ver : 0,
+    site: payload.site === 1,
   };
+  if (user.sub.startsWith("e:")) {
+    const store = env && env.FEED_KV;
+    if (!store || typeof store.get !== "function") return null;
+    let row = null;
+    try { row = await store.get("login:" + user.sub, "json"); } catch { return null; }
+    const ver = Number(row && row.ver) || 0;
+    if (!row || row.private !== true || ver < 1 || user.ver !== ver) return null;
+  }
+  return user;
 }
 
 function bucket(sub, feature) {

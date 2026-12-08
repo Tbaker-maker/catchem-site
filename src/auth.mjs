@@ -4,7 +4,7 @@ import { ROOT_CSS, ICON_LINKS } from "./design.mjs";
 
 import { avatarUrl, ideasSignInLine, readUser, signSession, usageOf } from "./quota.mjs";
 import { postOfficeOn } from "./post-office-flag.mjs";
-import { accountsOn, accountsSignInDocument } from "./accounts.mjs";
+import { accountsOn, accountsSignInDocument, accountsSignInResponse } from "./accounts.mjs";
 
 export const DISCORD_INVITE = "https://discord.gg/fUSjxDX4Hy";
 export const INVITE_LINE = "This tool is invite only.";
@@ -138,11 +138,15 @@ export function handleSession(request, env) {
 }
 
 export function handleSignIn(request, env) {
+  if (accountsOn(env)) return accountsSignInResponse(env);
   return html(signInDocument(env));
 }
 
 export function beginDiscord(request, env) {
-  if (!discordReady(env)) return html(signInDocument(env));
+  if (!discordReady(env)) {
+    if (accountsOn(env)) return accountsSignInResponse(env);
+    return html(signInDocument(env));
+  }
   const url = new URL(request.url);
   const next = safeReturn(url.searchParams.get("next") || "", officeHome(env));
   const state = crypto.randomUUID();
@@ -166,7 +170,10 @@ function cookieValue(header, name) {
 }
 
 export async function finishDiscord(request, env, fetchImpl = fetch) {
-  if (!discordReady(env)) return html(signInDocument(env));
+  if (!discordReady(env)) {
+    if (accountsOn(env)) return accountsSignInResponse(env);
+    return html(signInDocument(env));
+  }
   const url = new URL(request.url);
   const code = url.searchParams.get("code") || "";
   const state = url.searchParams.get("state") || "";
@@ -219,7 +226,7 @@ export async function finishDiscord(request, env, fetchImpl = fetch) {
   }
   const name = String(me.global_name || me.username || "").slice(0, 32);
   const avatar = typeof me.avatar === "string" ? me.avatar : "";
-  const session = await signSession({ sub: "d:" + me.id, premium, name, avatar }, env.SESSION_SECRET);
+  const session = await signSession({ sub: "d:" + me.id, premium, name, avatar, site: 1 }, env.SESSION_SECRET);
   const headers = new Headers({ location: dest, "cache-control": "no-store" });
   headers.append("set-cookie", `ce_session=${encodeURIComponent(session)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=2592000`);
   headers.append("set-cookie", "ce_oauth=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0");
