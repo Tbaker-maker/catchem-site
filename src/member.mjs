@@ -506,6 +506,7 @@ ${check}
 <div id="movers"></div>
 <h2>Saved</h2>
 <div class="saved-tools">
+<span hidden data-po-slot data-po-id="collection" data-kind="single"></span>
 <div class="seg" role="group" aria-label="Saved layout">
 <button type="button" id="saved-list" aria-pressed="true">List</button>
 <button type="button" id="saved-grid" aria-pressed="false">Grid</button>
@@ -993,6 +994,35 @@ function refreshSmart(rows, summary){
   }).catch(function(){ if(focusWait) clearTimeout(focusWait); if(state.focusSet) paintFocusMiss(); });
 }
 
+var liveById=null;
+var liveDay="";
+var liveImages=null;
+function ensureLive(){
+  if(ensureLive.p) return ensureLive.p;
+  ensureLive.p=Promise.all([
+    fetch("/data/search-lite.json").then(function(r){ return r.ok?r.json():[]; }).catch(function(){ return []; }),
+    fetch("/data/counts.json").then(function(r){ return r.ok?r.json():{}; }).catch(function(){ return {}; }),
+    fetch("/data/catalogue-images.json").then(function(r){ return r.ok?r.json():{}; }).catch(function(){ return {}; })
+  ]).then(function(parts){
+    liveById={};
+    (Array.isArray(parts[0])?parts[0]:[]).forEach(function(r){ if(r&&r[0]) liveById[String(r[0])]=r; });
+    liveDay=String((parts[1]&&parts[1].asOf)||"").slice(0,10);
+    liveImages=(parts[2]&&parts[2].images)||{};
+  });
+  return ensureLive.p;
+}
+function liveFace(row){
+  var id=String(row&&row.id||"");
+  var raw=liveImages&&liveImages[id];
+  var path=String(raw||"").split("?")[0];
+  var m=path.match(/^\\/(?:img|thumb)\\/([A-Za-z0-9]+)\\/([A-Za-z0-9._-]+)$/);
+  if(m && !/logo\\.png$/i.test(m[2])){
+    var file=/\\.[A-Za-z0-9]+$/.test(m[2])?m[2]:m[2]+"_hires.png";
+    return "/data/editor/tcg/"+m[1]+"/"+file;
+  }
+  var idm=id.match(/tcgcsv-(\\d+)/);
+  return idm?"/api/card-img?pid="+idm[1]:"";
+}
 function paint(rows, summary){
   rows = applyImports(rows||[]);
   document.getElementById("skel").hidden=true;
@@ -1026,10 +1056,16 @@ function paint(rows, summary){
     var listed=kind==="sealed" ? (row.listings!=null && row.listingsAsOf ? "Listings counted "+row.listings+", "+dayLabel(row.listingsAsOf)+"." : "Listings counted: not on file.") : "";
     var imp=row.importLine ? "<p class=\\"your-import\\">"+esc(row.importLine)+"</p>" : "";
     var idm=String(row.id||row.sku||"").match(/tcgcsv-(\\d+)/);
-    var shape={ kind:kind, image:idm?"/api/card-img?pid="+idm[1]:"", placeholder:!idm };
-    var priceBit=money(row.price)||"Price not on file";
+    var live=liveById&&liveById[String(row.id||"")];
+    var showPrice=row.price;
+    var showAsOf=row.asOf;
+    if(live && Number(live[6])>0){ showPrice=Number(live[6]); if(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(liveDay)) showAsOf=liveDay; }
+    var faceSrc=liveFace(row);
+    var shape={ kind:kind, image:faceSrc, placeholder:!faceSrc };
+    var priceBit=money(showPrice)||"Price not on file";
     var savedTitle=[row.name, row.num].map(function(bit){ return String(bit||"").trim(); }).filter(Boolean).join(" · ");
-    card.innerHTML="<div class=\\"saved-top\\">"+artHtml(shape)+"<div class=\\"saved-copy\\"><h3><a href=\\""+esc(row.href||"#")+"\\" data-view=\\""+esc(row.id)+"\\">"+esc(savedTitle||row.name)+"</a></h3><span hidden data-po-slot data-po-id=\\""+esc(row.id)+"\\" data-kind=\\""+kind+"\\"></span><p><span class=\\"hit-tag\\">"+(kind==="sealed"?"Sealed":"Single")+"</span></p><p class=\\"hit-price\\">"+esc(priceBit)+" x "+esc(row.qty)+esc(cond)+"</p><p class=\\"hit-set\\">"+esc(row.set||"")+"</p><p class=\\"muted hit-src\\">"+esc(sourceLine(row))+"</p>"+(listed?"<p class=\\"muted\\">"+esc(listed)+"</p>":"")+imp+"<button type=\\"button\\" class=\\"quiet\\" data-id=\\""+esc(row.id)+"\\">Remove</button></div></div>";
+    var shown=Object.assign({}, row, { price:showPrice, asOf:showAsOf });
+    card.innerHTML="<div class=\\"saved-top\\">"+artHtml(shape)+"<div class=\\"saved-copy\\"><h3><a href=\\""+esc(row.href||"#")+"\\" data-view=\\""+esc(row.id)+"\\">"+esc(savedTitle||row.name)+"</a></h3><span hidden data-po-slot data-po-id=\\""+esc(row.id)+"\\" data-kind=\\""+kind+"\\" data-po-overflow=\\"1\\"></span><p><span class=\\"hit-tag\\">"+(kind==="sealed"?"Sealed":"Single")+"</span></p><p class=\\"hit-price\\">"+esc(priceBit)+" x "+esc(row.qty)+esc(cond)+"</p><p class=\\"hit-set\\">"+esc(row.set||"")+"</p><p class=\\"muted hit-src\\">"+esc(sourceLine(shown))+"</p>"+(listed?"<p class=\\"muted\\">"+esc(listed)+"</p>":"")+imp+"<button type=\\"button\\" class=\\"quiet\\" data-id=\\""+esc(row.id)+"\\">Remove</button></div></div>";
     card.querySelector("button").onclick=function(){ remove(row.id); };
     card.querySelector("[data-view]").addEventListener("click", function(){ bumpView(row.id); });
     box.appendChild(card);
@@ -1037,6 +1073,10 @@ function paint(rows, summary){
   bindHitPhotos(box);
   refreshSmart(rows, summary);
   saveSnap(rows);
+  if(!paint.asked){
+    paint.asked=1;
+    ensureLive().then(function(){ paint(rows, summary); });
+  }
 }
 function remove(id){
   forgetImport(id);

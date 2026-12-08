@@ -42,7 +42,7 @@ t("explore keeps the full championship name and number", explore.includes("Orico
 t("explore set row has a logo image", explore.includes('src="/img/sv3pt5/logo.png"') && explore.includes('class="ex-img"'));
 
 const shell = renderSetShell("sv-scarlet-and-violet-151", "", { title: "SV: Scarlet & Violet 151", logo: "/img/sv3pt5/logo.png" });
-t("set header puts the logo beside the name", shell.includes('class="set-head"') && shell.includes('class="set-head-logo"') && shell.includes('src="/img/sv3pt5/logo.png"') && shell.includes("<h1 id=\"title\">SV: Scarlet &" + "amp; Violet 151</h1>"));
+t("set header puts the logo beside the name", shell.includes('class="set-head"') && shell.includes('class="set-head-logo"') && shell.includes('src="/img/sv3pt5/logo.png?v=2"') && shell.includes("<h1 id=\"title\">SV: Scarlet &" + "amp; Violet 151</h1>"));
 
 const lead = deepLeadMarkup("Oricorio moved", "/cards/oricorio.png");
 t("the lead is one picture and one heading", (lead.match(/<img /g) || []).length === 1 && (lead.match(/<h2>/g) || []).length === 1 && !lead.includes("one-line"));

@@ -643,7 +643,7 @@ export const RETURN_BOOT = `(function(){
       note.className="rv-share-note muted";
       row.appendChild(note);
     }
-    note.innerHTML='Card saved on this device. <a class="make-post" href="/post-office?ids='+encodeURIComponent(id)+'&kind='+encodeURIComponent(kind)+'">Make a post</a>';
+    note.textContent="Card saved on this device.";
   }
   function drawShare(btn){
     var name=btn.getAttribute("data-rv-name")||"Catch'em";

@@ -39,8 +39,10 @@ function decode(b64) {
   return bytes;
 }
 
+const LOGO_ALIAS = { smp: "smpromos" };
 export function openLogo(id) {
-  const row = RAW[String(id || "").toLowerCase()];
+  const key = String(id || "").toLowerCase();
+  const row = RAW[LOGO_ALIAS[key] || key];
   if (!row || !row.b64) return null;
   return { bytes: decode(row.b64), source: row.source, kind: row.kind, type: row.type };
 }
