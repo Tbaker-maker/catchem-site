@@ -60,6 +60,7 @@ t("151 logo is the stored TCGdex file", !!(logo && logo.type === "image/webp" &&
 const home = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const feedBlock = home.slice(home.indexOf('id="tool-feed"'), home.indexOf('id="tool-explore"'));
 t("the feed preview is html with no baked date", feedBlock.includes('class="feed-preview"') && !feedBlock.includes("/img/home/feed.jpg") && !feedBlock.includes("Make a post") && !/Updated/.test(feedBlock));
+t("the feed preview copy is plain, with no morning file", feedBlock.includes("<p>New reads every morning, each one dated.</p>") && !feedBlock.includes("morning file"));
 
 const split = splitReadHeadline("Rhyperior (Supreme Victors) 10 moved past the last print.", { name: "Rhyperior", set: "Supreme Victors", num: "10" });
 const html = itemReadsHtml([{ id: "r1", kind: "plain", headline: "Rhyperior (Supreme Victors) 10 moved past the last print.", asOf: "2026-12-07" }], { card: { name: "Rhyperior", set: "Supreme Victors", num: "10" } });
