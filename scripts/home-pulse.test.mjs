@@ -40,7 +40,7 @@ const frozen = miniHeatmap({
     { month: "2026-12", price: 11950, pct: 0, priceDate: "2026-12-03", prevPrice: 11950, prevDate: "2026-11-30" },
   ] }],
 });
-t("a repeated December price is not 0.0 percent", frozen.includes("last price Nov 30, 2026") && !frozen.includes("0.0%"));
+t("a repeated December price is No reading, not a carried dollar", frozen.includes("No reading") && !frozen.includes("last price") && !frozen.includes("$") && !frozen.includes("0.0%"));
 t("uses heat tokens, not a raw hex", html.includes("var(--heat-u3)") && html.includes("var(--heat-d3)") && html.includes("minmax(0,1fr)") && !/#[0-9A-Fa-f]{6}/.test(html));
 t("no em dash", !/[\u2013\u2014]/.test(html));
 for (const line of ["Sealed, month by month", "Full heatmap", "TCGplayer market, Dec 2, 2026"]) {

@@ -1,6 +1,7 @@
 import { ROOT_CSS, HEAD_LINKS, logoHtml } from "./design.mjs";
 import { itemFromProduct, priceLedgerPublicHtml } from "./price-check.mjs";
 import { canonicalView, FEED_VIEW_STYLE, isContentView, switcherHtml, viewListHtml } from "./feed-views.mjs";
+import { renderReadShape } from "./read-shape.mjs";
 import { openDataHref, ITEM_SECTIONS } from "./open-data.mjs";
 import { artType, artTypeSource } from "./art-type.mjs";
 import { marketOverMsrp, msrpSourceLabel } from "./msrp.mjs";
@@ -5394,6 +5395,7 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
   })) : reads;
   const opened = page === "read" ? pool.find((row) => String(row.id) === String(startId)) : null;
   const sheet = opened ? readSheet(opened, { meta: opts.readYear?.meta, logo: opts.logo || "", rotation: opts.rotation || null, reads: pool, facts: opts.facts || null }) : "";
+  const shaped = page === "read" && opened ? renderReadShape(opened, { rows: pool }) : "";
   const signalHead = opened ? signalRowHtml(opened, { href: "" }) : "";
   const factPool = feedFactPool(page === "read" ? (opened ? [opened] : []).concat(first) : first);
   let body = `${FEED_VIEW_STYLE}<style>${css}</style><main id="main" tabindex="-1" class="wrap feed-page${page === "read" ? " read-page" : ""}">
@@ -5401,7 +5403,8 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
 <link rel="preload" href="/data/feed/browse.json" as="fetch" crossorigin>
 ${page === "read" ? `<div class="read-tools"><a href="/feed" id="feed-back">Back</a><a href="/post-office">Make a post</a></div><p class="read-kicker">${esc(readKicker(opened))}</p><h1>${esc(readPageTitle(opened))}</h1>` + signalHead : `<h1>${focusTitle || "The Feed"}</h1>
 ${focusTitle ? '<p><a class="tap" href="/feed" id="feed-back">Back</a></p>' : '<p><a class="tap" href="/feed/mine">My tracked reads</a></p>'}`}
-${sheet}
+${shaped}
+${shaped ? `<div hidden>${sheet}</div>` : sheet}
 ${!focusTitle && page !== "read" ? `${switcherHtml(bundle && bundle.views, viewId)}
 <label id="hide-facts"${opts.premium === true ? "" : " hidden"}><input type="checkbox" id="f-hide-facts"> Hide Pokémon facts</label>` : ""}
 ${focusTitle && page !== "read" ? `<form class="feed-filters" id="feed-filters">
@@ -6352,7 +6355,7 @@ function bindShare(el, card){
   else el.appendChild(btn);
 }
 // Deep read: a short headline, then 3 to 6 lines and a small chart behind one tap.
-function deepChartSvg(chart){
+function deepChartSvg(chart, card){
   if(!chart) return "";
   const W=320,H=96,P=8;
   if(Array.isArray(chart.points) && chart.points.length>=2){
@@ -6370,10 +6373,21 @@ function deepChartSvg(chart){
   if(Array.isArray(chart.bars) && chart.bars.length){
     const max=Math.max.apply(null, chart.bars.map(function(b){return Math.abs(Number(b[1]))||0;}))||1;
     const rows=chart.bars.map(function(b){
+      const raw=String(b[0]||"");
+      var name=raw;
+      if(raw.length===16 && card){
+        var blob=[card.headline, card.path, card.name].concat(card.lines||[]).concat((card.lineCards||[]).map(function(c){return c&&(c.text||c.title);})).filter(Boolean).join(" ");
+        var at=blob.indexOf(raw);
+        if(at>=0){
+          var end=at+raw.length, extra="";
+          while(end<blob.length && extra.length<12 && /[A-Za-z]/.test(blob.charAt(end))){ extra+=blob.charAt(end); end++; }
+          if(extra) name=raw+extra;
+        }
+      }
       const v=Number(b[1]);
       const w=Math.max(2, Math.round((Math.abs(v)/max)*100));
       const thumb=b[2]?'<img class="card-thumb" alt="" src="'+html(b[2])+'">':"";
-      return '<div class="deep-bar"><span class="deep-bar-l">'+thumb+html(b[0])+'</span><span class="deep-bar-t"><i class="'+(v<0?"neg":"pos")+'" style="width:'+w+'%"></i></span><span class="deep-bar-v">'+html(String(v))+"</span></div>";
+      return '<div class="deep-bar"><span class="deep-bar-l" title="'+html(name)+'">'+thumb+html(name)+'</span><span class="deep-bar-t"><i class="'+(v<0?"neg":"pos")+'" style="width:'+w+'%"></i></span><span class="deep-bar-v">'+html(String(v))+"</span></div>";
     }).join("");
     return '<figure class="deep-chart">'+rows+"<figcaption>"+html(chart.label||"")+"</figcaption></figure>";
   }
@@ -6403,7 +6417,7 @@ function deepEl(card){
   }
   var leadOk=leadSrc && (String(leadSrc).charAt(0)==="/" || String(leadSrc).indexOf("https://")===0);
   var leadImg=leadOk?'<img class="deep-lead-img" alt="" width="72" height="100" loading="eager" decoding="async" src="'+html(leadSrc)+'">':"";
-  el.innerHTML='<p class="news-kicker"><span class="k">DEEP READ</span></p>'+glanceChips(card)+signalBits(card)+leadImg+'<h2>'+html(shownHead||card.name||"")+'</h2><details class="deep-more"><summary>Tap for the full read</summary><ul class="deep-lines">'+lines+"</ul>"+deepChartSvg(card.chart)+'<p class="muted">'+html(card.source||"")+"</p></details>"+go;
+  el.innerHTML='<p class="news-kicker"><span class="k">DEEP READ</span></p>'+glanceChips(card)+signalBits(card)+leadImg+'<h2>'+html(shownHead||card.name||"")+'</h2><details class="deep-more"><summary>Tap for the full read</summary><ul class="deep-lines">'+lines+"</ul>"+deepChartSvg(card.chart, card)+'<p class="muted">'+html(card.source||"")+"</p></details>"+go;
   bindShare(el, card);
   return el;
 }
@@ -6986,6 +7000,7 @@ function cameBack(){
   return !!(nav && nav.type==="back_forward");
 }
 async function showRead(){
+  if(document.getElementById("read-shape")) return;
   const host=document.getElementById("feed-one");
   if(!host || !start) return;
   let card=lead.find(function(r){return r && r.id===start})||null;

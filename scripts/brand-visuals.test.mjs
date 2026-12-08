@@ -295,8 +295,39 @@ export function runBrandVisualTests() {
       },
     ],
   };
+  function monthButton(html, month) {
+    const re = new RegExp('<button[^>]*data-month="' + month + '"[^>]*>[\\s\\S]*?</button>');
+    return (String(html).match(re) || [""])[0];
+  }
   const frozenPage = brandPageFromDoc(frozenDoc);
-  t("a repeated December price is not a 0.0 percent cell", frozenPage.includes("last price Nov 30, 2026") && !frozenPage.includes(">0.0%<"));
+  t("a repeated December price is No reading, not a carried dollar", (() => {
+    const cell = monthButton(frozenPage, "2026-12");
+    return cell.includes(">No reading<") && !cell.includes("$") && !/last price/i.test(cell) && !frozenPage.includes(">0.0%<");
+  })());
+  const bareDec = heatmapHtml([{
+    id: "sm7-etb",
+    name: "Celestial Storm Elite Trainer Box",
+    set: "Celestial Storm",
+    type: "etb",
+    cells: [
+      { month: "2026-11", pct: 1.2, price: 2801.99, priceDate: "2026-11-30", direction: "up" },
+      { month: "2026-12", pct: null, price: 2801.99, priceDate: "2026-11-30", prevPrice: 2801.99, prevDate: "2026-11-30", missing: "no new price", carried: true },
+    ],
+  }]);
+  const bareCell = monthButton(bareDec, "2026-12");
+  t("a December with no own price says No reading and hides the dollar", bareCell.includes(">No reading") && !bareCell.includes("$") && !/last price/i.test(bareCell));
+  const ownDec = heatmapHtml([{
+    id: "sm12-etb",
+    name: "Cosmic Eclipse Elite Trainer Box",
+    set: "Cosmic Eclipse",
+    type: "etb",
+    cells: [
+      { month: "2026-11", pct: 1, price: 4000, priceDate: "2026-11-30", direction: "up" },
+      { month: "2026-12", pct: 4.2, price: 4168, priceDate: "2026-12-07", prevPrice: 4000, prevDate: "2026-11-30", direction: "up", reading: true },
+    ],
+  }]);
+  const ownCell = monthButton(ownDec, "2026-12");
+  t("a December reading is a signed percent", ownCell.includes(">+4.2%<") && ownCell.includes("$4,168.00"));
   t("a real December change still shows", frozenPage.includes("-1.9%"));
   t("the December median leaves the repeated price out", adjustMedian(frozenDoc.rows, { ym: "2026-12", pct: 0 }).pct === -1.88 && frozenPage.includes("-1.9%"));
   t("no new prices publishes no median", adjustMedian([{ cells: [{ month: "2026-11", price: 10, priceDate: "2026-11-30" }, { month: "2026-12", pct: 0, price: 10, priceDate: "2026-12-03", prevPrice: 10, prevDate: "2026-11-30" }] }], { ym: "2026-12", pct: 0 }).pct == null);

@@ -1,5 +1,6 @@
 // Home mini heatmap. Reads sealed-market-pulse.json. Does not render /heatmap.
-// A month with no price is left out. A blank cell has no words.
+// A month with no price at all is left out. A month that only repeats last
+// month's price says "No reading", never that dollar.
 import { loadJson } from "./data.mjs";
 
 export const HOME_PULSE_MARK = 'id="home-pulse"';
@@ -72,12 +73,15 @@ function money(n) {
   return "$" + Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+function cellShown(cell) {
+  if (!cell) return false;
+  if (cell.carried === true || cell.missing === "no new price") return true;
+  return priced(cell);
+}
+
 function cellText(cell, prev) {
-  if (!priced(cell)) return "";
-  if (noNewPrice(cell, prev)) {
-    const day = prettyAsOf(cell.prevDate || (prev && prev.priceDate) || "");
-    return money(cell.price) + (day ? ", last price " + day : ", last price date not on file");
-  }
+  if (!cellShown(cell)) return "";
+  if (noNewPrice(cell, prev)) return "No reading";
   const n = Number(cell.pct);
   if (Number.isFinite(n)) {
     if (n !== 0 && Math.abs(n) < 0.05) {
@@ -128,21 +132,21 @@ export function miniHeatmap(doc) {
   const monthSet = new Set();
   for (const row of usable) {
     for (const cell of row.cells) {
-      if (priced(cell) && /^\d{4}-\d{2}$/.test(String(cell.month || ""))) monthSet.add(cell.month);
+      if (cellShown(cell) && /^\d{4}-\d{2}$/.test(String(cell.month || ""))) monthSet.add(cell.month);
     }
   }
   const months = [...monthSet].sort().slice(-4);
   if (!months.length) return "";
-  const shown = [];
+  const picked = [];
   for (const row of usable) {
-    const hit = months.some((month) => priced((row.cells || []).find((cell) => cell && cell.month === month)));
+    const hit = months.some((month) => cellShown((row.cells || []).find((cell) => cell && cell.month === month)));
     if (!hit) continue;
-    shown.push(row);
-    if (shown.length >= 8) break;
+    picked.push(row);
+    if (picked.length >= 8) break;
   }
-  if (!shown.length) return "";
+  if (!picked.length) return "";
   const head = `<div class="hp-hh"></div>` + months.map((month) => `<div class="hp-hh">${esc(monthLabel(month))}</div>`).join("");
-  const body = shown.map((row) => {
+  const body = picked.map((row) => {
     const label = String(row.set || row.name);
     const kind = TYPE[row.type] || "Sealed";
     const name = `<div class="hp-name"><strong>${esc(label)}</strong><span>${esc(kind)}</span></div>`;
@@ -162,7 +166,7 @@ export function miniHeatmap(doc) {
   const day = prettyAsOf(asOf);
   if (!day) return "";
   const noun = usable.length === 1 ? "product" : "products";
-  const note = `${esc(source)}, ${esc(day)}. ${shown.length} of ${usable.length} ${noun} on file.`;
+  const note = `${esc(source)}, ${esc(day)}. ${picked.length} of ${usable.length} ${noun} on file.`;
   return `${CSS}<section class="home-pulse" id="home-pulse" aria-labelledby="home-pulse-h">
 <div class="hp-head"><h2 id="home-pulse-h">Sealed, month by month</h2><a href="/heatmap">Full heatmap</a></div>
 <div class="hp-scroll"><div class="hp-grid" style="--m:${months.length}">${head}${body}</div></div>

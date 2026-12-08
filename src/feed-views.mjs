@@ -3,19 +3,21 @@
 import { DESIGN_CSS, itemTile, sparkPoints, localImageUrl } from "./design.mjs";
 import { allowedImageUrl } from "./brand.mjs";
 import { tcgPid, noPublicCardPhoto } from "./catalogue-image.mjs";
+import { learningType, learningListCard } from "./read-shape.mjs";
 
 export const SWITCH_VIEWS = [
   ["top", "Top", "/feed?v=top"],
   ["facts", "Facts", "/feed?v=facts"],
   ["movers", "Movers", "/feed?v=movers"],
   ["reads", "Reads", "/feed?v=reads"],
+  ["learning", "Learning", "/feed?v=learning"],
   ["patterns", "Quiet patterns", "/feed?v=patterns"],
   ["releases", "Releases", "/feed?v=releases"],
   ["news", "News", "/feed?v=news"],
   ["mine", "Mine", "/feed/mine"],
 ];
 
-export const CONTENT_VIEWS = ["facts", "movers", "reads", "patterns", "releases", "news"];
+export const CONTENT_VIEWS = ["facts", "movers", "reads", "learning", "patterns", "releases", "news"];
 
 // Old /feed/s/<section> and ?f= values. Closest view, not a new name.
 export const SECTION_REDIRECT = {
@@ -93,6 +95,7 @@ export function rowsForView(rows, viewId) {
   const id = canonicalView(viewId);
   const list = Array.isArray(rows) ? rows.filter((row) => row && typeof row === "object") : [];
   if (id === "top" || id === "mine") return list;
+  if (id === "learning") return list.filter((row) => learningType(row));
   return list.filter((row) => row.view === id);
 }
 
@@ -315,6 +318,7 @@ const DRAW = {
   facts: factCard,
   movers: moverCard,
   reads: readCard,
+  learning: learningListCard,
   patterns: patternCard,
   releases: releaseCard,
   news: newsCard,
