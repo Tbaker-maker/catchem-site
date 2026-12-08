@@ -95,25 +95,25 @@ a,a:visited,a:hover{color:var(--ink);text-decoration:underline;text-underline-of
    The middle card sits highest. The side cards sit lower, like a hand of cards. */
 .wall{position:relative;margin:8px 0 0}
 .wall:empty{display:none}
-.fan{position:relative;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:18px 14px;width:100%;max-width:980px;margin:0 auto;padding:clamp(104px,22%,200px) 8px 0;height:auto}
+.fan{position:relative;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:18px 14px;width:100%;max-width:980px;margin:0 auto;padding:clamp(72px,14%,120px) 8px 0;height:auto}
 .fan-slot{position:relative;flex:1 1 0;min-width:0;max-width:300px}
 .fan-l{margin-top:clamp(22px,5vw,36px);transform:rotate(-7deg);transform-origin:center bottom;z-index:1}
 .fan-c{transform:rotate(0deg);transform-origin:center bottom;z-index:2}
 .fan-r{margin-top:clamp(22px,5vw,36px);transform:rotate(7deg);transform-origin:center bottom;z-index:1}
-.fan-card{position:relative;z-index:1;display:block;background:var(--paper);border:2.5px solid var(--ink);border-radius:22px;box-shadow:var(--shadow);padding:8px 8px 10px;color:var(--ink);text-decoration:none}
+.fan-card{position:relative;z-index:2;display:block;background:var(--paper);border:2.5px solid var(--ink);border-radius:22px;box-shadow:var(--shadow);padding:8px 8px 10px;color:var(--ink);text-decoration:none}
 .fan-card:hover,.fan-card:visited,.fan-card:active{color:var(--ink);text-decoration:none}
 .fan-card .art{border-radius:14px;border:2px solid var(--ink);aspect-ratio:63 / 88;display:grid;place-items:center;overflow:hidden;background:var(--paper)}
 .fan-card .art img.fan-photo{width:100%;height:100%;object-fit:contain;display:block}
 .fan-card .price{font-weight:800;font-size:1rem;margin-top:8px;color:var(--ink);line-height:1.1}
 .fan-card .nm{font-weight:700;font-size:.78rem;color:var(--ink);line-height:1.25;margin-top:4px;overflow-wrap:anywhere}
 .fan-slot.em-home{z-index:4}
-.em-fan{position:absolute;z-index:3;width:auto;height:33%;aspect-ratio:1170 / 1416;left:50%;top:0;transform:translate(-50%,-100%);pointer-events:auto;border:0;background:transparent;object-fit:contain;object-position:center bottom}
+.em-fan{position:absolute;z-index:1;width:auto;height:33%;max-width:78%;aspect-ratio:1170 / 1416;left:50%;top:0;transform:translate(-50%,-46%);pointer-events:auto;border:0;background:transparent;object-fit:contain;object-position:center bottom}
 .em-fan.is-duck{animation:em-duck 2.2s ease-in forwards}
 @keyframes em-duck{
-  0%{transform:translate(-50%,-100%)}
-  16%{transform:translate(-50%,-62%)}
-  72%{transform:translate(-50%,-62%)}
-  100%{transform:translate(-50%,-100%)}
+  0%{transform:translate(-50%,-46%)}
+  16%{transform:translate(-50%,-28%)}
+  72%{transform:translate(-50%,-28%)}
+  100%{transform:translate(-50%,-46%)}
 }
 .chip{display:inline-flex;align-items:center;gap:3px;border-radius:999px;padding:3px 8px;margin-top:8px;font:700 12px/1.2 var(--sans);white-space:nowrap;color:var(--ink);border:1px solid var(--ink);max-width:100%}
 .chip small{font-weight:600;color:var(--ink)}
@@ -324,7 +324,7 @@ footer a{color:var(--ink);text-decoration:underline;text-underline-offset:2px;mi
 
 <header class="hero">
   <div class="hero-copy">
-    <h1>The Pokédex of<span class="hl"> prices.</span></h1>
+    <h1>The Pokédex of <span class="hl">prices.</span></h1>
     <p class="lede">Look up about <span id="lede-n">31,000</span> cards and sealed products, free, no account.</p>
     <form class="hero-search" action="/search" method="get" role="search">
       <svg class="s-ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg>
@@ -467,6 +467,21 @@ footer a{color:var(--ink);text-decoration:underline;text-underline-offset:2px;mi
   slot.addEventListener("animationend", function(ev){
     if(ev.target===em) em.classList.remove("is-duck");
   });
+  function fitEm(){
+    var card=slot.querySelector(".fan-card");
+    if(!card) return;
+    var h=Math.round(card.offsetHeight*0.33);
+    if(h<48) return;
+    em.style.height=h+"px";
+    em.style.maxWidth=Math.round(card.offsetWidth*0.78)+"px";
+  }
+  fitEm();
+  requestAnimationFrame(fitEm);
+  window.addEventListener("resize", fitEm);
+  if(window.ResizeObserver){
+    var card=slot.querySelector(".fan-card");
+    if(card) new ResizeObserver(fitEm).observe(card);
+  }
 })();
 </script>
 <script>

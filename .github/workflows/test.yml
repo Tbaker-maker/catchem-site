@@ -14,6 +14,7 @@ jobs:
       - run: node scripts/page-asof.test.mjs
       - run: node scripts/palette-guard.test.mjs
       - run: node scripts/biz-034.test.mjs
+      - run: node scripts/biz-035.test.mjs
       - run: node scripts/chart-contrast.test.mjs
       - run: node scripts/home-wall.test.mjs
       - run: node scripts/advice-rules.test.mjs

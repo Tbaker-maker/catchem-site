@@ -100,7 +100,7 @@ export function meterPlainLine(meter) {
   return adviceFree(line) ? line : "";
 }
 
-export function gaugeHtml(slice, { href = "/meter", asOf = "", published = true, kicker = "Market" } = {}) {
+export function gaugeHtml(slice, { href = "/meter", asOf = "", published = true, kicker = "Market", heatOnce = false } = {}) {
   if (published === false || !slice || slice.mood == null || slice.heat == null) return "";
   const mood = Math.max(0, Math.min(100, Math.round(Number(slice.mood))));
   const heat = Math.max(0, Math.min(100, Math.round(Number(slice.heat))));
@@ -109,10 +109,13 @@ export function gaugeHtml(slice, { href = "/meter", asOf = "", published = true,
   const used = Number(slice.used) || 0;
   const when = String(asOf || "").slice(0, 10);
   const shownBand = bandWords(slice.moodBand);
-  const label = `${kicker}: ${shownBand} ${mood}, Heat ${slice.heatBand}. ${used} components${when ? ` on ${when}` : ""}.`;
+  const label = heatOnce
+    ? `Heat ${slice.heatBand} ${heat}.`
+    : `${kicker}: ${shownBand} ${mood}, Heat ${slice.heatBand}. ${used} components${when ? ` on ${when}` : ""}.`;
   if (!adviceFree(label) || (why && !adviceFree(why))) return "";
   const ink = moodInk(slice.moodBand);
-  const explain = meterPlainExplain(when);
+  const explain = heatOnce ? "" : meterPlainExplain(when);
+  const scoreLine = heatOnce ? "" : `<p style="margin:0;font:650 28px/1.1 -apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;color:${ink}">${mood} <span style="font-size:15px;font-weight:600;color:var(--ink)">${esc(shownBand)}</span></p>`;
   return `${CSS}<a class="ce-meter" id="market-meter" href="${esc(href)}" style="display:block;min-height:188px;margin:14px 0;padding:14px 16px 12px;border-radius:22px;background:var(--surface);border:1px solid var(--line);color:var(--ink);text-decoration:none">
 <div style="display:flex;align-items:flex-end;gap:12px">
 <div style="flex:1;min-width:0">
@@ -125,7 +128,7 @@ export function gaugeHtml(slice, { href = "/meter", asOf = "", published = true,
 <circle cx="110" cy="96" r="5" fill="var(--ink)"/>
 </g>
 </svg>
-<p style="margin:0;font:650 28px/1.1 -apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;color:${ink}">${mood} <span style="font-size:15px;font-weight:600;color:var(--ink)">${esc(shownBand)}</span></p>
+${scoreLine}
 </div>
 <div style="flex:0 0 auto;margin-bottom:6px;border-radius:999px;padding:8px 12px;background:var(--raised);color:var(--ink);font:600 13px/1.2 -apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;white-space:nowrap"><svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path d="M6 13c3 0 5-2.2 5-5.1C11 5.2 8.2 3 7.2 1.2 7 1 6.6.6 6.2 1.1 5.6 2.6 4 3.4 3.2 4.6 2.2 6.1 1 7.2 1 8.6 1 11 3.2 13 6 13z" fill="var(--accent)"/></svg>Heat ${esc(slice.heatBand)} ${heat}</div>
 </div>

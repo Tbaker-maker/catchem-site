@@ -11,8 +11,8 @@ const t = (name, ok) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok)
 
 const index = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const heroCss = index.slice(index.indexOf("/* HERO (Holo Pop)"), index.indexOf("/* SECTIONS */"));
-t("resting Em is one third of the card and sits on its top edge", /\.em-fan\{[^}]*height:33%[^}]*top:0[^}]*translate\(-50%,-100%\)[^}]*pointer-events:auto/.test(heroCss));
-t("duck peeks onto the art and returns to the same rest", heroCss.includes("@keyframes em-duck") && heroCss.includes("0%{transform:translate(-50%,-100%)}") && heroCss.includes("100%{transform:translate(-50%,-100%)}") && heroCss.includes("16%{transform:translate(-50%,-62%)}") && heroCss.includes("72%{transform:translate(-50%,-62%)}") && heroCss.includes(".em-fan.is-duck{animation:em-duck 2.2s"));
+t("resting Em is one third of the card and her lower body is tucked", /\.em-fan\{[^}]*height:33%[^}]*max-width:78%[^}]*top:0[^}]*translate\(-50%,-46%\)[^}]*pointer-events:auto/.test(heroCss));
+t("duck peeks and returns to the tucked rest", heroCss.includes("@keyframes em-duck") && heroCss.includes("0%{transform:translate(-50%,-46%)}") && heroCss.includes("100%{transform:translate(-50%,-46%)}") && heroCss.includes("16%{transform:translate(-50%,-28%)}") && heroCss.includes("72%{transform:translate(-50%,-28%)}") && heroCss.includes(".em-fan.is-duck{animation:em-duck 2.2s"));
 t("reduced motion plays no duck", /prefers-reduced-motion:reduce\)\{\*\{transition:none!important\}\.em-fan,\.em-fan\.is-duck\{animation:none!important\}/.test(index));
 const wallSrc = readFileSync(new URL("../src/home-wall.mjs", import.meta.url), "utf8");
 t("the duck uses the cutout already on the card", wallSrc.includes('src="/img/em/em-cutout-face.png"') && !index.includes("avatar-1796502072606718506") && !wallSrc.includes("avatar-1796502072606718506"));
@@ -88,7 +88,7 @@ const browser = await chromium.launch({ executablePath: exe, args: ["--no-sandbo
     const card = document.querySelector(".em-home .fan-card");
     const problems = [];
     const em = document.querySelector(".em-home .em-fan");
-    em.style.transform = "translate(-50%, -62%)";
+    em.style.transform = "translate(-50%, -28%)";
     for (const sel of [".price", ".nm", ".chip"]) {
       const el = card.querySelector(sel);
       const r = el.getBoundingClientRect();
@@ -101,7 +101,8 @@ const browser = await chromium.launch({ executablePath: exe, args: ["--no-sandbo
   t("price, name and chip stay uncovered at the peek", covered.length === 0);
   if (covered.length) console.log(covered);
   const stayed = page.url();
-  await page.locator(".em-fan").click();
+  const box = await page.locator(".em-fan").boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.2);
   t("a tap on Em does not follow the card link", page.url() === stayed);
   await page.close();
 }

@@ -31,7 +31,7 @@ import { FEATURE_CSS, releasesBody, longDay } from "./features.mjs";
 import { resolveListings } from "./listings-count.mjs";
 import { freshRandom, freshSeed, freshOrder, pickWording, readSeen, markSeen, SEEN_KEY } from "./fresh.mjs";
 import { dateSeed, eraLabel, familyKey, moveFace, nearName, periodLabel, priceBandLabel, reasonLine, setLabel, spaceReads, windowDaysOf } from "./up-next.mjs";
-import { glanceChips, interestScore, listingsWording, pinIds, rankLead, readMove } from "./feed-rank.mjs";
+import { glanceChips, interestScore, listingsWording, alignFlatLabel, pinIds, rankLead, readMove } from "./feed-rank.mjs";
 import { PRACTICE_NOTE, PACK_SIZE, SLOTS, TIERS, buildPack, seededRandom } from "./practice.mjs";
 import { GUIDE_PARAS, PRINT_RUN_LINE, ROTATION_SOURCES, isRotatedSet, rotatedSetKeys, setRotation } from "./rotation.mjs";
 import { SIGNAL_CSS, SIGNAL_CLIENT, TILE_JS, feedToolsHtml, signalRowHtml } from "./signal-chips.mjs";
@@ -1951,10 +1951,10 @@ ${opts.meterHtml || ""}
 <p id="variant-jump" class="set-jumps"><a class="tap" href="/variants?set=${encodeURIComponent(slug)}">Track variants</a> <span class="muted">Every printing and finish for this set.</span></p>
 ${typeof opts.rotationHtml === "string" ? opts.rotationHtml : setRotationBlock(slug)}
 ${opts.setValueHtml || ""}
-<style>.set-head{display:flex;align-items:center;gap:12px;min-width:0}.set-head h1{min-width:0;flex:1 1 auto;margin:0}.set-head-logo{width:112px;max-width:28vw;height:40px;object-fit:contain;flex:none;background:var(--paper);border-radius:8px}.st-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}.st-tile{display:flex;flex-direction:column;gap:4px;padding:14px;border-radius:18px;background:var(--surface);border:1px solid var(--line);color:inherit;text-decoration:none;min-width:0}.st-k{font:600 12px/1.2 var(--sans);color:var(--accent)}.st-tile b{font:650 20px/1.1 var(--sans)}.st-n{font:500 12px/1.3 var(--sans);opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media(max-width:600px){.st-tiles{grid-template-columns:1fr 1fr}.st-tile:last-child{grid-column:1/-1}}.jump{position:sticky;top:56px;z-index:5;display:flex;gap:8px;overflow-x:auto;padding:8px 0;margin:8px 0;background:var(--paper);scrollbar-width:none}.jump a{flex:0 0 auto;padding:8px 16px;border-radius:999px;border:1px solid var(--line);color:inherit;text-decoration:none;font:600 14px/1 var(--sans)}</style>
+<style>.set-head{display:flex;align-items:center;gap:12px;min-width:0}.set-head h1{min-width:0;flex:1 1 auto;margin:0}.set-head-logo{width:112px;max-width:28vw;height:40px;object-fit:contain;flex:none;background:var(--paper);border-radius:8px}.st-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}.st-tile{display:flex;flex-direction:column;gap:4px;padding:14px;border-radius:18px;background:var(--surface);border:1px solid var(--line);color:inherit;text-decoration:none;min-width:0}.st-k{font:600 12px/1.2 var(--sans);color:var(--accent)}.st-tile b{font:650 20px/1.1 var(--sans)}.st-n{font:500 12px/1.3 var(--sans);opacity:.7;overflow-wrap:anywhere;white-space:normal}.st-artist{overflow-wrap:anywhere;white-space:normal}@media(max-width:600px){.st-tiles{grid-template-columns:1fr 1fr}.st-tile:last-child{grid-column:1/-1}}.jump{position:sticky;top:56px;z-index:5;display:flex;gap:8px;overflow-x:auto;padding:8px 0;margin:8px 0;background:var(--paper);scrollbar-width:none}.jump a{flex:0 0 auto;padding:8px 16px;border-radius:999px;border:1px solid var(--line);color:inherit;text-decoration:none;font:600 14px/1 var(--sans)}</style>
 <style>${SEALED_SHELF_CSS}</style>
 <div id="lines"></div><div id="seal-shelf"></div><nav class="jump" aria-label="Jump to"><a href="#charts">Charts</a><a href="#set-filters">Cards</a><a href="#sections">Sections</a></nav><div id="charts"></div>
-<div class="art-chips" id="art-chips" role="group" aria-label="Art type"><button type="button" data-art="" aria-pressed="true">All</button><button type="button" data-art="Special Illustration Rare">Special Illustration Rare</button><button type="button" data-art="Illustration Rare">Illustration Rare</button><button type="button" data-art="Full Art">Full Art</button><button type="button" data-art="Alt Art">Alt Art</button><button type="button" data-art="Trainer Gallery">Trainer Gallery</button><button type="button" data-art="Textured or Etched">Textured or Etched</button><button type="button" data-art="Holo">Holo</button><button type="button" data-art="Reverse Holo">Reverse Holo</button><button type="button" data-art="Regular">Regular</button></div><div class="filters" id="set-filters"><button type="button" id="mine-toggle" aria-pressed="false">My set</button><select id="scope" aria-label="Set scope"><option value="">All</option><option value="master">Master set</option><option value="grand">Grand master</option><option value="base">Base set only</option></select>
+<div class="art-chips" id="art-chips" role="group" aria-label="Art type"><button type="button" data-art="" aria-pressed="true">All</button></div><div class="filters" id="set-filters"><button type="button" id="mine-toggle" aria-pressed="false">My set</button><select id="scope" aria-label="Set scope"><option value="">All</option><option value="master">Master set</option><option value="grand">Grand master</option><option value="base">Base set only</option></select>
 <select id="kind" aria-label="Kind"><option value="">Singles and sealed</option><option value="single">Singles</option><option value="sealed">Sealed</option></select>
 <select id="vtag" aria-label="Variant"><option value="">All variants</option></select>
 <input id="q" aria-label="Filter by name, rarity, or artist" placeholder="Name, rarity, artist">
@@ -2008,7 +2008,7 @@ function rowHtml(r){
   sn.variants.forEach(function(v){ bits.push(html(v)); });
   if(r.rarity) bits.push(html(r.rarity));
   if(r.kind==="sealed" && r.subtype==="case") bits.push("Case");
-  if(r.artist) bits.push(html(r.artist));
+  if(r.artist) bits.push('<span class="st-artist">'+html(r.artist)+'</span>');
   var tick="";
   if(mineOn() && r.kind!=="sealed"){
     var key=ownKey(r);
@@ -2087,6 +2087,34 @@ function completionLine(data){
   if(!cards && sealed>0) return bits.join(" · ")+". Singles show here once they are priced.";
   return bits.length?bits.join(" · "):"Prices show here once this set is priced.";
 }
+function paintArtChips(items){
+  var host=document.getElementById("art-chips");
+  if(!host) return;
+  var seen={};
+  (items||[]).forEach(function(r){
+    if(!r || r.kind==="sealed") return;
+    var art=typeof artType==="function"?artType(r):"";
+    if(art) seen[art]=1;
+    if(r.rarity) seen[String(r.rarity)]=1;
+  });
+  var names=Object.keys(seen).sort(function(a,b){ return a.localeCompare(b); });
+  var current=document.querySelector("#art-chips button[aria-pressed="+String.fromCharCode(34)+"true"+String.fromCharCode(34)+"]");
+  var keep=current?String(current.getAttribute("data-art")||""):"";
+  if(keep && !seen[keep]) keep="";
+  if(host.replaceChildren) host.replaceChildren();
+  else if(host.children && host.children.splice) host.children.splice(0, host.children.length);
+  else host.innerHTML="";
+  function add(name, label){
+    var b=document.createElement("button");
+    b.setAttribute("type","button");
+    b.setAttribute("data-art", name);
+    if(name===keep) b.setAttribute("aria-pressed","true");
+    b.textContent=label;
+    host.appendChild(b);
+  }
+  add("", "All");
+  names.forEach(function(name){ add(name, name); });
+}
 function draw(){
   const kind=document.getElementById("kind").value;
   const scope=document.getElementById("scope").value;
@@ -2101,7 +2129,7 @@ function draw(){
   const vtag=vsel?vsel.value:"";
   var artOn=document.querySelector("#art-chips button[aria-pressed="+String.fromCharCode(34)+"true"+String.fromCharCode(34)+"]");
   var artWant=artOn?String(artOn.getAttribute("data-art")||""):"";
-  if(artWant) list=list.filter(function(r){return r.kind!=="sealed" && artType(r)===artWant;});
+  if(artWant) list=list.filter(function(r){ return r.kind!=="sealed" && (artType(r)===artWant || String(r.rarity||"")===artWant); });
   if(vtag) list=list.filter(r=>(r.tags||[]).indexOf(vtag)>=0);
   if(q) list=list.filter(r=>(r.name+" "+(r.rarity||"")+" "+(r.artist||"")+" "+(r.num||"")+" "+(r.printing||"")+" "+(r.tags||[]).join(" ")).toLowerCase().includes(q));
   list.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="num"?String(a.num).localeCompare(String(b.num)):((b.price||0)-(a.price||0)));
@@ -2117,8 +2145,13 @@ function draw(){
   document.getElementById("list").innerHTML=view.map(rowHtml).join("") || (order.length?"":'<p class="muted">Nothing matches.</p>');
   var countEl=document.getElementById("filter-count");
   if(countEl){
-    var n=list.length;
-    var line="Showing "+n+(n===1?" match.":" matches.");
+    var cardsN=list.filter(function(r){ return r.kind!=="sealed"; }).length;
+    var sealedN=list.filter(function(r){ return r.kind==="sealed"; }).length;
+    var line="";
+    if(!cardsN && !sealedN) line="Nothing matches.";
+    else if(cardsN && sealedN) line="Showing "+cardsN+(cardsN===1?" printing. ":" printings. ")+sealedN+" sealed.";
+    else if(cardsN) line="Showing "+cardsN+(cardsN===1?" printing.":" printings.");
+    else line="Showing "+sealedN+" sealed.";
     if(artWant) line+=" "+artWant+".";
     countEl.textContent=line;
   }
@@ -2223,6 +2256,7 @@ fetch("/data/sets/"+encodeURIComponent(slug)+".json").then(r=>{if(!r.ok) throw 0
   if(dc){ dc.setAttribute("data-chart", JSON.stringify(data.sealedIndex||[])); dc.setAttribute("data-release", data.release||""); }
   if(typeof catchemMount==="function") catchemMount(document.getElementById("charts"));
   rows=(data.items||[]).filter(r=>r&&r.name);
+  paintArtChips(rows);
   try {
     var cdoc={products:[]};
     var cutRes=await fetch("/data/sealed-cutouts.json");
@@ -2761,7 +2795,7 @@ function artistSlug(name) {
 
 function plainRead(read) {
   const raw = String(read?.headline || read?.path || "").trim();
-  return raw.replace(/\s*[\u2014\u2013]\s*/g, ": ").replace(/\s+/g, " ").trim();
+  return alignFlatLabel(raw.replace(/\s*[\u2014\u2013]\s*/g, ": ").replace(/\s+/g, " ").trim());
 }
 
 function readForCard(read, cardId) {
@@ -2828,12 +2862,13 @@ export function pokemonStripHtml(strip) {
 const SINGLE_CSS = `
 .card-page{padding-bottom:48px;overflow-x:clip;max-width:100%}
 .cp-head{display:flex;flex-direction:column;align-items:center;text-align:center;gap:16px;margin:0 0 8px;min-width:0;max-width:100%}
-.cp-photo{width:min(240px,72%)}
+.cp-photo{width:min(240px,72%);background:var(--paper);border-radius:22px}
 .cp-photo img,.cp-photo .tile{width:100%;height:auto;min-height:120px;aspect-ratio:63/88;border-radius:22px;background:var(--paper);object-fit:contain}
 .cp-id{min-width:0;max-width:100%}
-.cp-set{margin:0 0 4px;color:var(--dim);font:500 14px/1.3 var(--sans)}
-.cp-set a{color:inherit;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
-.card-page h1{margin:0;font:600 34px/1.05 var(--serif);letter-spacing:-.03em;overflow-wrap:anywhere}
+.cp-set{margin:0 0 4px;color:var(--dim);font:500 14px/1.35 var(--sans);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 8px;max-width:100%}
+.cp-set a{color:inherit;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;max-width:100%;overflow-wrap:anywhere}
+.cp-num{white-space:nowrap}
+.card-page h1{margin:0;font:600 34px/1.2 var(--serif);letter-spacing:-.03em;overflow-wrap:anywhere}
 .cp-price{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:8px;margin:12px 0 2px;max-width:100%;min-width:0;white-space:normal}
 .cp-now{font:600 34px/1.1 var(--serif);color:var(--ink);letter-spacing:-.03em;min-width:0;overflow-wrap:anywhere}
 .cp-date{font:500 13px/1 var(--sans);color:var(--dim)}
@@ -2896,6 +2931,7 @@ const SINGLE_CSS = `
 }
 @media(min-width:768px){
   .cp-head{flex-direction:row;align-items:flex-start;text-align:left;gap:28px}
+  .cp-set{justify-content:flex-start}
   .cp-photo{width:240px;flex:none}
   .cp-price,.cp-wins,.cond-chips{justify-content:flex-start}
 }
@@ -3240,7 +3276,7 @@ function renderSingleCard({ card, opts, price, endDay, hist, priceSeries, rangeR
 <header class="cp-head">
 <div class="cp-photo">${img}</div>
 <div class="cp-id">
-<p class="cp-set">${setBit || esc(card.set || "")}${esc(numBit)}</p>
+<p class="cp-set">${setBit || esc(card.set || "")}${num ? `<span class="cp-num">${esc(numBit)}</span>` : ""}</p>
 <h1>${esc(card.name)}</h1>
 ${poSlot(card.id, "single")}
 ${premiumFlagLine(card)}
@@ -4387,6 +4423,16 @@ ${statusLights(status)}
   return chrome("", body, "Status", stamp, "", feedNav(opts));
 }
 
+export function recentChipLabel(query, list) {
+  const q = String(query || "");
+  const rows = Array.isArray(list) ? list : [];
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    if (row && String(row[0]) === q && row[1]) return String(row[1]);
+  }
+  return q;
+}
+
 export function renderSearch(opts = {}) {
   // A direct link with a query shows the query and a loading state in the first HTML, never "Type at least 2 letters".
   const q0 = String(opts.q || "").replace(/\s+/g, " ").trim().slice(0, 80);
@@ -4655,6 +4701,7 @@ document.getElementById("art-chips").addEventListener("click",function(ev){var b
   var qi=document.getElementById("q");
   if(!box||!qi) return;
   var SUG=["Charizard","Moonbreon","Pikachu","151 ETB","Evolving Skies booster box","Prismatic Evolutions","Mew ex","Gengar"];
+  ${recentChipLabel.toString()}
   function recent(){ try{ return (JSON.parse(localStorage.getItem(KEY)||"[]")||[]).filter(function(x){ return typeof x==="string" && x.length>1; }).slice(0,6); }catch(e){ return []; } }
   function save(v){
     v=String(v||"").trim().slice(0,60);
@@ -4663,7 +4710,7 @@ document.getElementById("art-chips").addEventListener("click",function(ev){var b
     r.unshift(v);
     try{ localStorage.setItem(KEY, JSON.stringify(r.slice(0,6))); }catch(e){}
   }
-  function chip(t){ return '<button type="button" class="sg-chip" data-q="'+html(t)+'">'+html(t)+'</button>'; }
+  function chip(t){ return '<button type="button" class="sg-chip" data-q="'+html(t)+'">'+html(recentChipLabel(t, rows))+'</button>'; }
   function paint(){
     var show=qi.value.trim().length<2;
     box.hidden=!show;
@@ -4692,6 +4739,9 @@ document.getElementById("art-chips").addEventListener("click",function(ev){var b
   qi.addEventListener("keydown", function(e){ if(e.key==="Enter") save(qi.value); });
   document.getElementById("list").addEventListener("click", function(e){ if(e.target.closest("a")) save(qi.value); });
   paint();
+  var liteOnce=ensureLite;
+  ensureLite=function(){ return liteOnce().then(function(body){ paint(); return body; }); };
+  ensureLite().catch(function(){});
 })();
 </script></main>`;
   return chrome("Search", body, "Search", "", "", feedNav(opts));
@@ -5692,6 +5742,7 @@ ${isShapeRow.toString()}
 ${isSealedProductRow.toString()}
 ${dropInventedNm.toString()}
 ${shownRead.toString()}
+${alignFlatLabel.toString()}
 ${listingsWording.toString()}
 ${readMove.toString()}
 ${interestScore.toString()}
@@ -6334,11 +6385,11 @@ function deepEl(card){
   el.id="r-"+card.id;
   const shownHead=honestGapHeadline(card.headline||"", card.lines||[]);
   const faces=Array.isArray(card.lineCards)?card.lineCards:[];
-  const rawLines=(Array.isArray(card.lines)?card.lines:[]).map(function(l){ return readWindowLine(l, card); }).filter(Boolean);
+  const rawLines=(Array.isArray(card.lines)?card.lines:[]).map(function(l){ return alignFlatLabel(readWindowLine(l, card)); }).filter(Boolean);
   const lines=rawLines.slice(0,6).map(function(l,i){
     const row=faces[i]||{};
     const pics=Array.isArray(row.cards)?row.cards:(row.image?[{image:row.image}]:[]);
-    const thumbs=pics.filter(function(c){return c&&c.image;}).map(function(c){return '<img class="card-thumb" alt="" src="'+html(c.image)+'">';}).join("");
+    const thumbs=pics.filter(function(c){ var src=c&&c.image?String(c.image):""; return src && src.indexOf("/og.png")<0 && src.indexOf("em-cutout-face")<0; }).map(function(c){return '<img class="card-thumb" alt="" src="'+html(c.image)+'">';}).join("");
     return '<li class="deep-line">'+thumbs+"<span>"+html(l)+"</span></li>";
   }).join("");
   const go=card.href&&!/^https?:/.test(card.href)?'<p><a class="open-data" href="'+html(openDataHref(card))+'">Open it</a></p>':"";

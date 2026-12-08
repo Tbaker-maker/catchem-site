@@ -439,11 +439,18 @@ export function priceLedgerHtml(item, ctx = {}) {
 function renderRow(row) {
   if (row.missing) return `<li>${esc(row.missing)}</li>`;
   if (row.held) return `<li>${esc(row.name)}: Not enough sales on file.</li>`;
+  if (row.key === "ebayListings") {
+    const when = row.date ? shortDate(row.date) : "";
+    const price = row.price != null ? money(row.price) : "";
+    const thin = row.thin ? " (thin)" : "";
+    const line = `${row.n} listings counted on eBay${when ? ` on ${when}` : ""}${price ? `, ${price}` : ""}${thin}.`;
+    const stale = (row.warnings || []).find((bit) => String(bit).startsWith("Price is"));
+    return `<li>${esc(stale ? `${line} ${stale}` : line)}</li>`;
+  }
   const bits = [row.name];
   if (row.price != null) bits.push(money(row.price));
   if (row.label) bits.push(row.label);
-  if (row.key === "ebayListings") bits.push(`${row.n} listings counted`);
-  else if (row.n != null && row.key === "ebaySold") bits.push(`${row.n} sales`);
+  if (row.n != null && row.key === "ebaySold") bits.push(`${row.n} sales`);
   if (row.date) bits.push(`dated ${shortDate(row.date)}`);
   const flags = [row.stale ? "Stale" : "", row.thin ? "Thin" : ""].filter(Boolean).map((flag) => `<span class="pc-flag">${flag}</span>`).join("");
   const warns = row.warnings.length ? ` ${row.warnings.join(" ")}` : "";

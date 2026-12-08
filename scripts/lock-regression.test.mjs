@@ -33,7 +33,7 @@ t("product page prefers TCGplayer market when no eBay ask", ui.includes('hasAsk 
 t("eBay ask copy uses listings counted", ui.includes("eBay listings counted") || ui.includes("listings counted"));
 
 t("heatmap down tint class ships", brand.includes("bv-down") && heatmapHtml().includes("bv-cell bv-down"));
-t("mirror note labels Pulse history before Oct 14", MIRROR_NOTE.includes("Oct 14, 2026") && MIRROR_NOTE.includes("mirrored third-party"));
+t("mirror note labels Pulse history before Oct 14", MIRROR_NOTE.includes("Oct 14, 2026") && MIRROR_NOTE.includes("outside price file") && !MIRROR_NOTE.includes("mirrored third-party"));
 t("footer requires source and date", SITE_FOOTER.includes("source and date"));
 
 const sealed = sealedShareCard();

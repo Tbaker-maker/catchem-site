@@ -130,7 +130,10 @@ export function ripBody(doc, ctx = {}) {
   const rates = shortDate(doc.pullRatesUpdated);
   const label = String(doc.label || "").trim() || "Rip value";
   const note = String(doc.note || "").trim();
-  const copy = String(doc.method?.copy || "").trim();
+  const copyRaw = String(doc.method?.copy || "").trim();
+  const copy = /Public label is Rip value|\bme1-bb\b/i.test(copyRaw)
+    ? "Rip value and the percents are estimates from past prices."
+    : copyRaw;
   const painted = rows.map((row, rowIndex) => {
     const era = String(eras[row.setSlug] || "");
     const type = TYPE_LABEL[row.subtype] || "";
@@ -157,7 +160,14 @@ export function ripBody(doc, ctx = {}) {
       stat("Typical opening", typical, "rip-more"),
     ].join("");
     const nums = `${lead ? `<div class="rip-line rip-line-lead">${lead}</div>` : ""}${more ? `<div class="rip-line rip-line-more">${more}</div>` : ""}`;
-    const sub = [type, row.set, era].filter(Boolean).map((bit) => esc(bit)).join(" · ");
+    const setName = String(row.set || "").trim();
+    const eraName = String(era || "").trim();
+    const lowName = String(row.name || "").toLowerCase();
+    const subBits = [];
+    if (type) subBits.push(type);
+    if (setName && !lowName.includes(setName.toLowerCase())) subBits.push(setName);
+    if (eraName && eraName.toLowerCase() !== setName.toLowerCase() && !lowName.includes(eraName.toLowerCase())) subBits.push(eraName);
+    const sub = subBits.map((bit) => esc(bit)).join(" · ");
     // The row opens its own product page. redirects.json maps the rip id (sv6pt5-bb) to /p/tcgcsv-N.
     // Only a product with no page falls back to its set page.
     const own = productHref(row, ctx.products);

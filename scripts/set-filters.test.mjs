@@ -193,7 +193,7 @@ const count = () => setPage.doc.getElementById("filter-count").textContent;
 const charts = setPage.doc.getElementById("charts").innerHTML;
 assert.ok(charts.includes("This chart is the whole set. The chips below filter the card list."), charts.slice(0, 240));
 assert.ok(titles(list()).includes("Pikachu") && titles(list()).includes("Rookidee") && titles(list()).includes("Booster Pack"), titles(list()).join(","));
-assert.equal(count(), "Showing 12 matches.");
+assert.equal(count(), "Showing 11 printings. 1 sealed.");
 const baseline = titles(list()).join("|");
 
 function clickChip(art) {
@@ -204,7 +204,7 @@ function clickChip(art) {
 
 clickChip("Illustration Rare");
 assert.deepEqual(titles(list()), ["Pikachu"]);
-assert.equal(count(), "Showing 1 match. Illustration Rare.");
+assert.equal(count(), "Showing 1 printing. Illustration Rare.");
 assert.ok(!titles(list()).includes("Rookidee"));
 
 clickChip("Special Illustration Rare");
@@ -239,14 +239,14 @@ assert.equal(titles(list()).join("|"), baseline);
 
 setPage.scope.value = "base";
 setPage.scope.dispatchEvent({ type: "change" });
-assert.equal(count(), "Showing 10 matches.");
+assert.equal(count(), "Showing 10 printings.");
 assert.ok(!titles(list()).includes("Booster Pack"));
 setPage.scope.value = "master";
 setPage.scope.dispatchEvent({ type: "change" });
-assert.equal(count(), "Showing 11 matches.");
+assert.equal(count(), "Showing 11 printings.");
 setPage.scope.value = "";
 setPage.scope.dispatchEvent({ type: "change" });
-assert.equal(count(), "Showing 12 matches.");
+assert.equal(count(), "Showing 11 printings. 1 sealed.");
 
 setPage.vtag.value = "Full Art";
 setPage.vtag.dispatchEvent({ type: "change" });

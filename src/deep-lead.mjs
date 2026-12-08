@@ -13,17 +13,21 @@ function esc(s) {
 
 export function leadImageFromCards(card) {
   const field = "image";
+  function keep(src) {
+    const s = String(src || "");
+    if (!s || /\/og\.png(?:$|\?)/i.test(s) || /em-cutout-face/i.test(s)) return "";
+    if (s.charAt(0) === "/" || s.indexOf("https://") === 0) return s;
+    return "";
+  }
   const faces = Array.isArray(card && card.lineCards) ? card.lineCards : [];
   for (const row of faces) {
     const pics = Array.isArray(row && row.cards) ? row.cards : (row && row[field] ? [{ image: row[field] }] : []);
     for (const pic of pics) {
-      const src = String(pic && pic[field] || "");
-      if (src.charAt(0) === "/" || src.indexOf("https://") === 0) return src;
+      const src = keep(pic && pic[field]);
+      if (src) return src;
     }
   }
-  const own = String(card && (card[field] || card.logo) || "");
-  if (own.charAt(0) === "/" || own.indexOf("https://") === 0) return own;
-  return "";
+  return keep(card && (card[field] || card.logo));
 }
 
 export function deepLeadMarkup(heading, imageSrc) {

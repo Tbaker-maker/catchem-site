@@ -52,7 +52,7 @@ t("below the collage there is no heatmap grid, since list, counts or charts",
   !below.includes("Since your last visit"));
 
 t("the hero, dock, scroll fix and waitlist form are unchanged in role",
-  index.includes('<h1>The Pokédex of<span class="hl"> prices.</span></h1>') &&
+  index.includes('<h1>The Pokédex of <span class="hl">prices.</span></h1>') &&
   index.includes('class="dock"') &&
   index.includes("overflow-x:clip") &&
   /#top\{scroll-margin-top:calc\(56px \+ env\(safe-area-inset-top,\s*0px\)\)\}/.test(index) &&

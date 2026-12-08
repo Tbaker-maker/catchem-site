@@ -810,7 +810,7 @@ export async function renderPath(pathname, fetchImpl = fetch, opts = {}) {
       const setDoc = await loadJson(`sets/${slug}.json`, fetchImpl);
       const extra = await setFeatureHtml(slug, fetchImpl);
       const meterDoc = await loadJson("market-meter.json", fetchImpl).catch(() => null);
-      const meterHtml = gaugeHtml(meterDoc?.sets?.[slug], { href: `/meter?set=${encodeURIComponent(slug)}`, asOf: meterDoc?.asOf, published: meterDoc?.published !== false, kicker: setDoc?.name || "Set" });
+      const meterHtml = gaugeHtml(meterDoc?.sets?.[slug], { href: `/meter?set=${encodeURIComponent(slug)}`, asOf: meterDoc?.asOf, published: meterDoc?.published !== false, kicker: setDoc?.name || "Set", heatOnce: true });
       return html(renderSetShell(slug, stamp, { ...pageOpts, title: setDoc?.name, logo: publishedLogoPath(slug, setDoc?.logo), meterHtml, ...extra }));
     } catch {
       if (SET_PAIRS[slug]) {

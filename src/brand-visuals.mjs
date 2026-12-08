@@ -473,8 +473,10 @@ export function heatmapHtml(rows = PULSE_SAMPLE, opts = {}) {
       const mirrored = c.priceSource === "archived-market" || c.mirrored === true;
       const readDay = c.readAt || c.priceDate || "";
       const srcBits = [];
-      if (mirrored) srcBits.push("mirrored third-party");
-      if (c.priceSource) srcBits.push(String(c.priceSource));
+      const rawSource = String(c.priceSource || "");
+      if (mirrored) srcBits.push("Outside price file");
+      else if (/tcgcsv-daily|tcgsv-daily|archived-market/i.test(rawSource)) srcBits.push("Nightly price file");
+      else if (rawSource) srcBits.push(rawSource);
       if (readDay) srcBits.push("read " + prettyDay(readDay));
       if (c.listingsCount != null && Number.isFinite(Number(c.listingsCount))) {
         const n = Number(c.listingsCount);
@@ -515,7 +517,7 @@ export function heatmapHtml(rows = PULSE_SAMPLE, opts = {}) {
         <label class="bv-toggle"><input id="heat-hide-empty" type="checkbox" checked> Hide empty rows</label>
         <button type="button" id="heat-clear" class="bv-clear" hidden>Clear</button>
       </div>
-      <p class="bv-count" id="heat-count">${rows.length} products on file</p>
+      <p class="bv-count" id="heat-count">Showing ${rows.length} products</p>
       <p class="bv-empty" id="heat-empty" hidden>Nothing matches these filters.</p>
     </div>`;
   const legend = `<div class="bv-legend" role="group" aria-label="Color scale for month change">
@@ -622,7 +624,7 @@ export const BRAND_CSS = `
 
 
 
-export const MIRROR_NOTE = "Pulse history before Oct 14, 2026 is mirrored third-party data. Each point shows its source and the date we read it.";
+export const MIRROR_NOTE = "Pulse history before Oct 14, 2026 comes from an outside price file. Each point shows its source and the date we read it.";
 export const SITE_FOOTER = "Prices and counts are informational. Each number shows its source and date.";
 
 export function rowsFromPulseDoc(doc) {
@@ -860,7 +862,7 @@ ${heat}
       if(item.ok) shown++;
       heat.appendChild(item.row);
     });
-    if(countEl) countEl.textContent=shown+" of "+total+" on file";
+    if(countEl) countEl.textContent="Showing "+shown+" of "+total+" products";
     if(emptyEl) emptyEl.hidden=shown!==0;
     var active=!!(q||type||era||move||band||(range&&range!=="all")||(sort&&sort!=="file")||(hideEl&&!hideEl.checked));
     if(clearBtn) clearBtn.hidden=!active;

@@ -5,6 +5,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { wallHtml, HOME_WALL_MARK } from "../src/home-wall.mjs";
+import { renderCard } from "../src/ui.mjs";
 
 let fail = 0;
 const t = (name, ok) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) fail++; };
@@ -70,9 +71,18 @@ await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 const base = "http://127.0.0.1:" + server.address().port;
 const browser = await chromium.launch({ executablePath: exe, args: ["--no-sandbox"] });
 
-const widths = [380, 390, 768, 820, 1024, 1280, 1920];
-for (const width of widths) {
-  const page = await browser.newPage({ viewport: { width, height: 1800 } });
+const views = [
+  { width: 380, height: 1800 },
+  { width: 390, height: 844 },
+  { width: 768, height: 1800 },
+  { width: 820, height: 1800 },
+  { width: 1024, height: 1800 },
+  { width: 1280, height: 900 },
+  { width: 1920, height: 1800 },
+];
+for (const view of views) {
+  const width = view.width;
+  const page = await browser.newPage({ viewport: view });
   const errors = [];
   page.on("pageerror", (err) => errors.push(String(err)));
   await page.goto(base + "/", { waitUntil: "load" });
@@ -122,11 +132,21 @@ for (const width of widths) {
       const third = em.offsetHeight / card.offsetHeight;
       if (!(third > 0.30 && third < 0.37)) problems.push("em scale " + third.toFixed(3));
       if (!(er.top < cr.top - 4)) problems.push("face not above the card");
-      const over = (er.bottom - cr.top) / er.height;
-      if (over > 0.22) problems.push("em covers the card " + over.toFixed(3));
-      if (over < -0.08) problems.push("em not on the top edge " + over.toFixed(3));
-      const face = document.elementFromPoint(er.left + er.width * 0.5, er.top + er.height * 0.4);
+      if (!(er.bottom > cr.top + 8 && er.bottom < cr.bottom - 2)) problems.push("bottom not behind the card");
+      const over = (Math.min(er.bottom, cr.bottom) - cr.top) / er.height;
+      if (!(over > 0.40 && over < 0.70)) problems.push("tuck " + over.toFixed(3));
+      if (er.left < cr.left - 2 || er.right > cr.right + 2) problems.push("hand outside");
+      const face = document.elementFromPoint(er.left + er.width * 0.5, er.top + er.height * 0.28);
       if (!face || !face.classList.contains("em-fan")) problems.push("face covered");
+      const tucked = document.elementFromPoint(er.left + er.width * 0.5, er.bottom - 6);
+      if (!tucked || tucked.classList.contains("em-fan")) problems.push("bottom still visible");
+      for (const sel of [".price", ".nm", ".chip"]) {
+        const part = card.querySelector(sel);
+        if (!part) { problems.push("missing " + sel); continue; }
+        const pr = part.getBoundingClientRect();
+        const hit = !(er.right < pr.left || er.left > pr.right || er.bottom < pr.top || er.top > pr.bottom);
+        if (hit) problems.push("covers " + sel);
+      }
       const fan = document.querySelector(".fan").getBoundingClientRect();
       if (er.top < fan.top - 1) problems.push("em leaves the fan");
       const copy = document.querySelector(".hero-copy");
@@ -162,8 +182,55 @@ for (const width of widths) {
     } else problems.push("missing fan card for height check");
     return { problems, deg };
   });
-  t(width + " fan parts stay clear, Em peeks, tilt is -7 0 7, middle card is highest", report.problems.length === 0 && errors.length === 0);
+  t(width + "x" + view.height + " Em is a third of the card, tucked, and clear of price, name, and chip", report.problems.length === 0 && errors.length === 0);
   if (report.problems.length || errors.length) console.log(width, report.problems, errors);
+  await page.close();
+}
+
+const cardHtml = renderCard({
+  id: "tcgsv-88746",
+  name: "Rhyperior",
+  kind: "single",
+  set: "Supreme Victors",
+  setSlug: "supreme-victors",
+  num: "10",
+  rarity: "Rare Holo",
+  price: 4.7,
+  asOf: "2026-12-07",
+  hist: [["2026-12-01", 4.5], ["2026-12-07", 4.7]],
+}, "Updated Dec 7, 2026", {});
+for (const view of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
+  const page = await browser.newPage({ viewport: view });
+  await page.setContent(cardHtml, { waitUntil: "domcontentloaded" });
+  const overlap = await page.evaluate(() => {
+    const root = document.querySelector(".cp-id");
+    if (!root) return ["missing header"];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const rects = [];
+    let node;
+    while ((node = walker.nextNode())) {
+      if (!node.parentElement || !node.parentElement.closest(".cp-set, h1")) continue;
+      if (!node.textContent.trim()) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      for (const r of range.getClientRects()) {
+        if (r.width > 1 && r.height > 1) rects.push({ t: node.textContent.trim().slice(0, 48), x: r.x, y: r.y, r: r.right, b: r.bottom });
+      }
+    }
+    const problems = [];
+    for (let i = 0; i < rects.length; i++) {
+      for (let j = i + 1; j < rects.length; j++) {
+        const a = rects[i];
+        const b = rects[j];
+        const ix = Math.min(a.r, b.r) - Math.max(a.x, b.x);
+        const iy = Math.min(a.b, b.b) - Math.max(a.y, b.y);
+        if (ix > 2 && iy > 2) problems.push(a.t + " overlaps " + b.t);
+      }
+    }
+    return problems;
+  });
+  t(view.width + " header text does not overlap", overlap.length === 0);
+  if (overlap.length) console.log(view.width, overlap);
   await page.close();
 }
 
