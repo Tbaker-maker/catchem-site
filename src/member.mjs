@@ -11,7 +11,7 @@ import { searchCollectionCatalogue } from "./collection-search.mjs";
 import { morningBriefEmailArmed, readBriefEmailPrefs, saveBriefEmailPrefs, normalizeBriefEmailPrefs } from "./morning-brief-email.mjs";
 import { normalizePicks } from "./picks.mjs";
 import { priceLedgerPublicHtml } from "./price-check.mjs";
-import { accountsOn, mergeHoldings } from "./accounts.mjs";
+import { accountsOn, mergeHoldings, sameSiteRequest } from "./accounts.mjs";
 
 const CONDITIONS = ["NM", "LP", "MP", "HP", "DMG"];
 
@@ -201,6 +201,11 @@ export async function handleCollectionImport(request) {
   return json({ ok: false, error: "Unknown import action." }, 400);
 }
 
+function offSite(request, env) {
+  if (!accountsOn(env) || sameSiteRequest(request, env)) return null;
+  return json({ ok: false, error: "That request did not start on Catch'em." }, 403);
+}
+
 export async function handleMe(request, env) {
   const store = env?.FEED_KV;
   const user = await readUser(request, env);
@@ -238,8 +243,14 @@ export async function handleMe(request, env) {
       ...(accountsOn(env) ? { private: true } : {}),
     });
   }
-  if (request.method === "DELETE") return wipe(store, user);
+  if (request.method === "DELETE") {
+    const blocked = offSite(request, env);
+    if (blocked) return blocked;
+    return wipe(store, user);
+  }
   if (request.method !== "POST") return json({ ok: false, error: "Use POST." }, 405);
+  const blocked = offSite(request, env);
+  if (blocked) return blocked;
   let body = {};
   try { body = await request.json(); } catch { return json({ ok: false, error: "Bad account request." }, 400); }
   if (body.action === "delete") return wipe(store, user);
@@ -263,6 +274,7 @@ export async function handleMe(request, env) {
   if (body.action === "holding" || body.action === "merge") {
     const incoming = body.action === "merge" ? (Array.isArray(body.rows) ? body.rows : []) : [body];
     if (body.action === "merge" && accountsOn(env)) {
+      if (user.site !== true) return json({ ok: false, error: "That request did not start on Catch'em." }, 403);
       const current = await readList(store, `collection:${user.sub}`);
       const device = [];
       for (const raw of incoming) {
