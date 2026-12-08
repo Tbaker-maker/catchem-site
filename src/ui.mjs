@@ -6376,7 +6376,7 @@ function deepChartSvg(chart, card){
       const raw=String(b[0]||"");
       var name=raw;
       if(raw.length===16 && card){
-        var blob=[card.headline, card.path, card.name].concat(card.lines||[]).concat((card.lineCards||[]).map(function(c){return c&&(c.text||c.title);})).filter(Boolean).join("\n");
+        var blob=[card.headline, card.path, card.name].concat(card.lines||[]).concat((card.lineCards||[]).map(function(c){return c&&(c.text||c.title);})).filter(Boolean).join(" ");
         var at=blob.indexOf(raw);
         if(at>=0){
           var end=at+raw.length, extra="";
