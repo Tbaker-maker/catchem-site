@@ -386,6 +386,14 @@ function monthLabel(ym) {
   return MONTHS[Number(m) - 1] + " " + String(y);
 }
 
+// Phone headers: the full "Dec 2026" on desktop, and on phones a short stack, month over two digit
+// year, that sticks just right of the sticky Product column so the month stays readable when the
+// column slides under it. A stack that cannot fit whole in the visible part of its column is hidden.
+function monthStack(ym) {
+  const [y, m] = String(ym).split("-");
+  return `<span class="bv-hh-full" aria-hidden="true">${esc(monthLabel(ym))}</span><span class="bv-hh-label" aria-hidden="true"><span>${esc(MONTHS[Number(m) - 1] || "")}</span><span>${esc(String(y).slice(-2))}</span></span>`;
+}
+
 function esc(s) {
   return String(s ?? "").replace(/[&<>"]/g, (c) => {
     if (c === "&") return "&" + "amp;";
@@ -435,7 +443,7 @@ export function heatmapHtml(rows = PULSE_SAMPLE, opts = {}) {
   const cutDoc = opts.cutouts || null;
   const showMomentum = opts.momentum === true;
   const head = `<div class="bv-head"><div class="bv-hh">Product</div>`
-    + months.map((m) => `<div class="bv-hh" data-month="${esc(m)}">${esc(monthLabel(m))}</div>`).join("")
+    + months.map((m) => `<div class="bv-hh" data-month="${esc(m)}" aria-label="${esc(monthLabel(m))}">${monthStack(m)}</div>`).join("")
     + `</div>`;
   const body = rows.map((row, index) => {
     const icons = visibleMomentum(row, showMomentum);
@@ -553,6 +561,7 @@ export const BRAND_CSS = `
 .bv-head{position:sticky;top:0;z-index:3;background:var(--surface);padding-bottom:2px}
 .bv-hh{min-height:44px;display:flex;align-items:flex-end;color:${BRAND.dim};font:600 13px/1.2 ${BRAND.font}}
 .bv-hh:first-child{position:sticky;left:0;background:var(--surface);z-index:4}
+.bv-hh-label{display:none}
 .bv-name{display:flex;gap:8px;align-items:flex-end;min-height:76px;position:sticky;left:0;background:var(--surface);z-index:2;overflow:visible;padding-right:6px;box-shadow:6px 0 8px -6px rgba(0,0,0,.55)}
 .bv-tools{margin:0 0 12px}
 .bv-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -598,6 +607,10 @@ export const BRAND_CSS = `
 .bv-head,.bv-row{grid-template-columns:var(--name-w,200px) repeat(var(--m),minmax(72px,1fr))}
 .bv-hh{min-height:44px;height:auto;overflow:visible;font-size:12px;line-height:1.25;align-items:center;padding:6px 3px}
 .bv-hh:first-child,.bv-name{position:sticky;left:0;z-index:4;background:var(--surface)}
+.bv-head .bv-hh[data-month]{justify-content:flex-start}
+.bv-hh-full{display:none}
+.bv-hh-label{position:sticky;left:calc(var(--bv-prod-w,var(--name-w,200px)) + 4px);display:inline-flex;flex-direction:column;align-items:center;line-height:1.15;white-space:nowrap}
+.bv-hh-label.is-cut{visibility:hidden}
 .bv-name{min-height:72px;margin-top:0;box-shadow:6px 0 8px -6px rgba(0,0,0,.55);overflow:visible}
 .bv-filters{flex-direction:column;align-items:stretch}
 .bv-filters input[type=search],.bv-filters select,.bv-filters .bv-clear,.bv-toggle{width:100%}
@@ -815,6 +828,40 @@ function parkHeatScroll(scroller){
   }
 }
 if(s) parkHeatScroll(s);
+(function(){
+  var scroller=document.querySelector(".bv-scroll");
+  var heat=scroller&&scroller.querySelector(".bv-heat");
+  if(!scroller||!heat) return;
+  var narrow=window.matchMedia("(max-width:520px)");
+  function syncMonthLabels(){
+    var heads=[].slice.call(scroller.querySelectorAll(".bv-head .bv-hh"));
+    if(heads.length<2) return;
+    if(!narrow.matches){
+      heads.forEach(function(h){ var l=h.querySelector(".bv-hh-label"); if(l) l.classList.remove("is-cut"); });
+      return;
+    }
+    var prod=heads[0].getBoundingClientRect();
+    var sr=scroller.getBoundingClientRect();
+    heat.style.setProperty("--bv-prod-w",(prod.right-sr.left-scroller.clientLeft)+"px");
+    var laneR=sr.left+scroller.clientLeft+scroller.clientWidth;
+    for(var i=1;i<heads.length;i++){
+      var lab=heads[i].querySelector(".bv-hh-label");
+      if(!lab) continue;
+      lab.classList.remove("is-cut");
+      if(heads[i].hidden) continue;
+      var cell=heads[i].getBoundingClientRect();
+      var visL=Math.max(cell.left,prod.right);
+      var visR=Math.min(cell.right,laneR);
+      var lr=lab.getBoundingClientRect();
+      if(visR-visL<1||lr.left<visL-0.5||lr.right>visR+0.5) lab.classList.add("is-cut");
+    }
+  }
+  scroller.addEventListener("scroll",syncMonthLabels,{passive:true});
+  window.addEventListener("resize",syncMonthLabels);
+  if(narrow.addEventListener) narrow.addEventListener("change",syncMonthLabels);
+  syncMonthLabels();
+  requestAnimationFrame(syncMonthLabels);
+})();
 </script>
 <script>
 (function(){
