@@ -30,6 +30,8 @@ t("pop count matches the grader sum when total is larger", popCount(mismatch) ==
 t("band marker is the meta note", bandFromMeta({ note: "Raw comps are the exact item, in USD, inside the private band around the TCGplayer market on the comp date." }) === true && bandFromMeta({ note: "Sold = eBay sold comps, raw copies, exact item, half-price/double filter applied." }) === false && bandFromMeta(null) === false);
 
 t("EUR shows with date", single.includes("€247.50 · Nov 11, 2026"));
+const sealedEuro = marketDepthHtml({ eur: { market: 209, asOf: "2026-11-28" }, eurSource: "Cardmarket via PkmnPrices" }, { kind: "sealed" });
+t("sealed Europe line keeps a colon and a space before the euro amount", sealedEuro.includes("Cardmarket market price: €209.00 · Nov 28, 2026") && sealed.includes("Cardmarket market price: €") && !sealed.includes("Cardmarket market price€"));
 t("sealed: no condition label, no pop", !/Near Mint|\bNM\b|raw copies/.test(visible(sealed)) && !sealed.includes('id="pop"'));
 t("thin sold data is hidden", marketDepthHtml({ ...depth, sold: { ...depth.sold, n: 4 }, graded: [], pop: null, eur: null }) === "");
 t("sold stays off until the band data is in", !marketDepthHtml({ ...depth, bandReady: false }).includes('id="sold"') && soldSeries({ ...depth, bandReady: false }).length === 0);

@@ -37,6 +37,7 @@ jobs:
       - run: npm install --no-save --no-package-lock playwright-core
       - run: node scripts/feed-step.test.mjs
       - run: node scripts/home-fan-fit.test.mjs
+      - run: node scripts/biz-035-layout.test.mjs
       - run: node scripts/collection-search.test.mjs
       - run: node scripts/collection-qa.test.mjs
       - run: node scripts/em-duck.test.mjs

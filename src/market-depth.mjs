@@ -102,7 +102,11 @@ export function marketDepthHtml(depth, { kind = "single" } = {}) {
   const e = depth.eur;
   if (e && e.market > 0 && ISO.test(e.asOf)) {
     const label = kind === "sealed" ? "Cardmarket market price" : "Cardmarket market price, Near Mint";
-    parts.push(`<section class="cp-sec md-eur" id="eur"><h2>Europe</h2><ul class="cp-facts"><li><span>${esc(label)}</span><b>${eur(e.market)} · ${esc(day(e.asOf))}</b></li></ul><p class="muted">Source: ${esc(depth.eurSource || "Cardmarket via PkmnPrices")}.</p></section>`);
+    const amount = `${eur(e.market)} · ${esc(day(e.asOf))}`;
+    const row = kind === "sealed"
+      ? `<li><span>${esc(label)}: ${amount}</span></li>`
+      : `<li><span>${esc(label)}</span><b>${amount}</b></li>`;
+    parts.push(`<section class="cp-sec md-eur" id="eur"><h2>Europe</h2><ul class="cp-facts">${row}</ul><p class="muted">Source: ${esc(depth.eurSource || "Cardmarket via PkmnPrices")}.</p></section>`);
   }
   return parts.join("\n");
 }
