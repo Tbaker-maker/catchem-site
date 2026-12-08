@@ -3023,7 +3023,7 @@ export function itemRankHtml(card) {
   return `<section class="item-sec" id="rank"><h2>Where it ranks in its set</h2><p class="rank-big">#${rank} of ${of}</p><div class="rank-bar" aria-hidden="true"><i style="width:${fill}%"></i></div><p class="muted">By TCGplayer market price among priced ${card.kind === "sealed" ? "products" : "singles"} in ${setName}. Top ${pctTop}%.</p></section>`;
 }
 
-export function itemReadsHtml(reads, { feed = false, sealed = false, held = false, dropNm = false } = {}) {
+export function itemReadsHtml(reads, { feed = false, sealed = false, held = false, dropNm = false, card = null } = {}) {
   const stripNm = (text) => String(text || "")
     .replace(/\s*\((?:NM|Near Mint)\)/gi, "")
     .replace(/(\$[\d,]+(?:\.\d{1,2})?)\s+NM\b/g, "$1")
@@ -3042,7 +3042,12 @@ export function itemReadsHtml(reads, { feed = false, sealed = false, held = fals
     const when = priceDay(String(r.asOf || "").slice(0, 10));
     const label = KIND_LABEL[r.kind] || "Read";
     const headline = (sealed || dropNm) ? stripNm(r.headline) : String(r.headline || "");
-    const parts = splitReadHeadline(headline);
+    const ctx = {
+      name: String((r && r.name) || (card && card.name) || "").trim(),
+      set: String((r && r.set) || (card && card.set) || "").trim(),
+      num: String((r && (r.number || r.num)) || (card && (card.num || card.number)) || "").replace(/^#/, "").trim(),
+    };
+    const parts = splitReadHeadline(headline, ctx);
     const titleHtml = parts
       ? `<span class="rd-name">${esc(parts.name)}</span><span class="rd-set">${esc(parts.setLine)}</span>`
       : esc(headline);
@@ -3274,7 +3279,7 @@ function renderSingleCard({ card, opts, price, endDay, hist, priceSeries, rangeR
   const also = (card.also || []).map((row) => `<a href="/c/${esc(row.id)}">${esc(row.name)}</a>`).join(" · ");
   void also;
   const math = [];
-  const allReadsHtml = itemReadsHtml(opts.allReads, { feed: !!opts.feed, held, dropNm: held || !view.selected || view.selected.key !== "NM" });
+  const allReadsHtml = itemReadsHtml(opts.allReads, { feed: !!opts.feed, held, dropNm: held || !view.selected || view.selected.key !== "NM", card });
   const factPrice = view.selected ? Number(view.selected.amount) : Number(card.price);
   const factCopy = productCopyFact({ card, opts, endDay, series: priceSeries, held: held || !(factPrice > 0), price: factPrice, listings: listRow });
 
@@ -3553,7 +3558,7 @@ export function renderCard(card, stamp, opts = {}) {
     sealed: true,
     asOf: endDay,
   }), { rules: opts.priceLedgerRules || null, asOf: endDay });
-  const allReadsHtml = itemReadsHtml(opts.allReads, { feed: !!opts.feed, sealed: true });
+  const allReadsHtml = itemReadsHtml(opts.allReads, { feed: !!opts.feed, sealed: true, card });
   const released = priceDay(String(card.release || "").slice(0, 10));
   void also;
   const showMarket = Number(shown) > 0;
@@ -5404,6 +5409,10 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
   const sheet = opened ? readSheet(opened, { meta: opts.readYear?.meta, logo: opts.logo || "", rotation: opts.rotation || null, reads: pool, facts: opts.facts || null }) : "";
   const shaped = page === "read" && opened ? renderReadShape(opened, { rows: pool }) : "";
   const hiddenSheet = shaped ? String(sheet).replace(/<figure class="em-guide">[\s\S]*?<\/figure>/g, "") : sheet;
+  const pageGuide = shaped && /<figure class="em-guide">/.test(shaped)
+    ? `<figure class="em-guide"><img src="/img/em/em-cutout-face.png" alt="" width="117" height="142"></figure>`
+    : "";
+  const shapedOut = pageGuide ? shaped.replace(/<figure class="em-guide">[\s\S]*?<\/figure>/, "") : shaped;
   const signalHead = opened ? signalRowHtml(opened, { href: "" }) : "";
   const factPool = feedFactPool(page === "read" ? (opened ? [opened] : []).concat(first) : first);
   let body = `${FEED_VIEW_STYLE}<style>${css}</style><main id="main" tabindex="-1" class="wrap feed-page${page === "read" ? " read-page" : ""}">
@@ -5411,7 +5420,8 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
 <link rel="preload" href="/data/feed/browse.json" as="fetch" crossorigin>
 ${page === "read" ? `<div class="read-tools"><a href="/feed" id="feed-back">Back</a><a href="/post-office">Make a post</a></div><p class="read-kicker">${esc(readKicker(opened))}</p><h1>${esc(readPageTitle(opened))}</h1>` + signalHead : `<h1>${focusTitle || "The Feed"}</h1>
 ${focusTitle ? '<p><a class="tap" href="/feed" id="feed-back">Back</a></p>' : '<p><a class="tap" href="/feed/mine">My tracked reads</a></p>'}`}
-${shaped}
+${pageGuide}
+${shapedOut}
 ${shaped ? `<div hidden>${hiddenSheet}</div>` : sheet}
 ${!focusTitle && page !== "read" ? `${switcherHtml(bundle && bundle.views, viewId)}
 <label id="hide-facts"${opts.premium === true ? "" : " hidden"}><input type="checkbox" id="f-hide-facts"> Hide Pokémon facts</label>` : ""}
@@ -6425,7 +6435,7 @@ function deepEl(card){
   }
   var leadOk=leadSrc && (String(leadSrc).charAt(0)==="/" || String(leadSrc).indexOf("https://")===0);
   var leadImg=leadOk?'<img class="deep-lead-img" alt="" width="72" height="100" loading="eager" decoding="async" src="'+html(leadSrc)+'">':"";
-  var split=splitReadHeadline(shownHead||"");
+  var split=splitReadHeadline(shownHead||"", card);
   var titleHtml=split?'<span class="rd-name">'+html(split.name)+'</span><span class="rd-set">'+html(split.setLine)+'</span>':html(shownHead||card.name||"");
   var sent=split?'<p class="rd-sent">'+html(split.sentence)+'</p>':'';
   el.innerHTML='<p class="news-kicker"><span class="k">DEEP READ</span></p>'+glanceChips(card)+signalBits(card)+leadImg+'<h2>'+titleHtml+'</h2>'+sent+'<details class="deep-more"><summary>Tap for the full read</summary><ul class="deep-lines">'+lines+"</ul>"+deepChartSvg(card.chart, card)+'<p class="muted">'+html(card.source||"")+"</p></details>"+go;

@@ -385,7 +385,14 @@ export async function allReadsFor(cardId, fetchImpl) {
 function mapAllReads(rows) {
   return (rows || [])
     .filter((r) => r && r.id && (r.headline || r.path))
-    .map((r) => ({ id: r.id, kind: String(r.readKind || r.kind || ""), headline: String(r.headline || r.path || ""), lines: Array.isArray(r.lines) ? r.lines.slice(0, 6) : [], asOf: String(r.asOf || "").slice(0, 10), source: String(r.source || "") }))
+    .map((r) => {
+      const row = { id: r.id, kind: String(r.readKind || r.kind || ""), headline: String(r.headline || r.path || ""), lines: Array.isArray(r.lines) ? r.lines.slice(0, 6) : [], asOf: String(r.asOf || "").slice(0, 10), source: String(r.source || "") };
+      if (r.name) row.name = String(r.name);
+      if (r.set) row.set = String(r.set);
+      const num = r.number || r.num;
+      if (num) row.number = String(num);
+      return row;
+    })
     .sort((x, y) => y.asOf.localeCompare(x.asOf));
 }
 

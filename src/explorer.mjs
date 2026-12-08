@@ -317,7 +317,7 @@ const KIND_LABEL = { set: "Set", sealed: "Sealed", single: "Single" };
 
 function rowFace(row, ctx, index) {
   const load = index < 4 ? 'loading="eager"' : 'loading="lazy"';
-  const setName = row.detail || row.name || "";
+  const tileName = row.kind === "set" ? (row.name || "Set") : (row.name || "Card");
   let hit = { src: "", alts: [] };
   if (row.kind === "set") {
     if (row.logo) hit = { src: row.logo, alts: [] };
@@ -329,9 +329,9 @@ function rowFace(row, ctx, index) {
   if (hit.src) {
     const alts = (hit.alts || []).filter((u) => /^[A-Za-z0-9:/._?=&%-]+$/.test(String(u)));
     const alt = alts.length ? ` data-alts="${esc(alts.join("|"))}"` : "";
-    return `<img class="ex-img" alt="" width="64" height="64" ${load} decoding="async" src="${esc(hit.src)}"${alt} data-name="${esc(setName)}" onerror="exMiss(this)">`;
+    return `<img class="ex-img" alt="" width="64" height="64" ${load} decoding="async" src="${esc(hit.src)}"${alt} data-name="${esc(tileName)}" onerror="exMiss(this)">`;
   }
-  return setTile({ name: setName || "Set" });
+  return setTile({ name: tileName });
 }
 
 function headingText(row) {
@@ -359,7 +359,11 @@ function rowHtml(row, ctx, index) {
   const priceText = Number(row.price) > 0
     ? "$" + Number(row.price).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
     : "";
-  const price = `<p class="ex-price">${priceText ? esc(priceText) : "No price on file yet"}</p>`;
+  const price = priceText
+    ? `<p class="ex-price">${esc(priceText)}</p>`
+    : (row.kind === "single" || row.kind === "sealed")
+      ? `<p class="ex-price">No price on file yet</p>`
+      : "";
   const ident = [row.name, row.num, row.kind === "set" ? "" : row.detail, priceText].filter(Boolean);
   const identHtml = ident.length > 1 ? `<p class="ex-id">${esc(ident.join(" · "))}</p>` : "";
   return `<article class="ex-row" data-kind="${esc(row.kind)}" data-source="${esc(row.source)}" data-date="${esc(row.date)}" data-date-kind="${esc(row.dateKind)}"><div class="ex-face">${rowFace(row, ctx, index)}</div><div class="ex-copy"><p class="ex-k">${KIND_LABEL[row.kind]}</p><h2>${title}</h2>${identHtml}${detail}${price}${counted}${sourceHtml}<p class="ex-date">${esc(dateLine)}</p></div></article>`;
@@ -528,12 +532,12 @@ async function loadShardProducts(fetchImpl, q, kind) {
       });
     }
   }
-  await fillSealedPrices(products, fetchImpl);
+  await fillProductPrices(products, fetchImpl);
   return { products, listings };
 }
 
-async function fillSealedPrices(products, fetchImpl) {
-  const missing = products.filter((p) => p.kind === "sealed" && !(Number(p.price) > 0) && /^tcgcsv-\d+$/.test(String(p.id || "")));
+async function fillProductPrices(products, fetchImpl) {
+  const missing = products.filter((p) => (p.kind === "sealed" || p.kind === "single") && !(Number(p.price) > 0) && /^tcgcsv-\d+$/.test(String(p.id || "")));
   if (!missing.length) return;
   let found = new Map();
   try { found = await bucketRows(missing.map((p) => p.id), fetchImpl); } catch { return; }
@@ -543,8 +547,11 @@ async function fillSealedPrices(products, fetchImpl) {
     const price = Number(card && card.price);
     if (!(price > 0)) continue;
     product.price = price;
-    const day = String(card.asOf || "").slice(0, 10);
-    if (DAY.test(day)) product.priceAsOf = day;
+    const day = String((card && (card.asOf || card.priceAsOf)) || "").slice(0, 10);
+    if (DAY.test(day)) {
+      product.priceAsOf = day;
+      product.date = day;
+    }
   }
 }
 

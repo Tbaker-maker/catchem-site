@@ -267,7 +267,7 @@ export function moverCard(row) {
 export function readCard(row) {
   if (!row || row.view !== "reads") return "";
   const raw = collapseDates(String(row.headline || row.name || "Read").trim());
-  const parts = splitReadHeadline(raw);
+  const parts = splitReadHeadline(raw, row);
   const title = parts ? parts.name : raw;
   const href = readHref(row);
   const head = href ? `<h2><a href="${esc(href)}">${esc(title)}</a></h2>` : `<h2>${esc(title)}</h2>`;

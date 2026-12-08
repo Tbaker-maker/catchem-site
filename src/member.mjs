@@ -5,7 +5,7 @@ import { pageChrome as chrome } from "./ui.mjs";
 import { readUser, avatarUrl } from "./quota.mjs";
 import { WATCH_CAP } from "./watch-cap.mjs";
 import { pushWatches } from "./feed-api.mjs";
-import { buildSmartPayload, defaultGoal, normalizeBriefPrefs, normalizeGoal, withLivePrices } from "./smart-collection.mjs";
+import { buildSmartPayload, defaultGoal, normalizeBriefPrefs, normalizeGoal } from "./smart-collection.mjs";
 import { previewImport, holdingsFromPreview, stripImportFields } from "./collection-import.mjs";
 import { searchCollectionCatalogue } from "./collection-search.mjs";
 import { morningBriefEmailArmed, readBriefEmailPrefs, saveBriefEmailPrefs, normalizeBriefEmailPrefs } from "./morning-brief-email.mjs";
@@ -596,7 +596,23 @@ form.onsubmit=function(ev){
 }
 
 const CLIENT = `
-${withLivePrices.toString()}
+function withLivePrices(rows, liteById, asOf){
+  var list=Array.isArray(rows)?rows:[];
+  var map=liteById && typeof liteById==="object"?liteById:null;
+  if(!map) return list;
+  var day=/^\\d{4}-\\d{2}-\\d{2}$/.test(String(asOf||"").slice(0,10))?String(asOf).slice(0,10):"";
+  return list.map(function(row){
+    if(!row || typeof row!=="object") return row;
+    var live=map[String(row.id||"")];
+    var price=Array.isArray(live)?Number(live[6]):Number(live&&live.price);
+    if(!(price>0)) return row;
+    var next={};
+    Object.keys(row).forEach(function(k){ next[k]=row[k]; });
+    next.price=price;
+    if(day) next.asOf=day;
+    return next;
+  });
+}
 function moveText(n){
   if(typeof n!=="number" || !Number.isFinite(n)) return "";
   return (n>0?"+":"")+n+"%";

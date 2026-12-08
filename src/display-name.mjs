@@ -62,15 +62,23 @@ export function itemTitle(card) {
   return title + " #" + num;
 }
 
-// "Name (Set) 10 sentence" becomes the page-heading pieces. Anything else stays whole.
-export function splitReadHeadline(headline) {
-  var s = String(headline == null ? "" : headline).replace(/\s+/g, " ").trim();
-  var m = s.match(/^(.+?) \(([^()]{1,80})\) #?([A-Za-z]{0,4}\d+[A-Za-z]?(?:\/[A-Za-z]{0,4}\d+)?) ([A-Za-z].+)$/);
-  if (!m) return null;
-  var name = m[1].trim();
-  var set = m[2].trim();
-  var num = m[3].trim();
-  var sentence = m[4].trim();
-  if (!name || !set || !num || !sentence) return null;
+// Split only when the headline starts with the name, set and number already on the card.
+// Anything else stays one string. Do not guess from parentheses.
+export function splitReadHeadline(headline, ctx) {
+  var info = ctx && typeof ctx === "object" ? ctx : {};
+  var name = String(info.name || "").trim();
+  var set = String(info.set || "").trim();
+  var num = String(info.num || info.number || "").replace(/^#/, "").trim();
+  var text = String(headline == null ? "" : headline).replace(/\s+/g, " ").trim();
+  if (!name || !set || !num || !text) return null;
+  var prefixes = [name + " (" + set + ") " + num + " ", name + " (" + set + ") #" + num + " "];
+  var sentence = "";
+  for (var i = 0; i < prefixes.length; i++) {
+    if (text.indexOf(prefixes[i]) === 0) {
+      sentence = text.slice(prefixes[i].length).trim();
+      break;
+    }
+  }
+  if (!sentence) return null;
   return { name: name, setLine: set + " \u00b7 #" + num, sentence: sentence };
 }

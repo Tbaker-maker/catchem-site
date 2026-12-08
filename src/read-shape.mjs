@@ -63,7 +63,7 @@ function isSiteMark(src) {
 
 function isCutout(src) {
   const s = String(src || "").trim();
-  if (!s || /\/og\.png(?:$|\?)/.test(s)) return "";
+  if (!s || /\/og\.png(?:$|\?)/.test(s) || /em-cutout-face/i.test(s)) return "";
   if (s.startsWith("/") && !s.startsWith("//")) return s;
   try {
     const url = new URL(s);
@@ -536,7 +536,7 @@ export function learningListCard(row) {
   const type = learningType(row);
   if (!type) return "";
   const raw = one(row.headline || row.name) || "Read";
-  const parts = splitReadHeadline(raw);
+  const parts = splitReadHeadline(raw, row);
   const title = parts ? parts.name : raw;
   const href = row.id ? `/feed/r/${encodeURIComponent(String(row.id))}` : "";
   const image = isCutout(row.image);
