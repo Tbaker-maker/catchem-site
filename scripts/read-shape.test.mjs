@@ -69,7 +69,7 @@ t("shape order ends with the teach line, the recall, then the take", body.indexO
 t("take line closes the read", html.trimEnd().includes(TAKE_LINE) && html.indexOf(TAKE_LINE) > html.indexOf("In plain words:"));
 t("beginner is the default", html.includes('data-level="beginner" aria-pressed="true"'));
 t("a printing spread does not print the stray percent", !html.includes("99999") && !html.includes("Up "));
-t("yellow tile when the picture is the share image", renderReadShape(market, { rows }).includes('class="rs-tile"') && !renderReadShape(market, { rows }).includes('class="rs-face"'));
+t("a site mark is one paper guide, not a yellow tile", renderReadShape(market, { rows }).includes('class="em-guide"') && renderReadShape(market, { rows }).includes("background:#F7F5F0") && !renderReadShape(market, { rows }).includes('class="rs-tile"') && !renderReadShape(market, { rows }).includes('class="rs-face"') && (renderReadShape(market, { rows }).match(/class="em-guide"/g) || []).length === 1);
 t("catalogue image stays, with no white box", html.includes('class="rs-face"') && html.includes("background:transparent"));
 t("save is 1, 3, or 7 days and uses the collection save", html.includes('data-return="1"') && html.includes('data-return="3"') && html.includes('data-return="7"') && html.includes("/api/me") && html.includes("catchem-collection") && !/streak/i.test(html));
 t("path and next stay in one place", html.includes("Read 1 of 5") && html.includes(">Next read<"));

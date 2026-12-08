@@ -440,6 +440,23 @@ export function focusSetPanel(holdings, setDocs, focusSlug) {
   };
 }
 
+// One price for saved cards, movers and demand. A lite miss keeps the saved row.
+export function withLivePrices(rows, liteById, asOf) {
+  const list = Array.isArray(rows) ? rows : [];
+  const map = liteById && typeof liteById === "object" ? liteById : null;
+  if (!map) return list;
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(String(asOf || "").slice(0, 10)) ? String(asOf).slice(0, 10) : "";
+  return list.map((row) => {
+    if (!row || typeof row !== "object") return row;
+    const live = map[String(row.id || "")];
+    const price = Array.isArray(live) ? Number(live[6]) : Number(live && live.price);
+    if (!(price > 0)) return row;
+    const next = Object.assign({}, row, { price: price });
+    if (day) next.asOf = day;
+    return next;
+  });
+}
+
 export function morningBrief(input = {}) {
   const holdings = Array.isArray(input.holdings) ? input.holdings.filter(Boolean) : [];
   const goal = normalizeGoal(input.goal) || defaultGoal(holdings);
@@ -483,7 +500,7 @@ export function morningBrief(input = {}) {
     moved: {
       id: "moved",
       title: "Moved since your last look",
-      empty: "No price change on file since the last save on this device.",
+      empty: "No price change on file since the last save.",
       rows: moved,
     },
     gaps: {

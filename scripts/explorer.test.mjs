@@ -77,7 +77,7 @@ const vance = renderExplore([{
   href: "/c/tcgcsv-541813",
 }], { q: "oricorio" });
 t("a championship row keeps the full name, printed number, set and price", vance.includes("Oricorio - 2023 (Vance Kelley)") && vance.includes("042/264") && vance.includes("World Championship Decks") && vance.includes("$0.83") && vance.includes('class="ex-id"') && !vance.includes(">Vance Kelley<"));
-t("a row with no catalogue photo still has a face", vance.includes('class="ex-face"') && (vance.includes("<img") || vance.includes('class="tile')));
+t("a row with no catalogue photo still has a face", vance.includes('class="ex-face"') && (vance.includes("<img") || vance.includes("set-tile")));
 const one51 = renderExplore([{
   kind: "set",
   name: "Scarlet & Violet 151",

@@ -133,8 +133,10 @@ for (const view of views) {
       if (!(third > 0.30 && third < 0.37)) problems.push("em scale " + third.toFixed(3));
       if (!(er.top < cr.top - 4)) problems.push("face not above the card");
       if (!(er.bottom > cr.top + 8 && er.bottom < cr.bottom - 2)) problems.push("bottom not behind the card");
-      const over = (Math.min(er.bottom, cr.bottom) - cr.top) / er.height;
-      if (!(over > 0.40 && over < 0.70)) problems.push("tuck " + over.toFixed(3));
+      const matrix = new DOMMatrix(getComputedStyle(em).transform);
+      const vis = em.offsetHeight ? -matrix.m42 / em.offsetHeight : 0;
+      if (!(vis >= 0.72 && vis <= 0.80)) problems.push("visible " + vis.toFixed(3));
+      if (!(0.695 < vis - 0.01)) problems.push("eyes below the card");
       if (er.left < cr.left - 2 || er.right > cr.right + 2) problems.push("hand outside");
       const face = document.elementFromPoint(er.left + er.width * 0.5, er.top + er.height * 0.28);
       if (!face || !face.classList.contains("em-fan")) problems.push("face covered");

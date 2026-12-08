@@ -1,0 +1,5 @@
+Source: TCGdex set sv03.5
+Page: https://api.tcgdex.net/v2/en/sets/sv03.5
+File: https://assets.tcgdex.net/en/sv/sv03.5/logo
+Saved as img/sv3pt5/logo.png
+The file includes the bottom shadow. It is not clipped.

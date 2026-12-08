@@ -61,3 +61,16 @@ export function itemTitle(card) {
   if (set) return title + ", " + set;
   return title + " #" + num;
 }
+
+// "Name (Set) 10 sentence" becomes the page-heading pieces. Anything else stays whole.
+export function splitReadHeadline(headline) {
+  var s = String(headline == null ? "" : headline).replace(/\s+/g, " ").trim();
+  var m = s.match(/^(.+?) \(([^()]{1,80})\) #?([A-Za-z]{0,4}\d+[A-Za-z]?(?:\/[A-Za-z]{0,4}\d+)?) ([A-Za-z].+)$/);
+  if (!m) return null;
+  var name = m[1].trim();
+  var set = m[2].trim();
+  var num = m[3].trim();
+  var sentence = m[4].trim();
+  if (!name || !set || !num || !sentence) return null;
+  return { name: name, setLine: set + " \u00b7 #" + num, sentence: sentence };
+}

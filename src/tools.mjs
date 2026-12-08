@@ -34,6 +34,16 @@ export const TOOLS = [
     title: "Release calendar",
     line: "Upcoming Pokémon TCG releases with a confirmed date and source.",
   },
+  {
+    href: "/pack-destruction",
+    title: "Pack Destruction",
+    line: "How many packs are gone, as an estimate.",
+  },
+  {
+    href: "/rip",
+    title: "Estimated rip value",
+    line: "History-based estimates, each with a date.",
+  },
 ];
 
 const CSS = `
