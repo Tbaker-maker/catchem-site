@@ -12,15 +12,16 @@ function esc(s) {
 }
 
 export function leadImageFromCards(card) {
+  const field = "image";
   const faces = Array.isArray(card && card.lineCards) ? card.lineCards : [];
   for (const row of faces) {
-    const pics = Array.isArray(row && row.cards) ? row.cards : (row && row.image ? [{ image: row.image }] : []);
+    const pics = Array.isArray(row && row.cards) ? row.cards : (row && row[field] ? [{ image: row[field] }] : []);
     for (const pic of pics) {
-      const src = String(pic && pic.image || "");
+      const src = String(pic && pic[field] || "");
       if (src.charAt(0) === "/" || src.indexOf("https://") === 0) return src;
     }
   }
-  const own = String(card && (card.image || card.logo) || "");
+  const own = String(card && (card[field] || card.logo) || "");
   if (own.charAt(0) === "/" || own.indexOf("https://") === 0) return own;
   return "";
 }
