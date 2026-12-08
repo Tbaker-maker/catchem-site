@@ -11,7 +11,8 @@ const t = (name, cond) => { if (cond) console.log("  ok ", name); else { fail++;
 
 const html = readFileSync(join(ROOT, "index.html"), "utf8");
 const local = [...new Set([...html.matchAll(/(?:src|srcset|poster)="(\/img\/[^"\s?]+)/g)].map((m) => m[1]))];
-t("home page names its tool screenshots under /img/home/", local.length >= 5 && local.every((p) => p.startsWith("/img/home/")));
+const homeShots = ["/img/home/explore.jpg", "/img/home/rip.jpg", "/img/home/heatmap.jpg", "/img/home/collection.jpg"];
+t("home page names its remaining tool screenshots under /img/home/", homeShots.every((p) => local.includes(p)) && local.every((p) => p.startsWith("/img/home/")) && html.includes('class="feed-preview"') && !html.includes("/img/home/feed.jpg"));
 
 // Stand-in for the built site-public: serves what the repo's img/ folder holds, like build.mjs copies it.
 const ASSETS = { fetch: async (req) => {
