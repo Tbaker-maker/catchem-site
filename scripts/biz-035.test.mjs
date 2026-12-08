@@ -50,6 +50,7 @@ t("heatmap copy drops internal ids", banned.every((bit) => !livePage.includes(bi
 t("a product id chip shows the catalogue name", recentChipLabel("me1-bb", [["me1-bb", "Mega Evolution Booster Box", "Mega Evolution"]]) === "Mega Evolution Booster Box" && recentChipLabel("Lugia", []) === "Lugia");
 const search = renderSearch({});
 t("search chips keep the query and print the name helper", search.includes("function recentChipLabel") && search.includes("data-q=") && search.includes("recentChipLabel(t, rows)"));
+t("search source line sits on the text columns and does not break a name", search.includes("grid-column:2 / -1") && search.includes(".srow>.store-links a,.srow>.store-links small{white-space:nowrap"));
 
 const priced = (name, num, detail) => ({
   kind: "single", name, num, detail, price: 12.5, source: "TCGplayer market", date: "2026-12-07", dateKind: "prices", href: "/c/" + name,

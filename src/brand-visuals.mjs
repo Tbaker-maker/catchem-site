@@ -603,11 +603,12 @@ export const BRAND_CSS = `
 @media (max-width:1023px){.bv-heat{--name-w:240px}}
 @media (max-width:520px){
 .bv-heat{--name-w:200px}
-.bv-scroll{overflow:auto;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.bv-scroll{overflow:auto;overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:0}
 .bv-heat{min-width:calc(200px + var(--m) * 78px)}
-.bv-head,.bv-row{grid-template-columns:200px repeat(var(--m),minmax(72px,1fr))}
-.bv-hh{min-height:32px;font-size:11px;line-height:1.15}
-.bv-hh:first-child,.bv-name{position:sticky;left:0;z-index:2;background:var(--surface)}
+.bv-heat{min-width:calc(var(--name-w,200px) + var(--m) * 78px)}
+.bv-head,.bv-row{grid-template-columns:var(--name-w,200px) repeat(var(--m),minmax(72px,1fr))}
+.bv-hh{min-height:44px;height:auto;overflow:visible;font-size:12px;line-height:1.25;align-items:center;padding:6px 3px}
+.bv-hh:first-child,.bv-name{position:sticky;left:0;z-index:4;background:var(--surface)}
 .bv-name{min-height:72px;margin-top:0;box-shadow:6px 0 8px -6px rgba(0,0,0,.55);overflow:visible}
 .bv-filters{flex-direction:column;align-items:stretch}
 .bv-filters input[type=search],.bv-filters select,.bv-filters .bv-clear,.bv-toggle{width:100%}
@@ -616,8 +617,10 @@ export const BRAND_CSS = `
 .bv-ph{max-width:40px}
 .bv-copy strong{font-size:12px}
 .bv-copy span{font-size:11px}
-.bv-cell{font-size:13px;padding:8px 2px}
+.bv-cell{font-size:12px;line-height:1.2;padding:4px 2px;overflow:visible;height:auto;display:flex;align-items:center;justify-content:center;text-align:center;white-space:normal}
 .bv-legend{gap:6px 10px}
+.bv-page{padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px))}
+.bv-foot{padding-bottom:calc(24px + env(safe-area-inset-bottom, 0px))}
 }
 .bv-shares svg{width:100%;height:auto;border-radius:22px;min-height:320px}
 `.trim();
@@ -754,7 +757,76 @@ ${heat}
 </section>
 </main>
 <footer class="bv-foot">${esc(SITE_FOOTER)}</footer>
-<script>var s=document.querySelector(".bv-scroll");if(s){var reduce=window.matchMedia("(prefers-reduced-motion:reduce)").matches;if(!reduce)s.scrollLeft=s.scrollWidth;}</script>
+<script>var s=document.querySelector(".bv-scroll");if(s){var reduce=window.matchMedia("(prefers-reduced-motion:reduce)").matches;if(!reduce)s.scrollLeft=s.scrollWidth;}
+function parkHeatScroll(scroller){
+  if(!scroller) return;
+  var narrow=window.matchMedia("(max-width:520px)").matches;
+  var reduce=window.matchMedia("(prefers-reduced-motion:reduce)").matches;
+  if(narrow){
+    var heat=scroller.querySelector(".bv-heat");
+    if(heat){
+      heat.style.setProperty("--name-w","200px");
+      var shown=[];
+      var months=scroller.querySelectorAll(".bv-head .bv-hh[data-month]");
+      for(var i=0;i<months.length;i++){ if(!months[i].hidden) shown.push(months[i]); }
+      if(shown.length){
+        var monthW=shown[0].getBoundingClientRect().width;
+        var pitch=monthW;
+        if(shown.length>1){
+          var lefts=shown[1].getBoundingClientRect().left-shown[0].getBoundingClientRect().left;
+          if(lefts>monthW) pitch=lefts;
+        }
+        var client=scroller.clientWidth;
+        var gutter=8;
+        var best=200;
+        function pick(w,p){
+          var chosen=200;
+          for(var n=1;n<24;n++){
+            var lane=w+(n-1)*p+gutter;
+            var nameW=Math.floor(client-lane);
+            if(nameW>=132 && nameW<=220) chosen=nameW;
+          }
+          return chosen;
+        }
+        best=pick(monthW,pitch);
+        heat.style.setProperty("--name-w", best+"px");
+        var monthW2=shown[0].getBoundingClientRect().width;
+        if(Math.abs(monthW2-monthW)>1){
+          var pitch2=pitch;
+          if(shown.length>1){
+            var lefts2=shown[1].getBoundingClientRect().left-shown[0].getBoundingClientRect().left;
+            if(lefts2>monthW2) pitch2=lefts2;
+          }
+          heat.style.setProperty("--name-w", pick(monthW2,pitch2)+"px");
+        }
+      }
+    }
+  }
+  if(!reduce) scroller.scrollLeft=scroller.scrollWidth;
+  if(!narrow) return;
+  var guard=0;
+  while(guard<8){
+    var product=scroller.querySelector(".bv-head .bv-hh");
+    if(!product) break;
+    var nameRight=product.getBoundingClientRect().right;
+    var heads=scroller.querySelectorAll(".bv-head .bv-hh[data-month]");
+    var hit=null;
+    for(var j=0;j<heads.length;j++){
+      if(heads[j].hidden) continue;
+      var r=heads[j].getBoundingClientRect();
+      if(r.width<2) continue;
+      if(r.left<nameRight-0.5 && r.right>nameRight+0.5){ hit=r; break; }
+    }
+    if(!hit) break;
+    var hideBy=hit.right-nameRight;
+    var room=scroller.scrollWidth-scroller.clientWidth-scroller.scrollLeft;
+    if(room>hideBy+0.5) scroller.scrollLeft=scroller.scrollLeft+hideBy;
+    else scroller.scrollLeft=Math.max(0, scroller.scrollLeft-(nameRight-hit.left));
+    guard++;
+  }
+}
+if(s) parkHeatScroll(s);
+</script>
 <script>
 (function(){
   var heat=document.querySelector(".bv-heat");
@@ -866,7 +938,7 @@ ${heat}
     if(emptyEl) emptyEl.hidden=shown!==0;
     var active=!!(q||type||era||move||band||(range&&range!=="all")||(sort&&sort!=="file")||(hideEl&&!hideEl.checked));
     if(clearBtn) clearBtn.hidden=!active;
-    if(s&&!window.matchMedia("(prefers-reduced-motion:reduce)").matches) s.scrollLeft=s.scrollWidth;
+    if(s) parkHeatScroll(s);
   }
   function resetAll(){
     if(qEl) qEl.value="";
@@ -913,20 +985,44 @@ export function legacyPage(rows = PULSE_SAMPLE) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pulse before</title><style>${LEGACY_CSS}</style></head><body class="lg-page">${legacyHeatmapHtml(rows)}</body></html>`;
 }
 
+function shareTitleLines(title, maxWidth, fontSize) {
+  const text = String(title || "").replace(/\s+/g, " ").trim();
+  if (!text) return [""];
+  const charW = fontSize * 0.58;
+  const words = text.split(" ");
+  const lines = [];
+  let cur = "";
+  for (const word of words) {
+    const next = cur ? cur + " " + word : word;
+    if (cur && next.length * charW > maxWidth) {
+      lines.push(cur);
+      cur = word;
+    } else cur = next;
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+
 export function brandShareSvg(card) {
   const lines = card.lines || [];
   const hasImg = Boolean(card.imageUrl);
   // Pack hero + months under the title. Four or more months go two-up.
   // A light plate behind the product hides white CDN paper (Celebrations ETB).
+  // The gold mark and the wordmark keep their own band. The title starts below it.
   const col = lines.length >= 4;
   const monthRows = col ? Math.ceil(lines.length / 2) : Math.max(lines.length, 1);
-  const monthBlock = monthRows * 52;
   const heroH = 150;
   const gap = 28;
-  const blockTop = 210;
+  const titleSize = 40;
+  const titleLead = 52;
+  const titleY = 228;
+  const titleMax = hasImg ? 600 : 936;
+  const titleLines = shareTitleLines(card.title, titleMax, titleSize);
+  const titleBottom = titleY + (titleLines.length - 1) * titleLead + 16;
+  const blockTop = Math.max(280, titleBottom + 36);
   const bigY = blockTop + heroH - 20;
   const lineStart = bigY + gap + 20;
-  const footY = Math.min(920, lineStart + monthRows * 52 + 100);
+  const footY = Math.min(980, lineStart + monthRows * 52 + 80);
   const img = hasImg
     ? `<defs><clipPath id="shareImg"><rect x="700" y="${blockTop}" width="280" height="280" rx="24"/></clipPath></defs><rect x="700" y="${blockTop}" width="280" height="280" rx="24" fill="var(--line)"/><image href="${esc(card.imageUrl)}" x="700" y="${blockTop}" width="280" height="280" preserveAspectRatio="xMidYMid meet" clip-path="url(#shareImg)"/>`
     : "";
@@ -936,14 +1032,17 @@ export function brandShareSvg(card) {
     const row = second ? i - Math.ceil(lines.length / 2) : i;
     return `<text x="${x}" y="${lineStart + row * 52}" fill="${BRAND.ink}" font-family="${BRAND.font}" font-size="36">${esc(line)}</text>`;
   }).join("");
+  const titleHtml = titleLines.map((line, i) => `<tspan x="72" y="${titleY + i * titleLead}">${esc(line)}</tspan>`).join("");
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080" role="img">
 <title>${esc(card.title)}</title>
 <rect width="1080" height="1080" rx="48" fill="${BRAND.paper}"/>
 <rect x="28" y="28" width="1024" height="1024" rx="36" fill="none" stroke="${TOKENS.ink}" stroke-width="8"/>
+<g id="share-brand">
 <rect x="72" y="118" width="28" height="36" rx="4" fill="${BRAND.gold}" stroke="${TOKENS.ink}" stroke-width="3" transform="rotate(-8 86 136)"/>
 <text x="112" y="148" fill="${TOKENS.ink}" font-family="${BRAND.font}" font-size="40">${esc(BRAND.wordmark)}</text>
-<text x="72" y="172" fill="${BRAND.ink}" font-family="${BRAND.font}" font-size="40">${esc(card.title)}</text>
+</g>
+<text id="share-title" fill="${BRAND.ink}" font-family="${BRAND.font}" font-size="${titleSize}">${titleHtml}</text>
 ${img}
 <text x="72" y="${bigY}" fill="${BRAND.ink}" font-family="${BRAND.font}" font-size="156">${esc(card.big)}</text>
 ${lineHtml}

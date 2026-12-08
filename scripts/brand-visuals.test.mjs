@@ -101,6 +101,10 @@ export function runBrandVisualTests() {
   t("no em or en dash, no advice, no sold", !DASH.test(text) && !guard.test(text) && !SOLD.test(text));
   t("sealed share has no NM", sealed.sealed === true && pulse.sealed === true && !NM.test(sealedSvg) && !NM.test(pulseSvg) && !NM.test(visible(heat)));
   t("share cards use the same mark", pulseSvg.includes(BRAND.gold) && pulseSvg.includes(BRAND.paper) && pulseSvg.includes("catch'em") && pulseSvg.includes("catchemtcg.com/sealed-pulse") && pulseSvg.includes(pulse.source) && pulseSvg.includes(pulse.date) && pulseSvg.includes('font-size="156"'));
+  const longTitle = brandShareSvg({ ...sealedShareCard(), title: "Celebrations Elite Trainer Box" });
+  const titleYs = [...longTitle.matchAll(/<tspan x="72" y="(\d+)"/g)].map((m) => Number(m[1]));
+  t("a long share title starts below the wordmark", titleYs.length >= 1 && titleYs.every((y) => y >= 200) && longTitle.includes('id="share-brand"') && longTitle.includes("Celebrations") && longTitle.includes("Trainer Box") && !longTitle.includes('y="172"') && pulseSvg.includes("Sealed market median") && !pulseSvg.includes('y="172"'));
+  t("phone heatmap keeps the month tracks and a footer safe area", page.includes("--name-w:200px") && page.includes("minmax(72px,1fr)") && page.includes("safe-area-inset-bottom") && page.includes("parkHeatScroll"));
   t("share cards stay compact with no giant watermark", pulseSvg.includes('viewBox="0 0 1080 1080"') && !pulseSvg.includes('fill-opacity="0.07"') && sealedSvg.includes('viewBox="0 0 1080 1080"'));
   t("sealed share carries a cutout when one passed, never the old jpg", (() => {
     const pageWithCut = brandPageFromDoc({
