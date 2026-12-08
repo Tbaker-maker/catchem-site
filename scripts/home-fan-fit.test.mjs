@@ -131,8 +131,8 @@ for (const view of views) {
       const er = em.getBoundingClientRect();
       const cr = card.getBoundingClientRect();
       const peek = card.offsetHeight ? (cr.top - er.top) / card.offsetHeight : 0;
-      const peekMin = width <= 520 ? 0.22 : 0.28;
-      const peekMax = width <= 520 ? 0.28 : 0.40;
+      const peekMin = window.innerWidth <= 520 ? 0.22 : 0.28;
+      const peekMax = window.innerWidth <= 520 ? 0.28 : 0.40;
       if (!(peek > peekMin && peek < peekMax)) problems.push("peek " + peek.toFixed(3));
       if (!(er.top < cr.top - 4)) problems.push("face not above the card");
       if (!(er.bottom > cr.top + 8 && er.bottom < cr.bottom - 2)) problems.push("bottom not behind the card");
