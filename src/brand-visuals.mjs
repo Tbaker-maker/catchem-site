@@ -453,7 +453,7 @@ export function heatmapHtml(rows = PULSE_SAMPLE, opts = {}) {
     const mom = icons.length
       ? `<span class="bv-mom">${icons.map((icon) => `<span class="bv-chip">${esc(icon.label)}</span>`).join("")}</span>`
       : "";
-    const name = `<div class="bv-name">${stage(row, cutDoc, index)}<span class="bv-copy"><strong title="${esc(row.set)}">${esc(row.set)}</strong><span>${esc(TYPE_LABEL[row.type] || "Sealed")}</span>${mom}</span>${poSlot(row.id, "sealed")}</div>`;
+    const name = `<div class="bv-name">${stage(row, cutDoc, index)}<span class="bv-copy"><strong title="${esc(row.set)}">${esc(row.set)}</strong><span>${esc(TYPE_LABEL[row.type] || "Sealed")}</span>${mom}</span>${poSlot(row.id, "sealed", { overflow: true })}</div>`;
     const cells = months.map((month) => {
       const rowCells = row.cells || [];
       const c = rowCells.find((item) => item.month === month) || { month, pct: null };
@@ -503,7 +503,7 @@ export function heatmapHtml(rows = PULSE_SAMPLE, opts = {}) {
   const typeOpts = types.map((key) => `<option value="${esc(key)}">${esc(TYPE_LABEL[key])}</option>`).join("");
   const eraOpts = eras.map((name) => `<option value="${esc(name)}">${esc(name)}</option>`).join("");
   const bandOpts = HEAT_BANDS.map((band) => `<option value="${esc(band[0])}">${esc(band[1])}</option>`).join("");
-  const tools = `<div class="bv-tools">
+  const tools = `<div class="bv-tools">${poSlot("heatmap", "sealed")}
       <div class="filters bv-filters" aria-label="Filter the heatmap">
         <input id="heat-q" type="search" enterkeyhint="search" placeholder="Search sets or products" aria-label="Search sets or products" autocomplete="off">
         <select id="heat-type" aria-label="Product type"><option value="">All types</option>${typeOpts}</select>
@@ -556,13 +556,13 @@ export const BRAND_CSS = `
 .bv-asof span{color:${TOKENS.ink}}
 .bv-card{background:var(--surface);border:1px solid ${BRAND.line};border-radius:22px;padding:14px}
 .bv-scroll{overflow:auto;max-height:calc(100vh - 220px);border-radius:16px;-webkit-overflow-scrolling:touch}
-.bv-heat{display:flex;flex-direction:column;gap:6px;min-width:calc(var(--name-w,224px) + var(--m) * 102px)}
-.bv-head,.bv-row{display:grid;grid-template-columns:var(--name-w,224px) repeat(var(--m), minmax(96px, 1fr));gap:6px}
+.bv-heat{display:flex;flex-direction:column;gap:6px;min-width:calc(var(--name-w,280px) + var(--m) * 102px)}
+.bv-head,.bv-row{display:grid;grid-template-columns:var(--name-w,280px) repeat(var(--m), minmax(96px, 1fr));gap:6px}
 .bv-row[hidden]{display:none}
 .bv-head{position:sticky;top:0;z-index:3;background:var(--surface);padding-bottom:2px}
 .bv-hh{min-height:44px;display:flex;align-items:flex-end;color:${BRAND.dim};font:600 13px/1.2 ${BRAND.font}}
 .bv-hh:first-child{position:sticky;left:0;background:var(--surface);z-index:4}
-.bv-name{display:flex;gap:8px;align-items:flex-end;min-height:76px;position:sticky;left:0;background:var(--surface);z-index:2;overflow:hidden;padding-right:6px;box-shadow:6px 0 8px -6px rgba(0,0,0,.55)}
+.bv-name{display:flex;gap:8px;align-items:flex-end;min-height:76px;position:sticky;left:0;background:var(--surface);z-index:2;overflow:visible;padding-right:6px;box-shadow:6px 0 8px -6px rgba(0,0,0,.55)}
 .bv-tools{margin:0 0 12px}
 .bv-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .bv-filters input[type=search],.bv-filters select,.bv-filters .bv-clear{min-height:44px;border-radius:14px;border:1px solid ${BRAND.line};background:var(--paper);color:${BRAND.ink};font:15px/1.2 ${BRAND.font};padding:0 12px}
@@ -575,7 +575,7 @@ export const BRAND_CSS = `
 .bv-stage{height:${BASELINE}px;display:flex;align-items:flex-end;justify-content:center;flex:0 0 auto;width:72px;padding:4px 4px 0;border-radius:12px;background:rgba(239,233,222,.16)}
 .bv-stage img,.bv-ph{width:auto;max-width:64px;display:block;object-fit:contain;object-position:center bottom;border-radius:8px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.65)) drop-shadow(0 0 1px rgba(0,0,0,.4))}
 .bv-ph{width:62%;min-width:28px;border-radius:10px;background:var(--paper)}
-.bv-copy{display:flex;flex-direction:column;min-width:0;padding-bottom:4px;overflow:hidden}
+.bv-copy{display:flex;flex-direction:column;min-width:0;padding-bottom:4px;overflow:visible}
 .bv-copy strong{font-weight:600;font-size:14px;line-height:1.25;font-family:${BRAND.font};letter-spacing:-0.02em;white-space:normal;overflow-wrap:normal;word-break:normal;hyphens:none;-webkit-hyphens:none}
 .bv-row a,.bv-row a:visited,.bv-row a:hover,a.po-make,a.po-make:visited,a.po-make:hover{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
 .bv-copy > span:not(.bv-mom){color:${BRAND.dim};font:12px/1.3 ${BRAND.font}}
@@ -598,15 +598,15 @@ export const BRAND_CSS = `
 .bv-note{margin:12px 0 0;color:${BRAND.dim};font:14px/1.4 ${BRAND.font}}
 .bv-foot{margin:28px 0 0;padding-top:14px;border-top:1px solid ${BRAND.line};color:${BRAND.dim};font:13px/1.4 ${BRAND.font}}
 .bv-shares{display:grid;gap:14px;margin-top:22px}
-@media (max-width:1023px){.bv-heat{--name-w:196px}}
+@media (max-width:1023px){.bv-heat{--name-w:240px}}
 @media (max-width:520px){
-.bv-heat{--name-w:180px}
+.bv-heat{--name-w:200px}
 .bv-scroll{overflow:auto;overflow-x:auto;-webkit-overflow-scrolling:touch}
-.bv-heat{min-width:calc(180px + var(--m) * 78px)}
-.bv-head,.bv-row{grid-template-columns:180px repeat(var(--m),minmax(72px,1fr))}
+.bv-heat{min-width:calc(200px + var(--m) * 78px)}
+.bv-head,.bv-row{grid-template-columns:200px repeat(var(--m),minmax(72px,1fr))}
 .bv-hh{min-height:32px;font-size:11px;line-height:1.15}
 .bv-hh:first-child,.bv-name{position:sticky;left:0;z-index:2;background:var(--surface)}
-.bv-name{min-height:72px;margin-top:0;box-shadow:6px 0 8px -6px rgba(0,0,0,.55);overflow:hidden}
+.bv-name{min-height:72px;margin-top:0;box-shadow:6px 0 8px -6px rgba(0,0,0,.55);overflow:visible}
 .bv-filters{flex-direction:column;align-items:stretch}
 .bv-filters input[type=search],.bv-filters select,.bv-filters .bv-clear,.bv-toggle{width:100%}
 .bv-stage{width:56px;padding:2px}

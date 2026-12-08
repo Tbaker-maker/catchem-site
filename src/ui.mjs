@@ -1833,6 +1833,11 @@ function spark(values) {
 const ERA_ORDER = ["Mega Evolution", "Scarlet & Violet", "Sword & Shield", "Sun & Moon", "XY", "Black & White", "HeartGold & SoulSilver", "Diamond & Pearl", "EX", "Original", "Neo", "Promos and extras", "Other"];
 const eraId = (era) => `era-${String(era).toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function bustLogo(src) {
+  const s = String(src || "").split("?")[0];
+  return /^\/img\/[a-z0-9]+\/logo\.png$/i.test(s) ? s + "?v=2" : String(src || "");
+}
+
 function monthYear(iso) {
   const m = /^(\d{4})-(\d{2})/.exec(String(iso || ""));
   return m ? `${MONTHS[Number(m[2]) - 1]} ${m[1]}` : "";
@@ -1898,7 +1903,7 @@ export function renderSets(index, stamp, opts = {}) {
   const hasSealed = sets.some((s) => Number(s.sealed) > 0);
   const card = (s, eager) => {
     const face = !needsTile(s)
-      ? `<div class="sb-face"><img class="set-logo${eager ? " is-lcp" : ""}" alt="" width="220" height="96" loading="${eager ? "eager" : "lazy"}"${eager ? ' fetchpriority="high"' : ""} decoding="async" src="${esc(s.logo)}"></div>`
+      ? `<div class="sb-face"><img class="set-logo${eager ? " is-lcp" : ""}" alt="" width="220" height="96" loading="${eager ? "eager" : "lazy"}"${eager ? ' fetchpriority="high"' : ""} decoding="async" src="${esc(bustLogo(s.logo))}"></div>`
       : `<div class="sb-face ok">${setTile(s)}</div>`;
     const when = monthYear(s.release);
     const cards = Number(s.single) || 0;
@@ -1937,8 +1942,8 @@ function setRotationBlock(slug) {
 export function renderSetShell(slug, stamp, opts = {}) {
   // The h1 is the set name from the first byte. The page script later writes the same name again.
   const setName = String(opts.title || "").trim() || "Set";
-  const logoOk = /^\/img\/[a-z0-9]+\/logo\.png$/i.test(String(opts.logo || ""));
-  const logoImg = logoOk ? `<img class="set-head-logo" alt="" width="112" height="40" decoding="async" src="${esc(opts.logo)}">` : "";
+  const logoOk = /^\/img\/[a-z0-9]+\/logo\.png(?:\?v=\d+)?$/i.test(String(opts.logo || ""));
+  const logoImg = logoOk ? `<img class="set-head-logo" alt="" width="112" height="40" decoding="async" src="${esc(bustLogo(opts.logo))}">` : "";
   const body = `<main id="main" tabindex="-1" class="wrap"><div class="set-head">${logoImg}<h1 id="title">${esc(setName)}</h1></div>
 ${opts.meterHtml || ""}
 <p class="muted" id="completion"></p>
@@ -2185,10 +2190,13 @@ fetch("/data/sets/"+encodeURIComponent(slug)+".json").then(r=>{if(!r.ok) throw 0
     return t?'<div class="st-tiles">'+t+'</div>':"";
   };
   const link=(row,kind)=>row?'<p><b>'+(kind==="sealed"?"Sealed line":"Chase line")+'</b> <a data-quick="'+html(row.id)+'" href="'+(kind==="sealed"?"/p/":"/c/")+encodeURIComponent(row.id)+'">'+html(row.name)+'</a> '+moneyLine(row.price)+'</p>':"";
-  var logoSrc=catalogueUrl(cataloguePath(catImages, slug));
-  if(!logoSrc && typeof data.logo==="string" && /^\/img\/[a-z0-9]+\/logo\.png$/i.test(data.logo)) logoSrc=data.logo;
+  var ssrMark=document.querySelector(".set-head-logo");
+  var have=ssrMark&&ssrMark.getAttribute("src")||"";
+  var logoSrc=have||catalogueUrl(cataloguePath(catImages, slug))||"";
+  if(!logoSrc && typeof data.logo==="string" && /^\/img\/[a-z0-9]+\/logo\.png$/i.test(data.logo.split("?")[0])) logoSrc=data.logo;
   if(!logoSrc && typeof data.logo==="string" && data.logo.indexOf("https://")===0) logoSrc=data.logo;
-  if(slug==="me-mega-evolution-promo") logoSrc="/img/mep/logo.png";
+  if(slug==="me-mega-evolution-promo") logoSrc="/img/mep/logo.png?v=2";
+  if(logoSrc && logoSrc.indexOf("?")<0 && /^\/img\/[a-z0-9]+\/logo\.png$/i.test(logoSrc)) logoSrc=logoSrc+"?v=2";
   setLogo=logoSrc||"";
   var head=document.querySelector(".set-head");
   var titleEl=document.getElementById("title");
@@ -2821,7 +2829,7 @@ const SINGLE_CSS = `
 .card-page{padding-bottom:48px;overflow-x:clip;max-width:100%}
 .cp-head{display:flex;flex-direction:column;align-items:center;text-align:center;gap:16px;margin:0 0 8px;min-width:0;max-width:100%}
 .cp-photo{width:min(240px,72%)}
-.cp-photo img,.cp-photo .tile{width:100%;height:auto;border-radius:22px;background:var(--surface)}
+.cp-photo img,.cp-photo .tile{width:100%;height:auto;min-height:120px;aspect-ratio:63/88;border-radius:22px;background:var(--paper);object-fit:contain}
 .cp-id{min-width:0;max-width:100%}
 .cp-set{margin:0 0 4px;color:var(--dim);font:500 14px/1.3 var(--sans)}
 .cp-set a{color:inherit;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
@@ -4386,7 +4394,7 @@ export function renderSearch(opts = {}) {
   const warm = queued ? ["/data/feed/search/manifest.json", "/data/catalogue-images.json", "/data/price-hold.json", "/data/set-logos.json"].map((u) => `<link rel="preload" href="${u}" as="fetch" crossorigin>`).join("") : "";
   const body = `${warm}<main id="main" tabindex="-1" class="wrap"><h1>Search</h1><p class="muted">Nicknames, numbers, and set shorthand. 151 ETB means the Elite Trainer Box, not a warehouse bundle. <a href="/search?q=costco">Costco exclusive</a></p>
 <div class="art-chips" id="art-chips" role="group" aria-label="Art type"><button type="button" data-art="" aria-pressed="true">All</button><button type="button" data-art="Special Illustration Rare">Special Illustration Rare</button><button type="button" data-art="Illustration Rare">Illustration Rare</button><button type="button" data-art="Full Art">Full Art</button><button type="button" data-art="Alt Art">Alt Art</button><button type="button" data-art="Trainer Gallery">Trainer Gallery</button><button type="button" data-art="Textured or Etched">Textured or Etched</button><button type="button" data-art="Holo">Holo</button><button type="button" data-art="Reverse Holo">Reverse Holo</button><button type="button" data-art="Regular">Regular</button></div><div class="filters"><input id="q" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="finder" aria-label="Search the catalog" placeholder="Moonbreon, 215/203, or Evolving Skies"${queued ? ` value="${esc(q0)}"` : ""} autofocus><select id="vtag" aria-label="Variant"><option value="">All variants</option><option value="Special Illustration Rare">Special Illustration Rare</option><option value="Illustration Rare">Illustration Rare</option><option value="Tag Team (Alternate Art)">Tag Team (Alternate Art)</option><option value="Alternate Art">Alternate Art</option><option value="Trainer Gallery">Trainer Gallery</option><option value="Galarian Gallery">Galarian Gallery</option><option value="Shiny Vault">Shiny Vault</option><option value="Gold">Gold</option><option value="Rainbow Rare">Rainbow Rare</option><option value="Full Art">Full Art</option><option value="Tag Team">Tag Team</option><option value="Radiant">Radiant</option><option value="Prism Star">Prism Star</option><option value="Amazing Rare">Amazing Rare</option><option value="Shiny">Shiny</option><option value="Classic Collection">Classic Collection</option><option value="Black &amp; White Rare">Black &amp; White Rare</option><option value="ACE SPEC">ACE SPEC</option><option value="Cosmos Holo">Cosmos Holo</option><option value="Cracked Ice Holo">Cracked Ice Holo</option><option value="Poké Ball Pattern">Poké Ball Pattern</option><option value="Master Ball Pattern">Master Ball Pattern</option><option value="Delta Species">Delta Species</option><option value="Promo">Promo</option><option value="Reverse Holo">Reverse Holo</option></select><div id="finder" class="finder" role="listbox" hidden></div></div>
-<style>.filters{position:relative;flex-direction:column;align-items:stretch}.filters input#q,.filters select#vtag{width:100%;max-width:100%;min-width:0;box-sizing:border-box}.filters input#q{-webkit-appearance:none;appearance:none;height:44px;min-height:44px;line-height:44px;padding:0 12px;text-indent:0;background-clip:padding-box}.filters input#q::-webkit-search-decoration,.filters input#q::-webkit-search-cancel-button,.filters input#q::-webkit-search-results-button{-webkit-appearance:none;display:none}.finder{position:absolute;z-index:30;left:0;right:0;top:100%;margin-top:8px;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 16px 40px rgba(0,0,0,.45);max-height:min(70vh,420px);overflow:auto;padding:6px}.finder[hidden]{display:none}.finder-opt{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 8px;border-radius:12px;color:inherit;text-decoration:none}.finder-opt[aria-selected="true"],.finder-opt:hover{background:var(--veil)}.finder-opt img{width:36px;height:50px;object-fit:contain;border-radius:6px;background:var(--paper);flex:none}.finder-copy{min-width:0;display:flex;flex-direction:column}.finder-copy b,.finder-copy span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.finder-copy span{color:var(--dim);font:500 13px/1.2 var(--sans)}.finder-type{margin-left:auto;flex:none;font:600 12px/1 var(--sans);color:var(--accent);background:rgba(217,183,121,.12);border-radius:999px;padding:6px 8px}.sugg{margin:6px 0 14px}.sugg[hidden]{display:none}.sg-h{margin:12px 0 6px;font:600 13px/1.2 var(--sans);color:var(--dim)}.sg-row{display:flex;flex-wrap:wrap;gap:8px}.sg-chip,.sg-clear{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:inherit;font:500 15px/1 var(--sans);cursor:pointer}.sg-clear{background:transparent;color:var(--dim)}.filters:has(#finder:not([hidden])) ~ #meta,.filters:has(#finder:not([hidden])) ~ #list{visibility:hidden}</style><div id="sugg" class="sugg" aria-label="Recent and suggested searches"></div><p class="muted" id="meta">${queued ? `Searching for ${esc(q0)}.` : "Type at least 2 letters."}</p><div id="list">${queued ? '<div class="skel-row" aria-hidden="true"></div><div class="skel-row" aria-hidden="true"></div><div class="skel-row" aria-hidden="true"></div>' : ""}</div>
+<style>.filters{position:relative;flex-direction:column;align-items:stretch}.filters input#q,.filters select#vtag{width:100%;max-width:100%;min-width:0;box-sizing:border-box}.filters input#q{-webkit-appearance:none;appearance:none;height:44px;min-height:44px;line-height:44px;padding:0 12px;text-indent:0;background-clip:padding-box}.filters input#q::-webkit-search-decoration,.filters input#q::-webkit-search-cancel-button,.filters input#q::-webkit-search-results-button{-webkit-appearance:none;display:none}.finder{position:absolute;z-index:30;left:0;right:0;top:100%;margin-top:8px;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 16px 40px rgba(0,0,0,.45);max-height:min(70vh,420px);overflow:auto;padding:6px}.finder[hidden]{display:none}.finder-opt{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 8px;border-radius:12px;color:inherit;text-decoration:none}.finder-opt[aria-selected="true"],.finder-opt:hover{background:var(--veil)}.finder-opt img{width:36px;height:50px;object-fit:contain;border-radius:6px;background:var(--paper);flex:none}.finder-copy{min-width:0;display:flex;flex-direction:column}.finder-copy b,.finder-copy span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.finder-copy span{color:var(--dim);font:500 13px/1.2 var(--sans)}.finder-type{margin-left:auto;flex:none;font:600 12px/1 var(--sans);color:var(--accent);background:rgba(217,183,121,.12);border-radius:999px;padding:6px 8px}.sugg{margin:6px 0 14px}.sugg[hidden]{display:none}.sg-h{margin:12px 0 6px;font:600 13px/1.2 var(--sans);color:var(--dim)}.sg-row{display:flex;flex-wrap:wrap;gap:8px}.sg-chip,.sg-clear{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:inherit;font:500 15px/1 var(--sans);cursor:pointer}.sg-clear{background:transparent;color:var(--dim)}.filters:has(#finder:not([hidden])) ~ #meta{visibility:hidden}.srow{display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:10px}.srow>img,.srow>.shot,.srow>.tile{width:64px;height:88px;object-fit:contain;background:var(--paper);border-radius:8px}.srow>a{min-width:0}.srow>a .muted{display:block;white-space:normal}.srow>b{white-space:nowrap}</style><div id="sugg" class="sugg" aria-label="Recent and suggested searches"></div><p class="muted" id="meta">${queued ? `Searching for ${esc(q0)}.` : "Type at least 2 letters."}</p><div id="list">${queued ? '<div class="skel-row" aria-hidden="true"></div><div class="skel-row" aria-hidden="true"></div><div class="skel-row" aria-hidden="true"></div>' : ""}</div>
 <script type="module">
 const rankApi=(${createRank.toString()})();
 const rankCatalog=rankApi.rankCatalog;
@@ -4537,8 +4545,10 @@ function paintFinder(hits){
     var href=(r[5]==="sealed"?"/p/":"/c/")+encodeURIComponent(r[0]);
     var pid=String(r[0]||"").match(/(\\d+)$/);
     var img=pid?'<img alt="" width="36" height="50" src="/api/card-img?pid='+pid[1]+'" onerror="this.remove()">':"";
+    var price=stored(r);
+    var cash=price==null?"":("$"+price.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}));
     var on=i===finderActive;
-    return '<a class="finder-opt" role="option" id="finder-opt-'+i+'" href="'+href+'" aria-selected="'+(on?"true":"false")+'">'+img+'<span class="finder-copy"><b>'+html(r[1])+'</b><span>'+html(r[2]||"")+'</span></span><span class="finder-type">'+html(typeLabel(r))+'</span></a>';
+    return '<a class="finder-opt" role="option" id="finder-opt-'+i+'" href="'+href+'" aria-selected="'+(on?"true":"false")+'">'+img+'<span class="finder-copy"><b>'+html(r[1])+'</b><span>'+html(r[2]||"")+(r[3]?" "+html(r[3]):"")+'</span></span><span class="finder-type">'+html(cash||typeLabel(r))+'</span></a>';
   }).join("");
 }
 async function draw(opts){
@@ -4709,9 +4719,12 @@ export function renderMethod(counts, stamp, opts = {}) {
 
 export function renderPackDestruction(stamp, opts = {}) {
   const body = `<main id="main" tabindex="-1" class="wrap"><h1>How many packs are gone?</h1>
+<figure class="pd-fig"><img src="/img/em/em-cutout-face.png" alt="" width="117" height="142"></figure>
 <p>Pack Destruction is an estimate, not a count. The inputs are our own pop files, each with a source and a date. That input is not on this page yet, so the estimate stays off.</p>
 <p>The grading rate, when it is used, is labelled Catch'em estimate, no source measures this.</p>
+<p>How it works: when the pop files are on this page, the estimate is the share of packs that the graded population implies are out of circulation. Until those files are here, this page stays an explanation and does not print a number.</p>
 <p><a href="/">Home</a></p>
+<style>.pd-fig{margin:12px 0;width:117px}.pd-fig img{width:117px;height:142px;object-fit:contain;background:var(--paper);border-radius:16px;display:block}</style>
 </main>`;
   return chrome("", body, "Pack Destruction", stamp, "", feedNav(opts));
 }
@@ -5163,8 +5176,8 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
   .news-acts .news-go{flex:1 1 auto}
   .news-acts button{flex:0 0 auto;border-radius:12px}
   .news-go{min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:var(--gold);color:var(--brand-ink);text-decoration:none;font:600 16px/1 var(--sans)}
-  .feed-card h2{font:600 22px/1.25 var(--serif);margin:0}
-  .feed-card h2 a{min-height:44px;display:inline-flex;align-items:center}
+  .feed-card h2{font:600 22px/1.25 var(--serif);margin:0;overflow-wrap:anywhere}
+  .feed-card h2 a{min-height:44px;display:inline;overflow-wrap:anywhere}
   .one-line{margin:0;max-width:100%;overflow-wrap:break-word}
   .qrow{display:flex;flex-wrap:wrap;gap:6px;max-width:100%;min-width:0;margin:0}
   .qchip{display:inline-flex;align-items:center;gap:6px;box-sizing:border-box;min-height:44px;max-width:100%;padding:0 12px;border-radius:999px;background:var(--veil);border:1px solid var(--veil);color:var(--ink);font:600 13px/1.15 var(--sans);overflow:hidden}
@@ -5182,7 +5195,7 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
   .open-data{min-height:44px;display:inline-flex;align-items:center;font-weight:600}
   .feed-card .open-data{justify-content:center;padding:0 20px;border-radius:14px;background:var(--gold);color:var(--brand-ink);text-decoration:none}
   .feed-list{margin:18px 0 8px}.feed-list h3{margin:0 0 8px;font:600 16px/1.2 var(--sans);color:var(--dim)}
-  .fl-scroll{display:flex;flex-direction:column;gap:8px;max-height:min(560px,70dvh);overflow-y:auto;padding-right:2px;-webkit-mask-image:linear-gradient(180deg,var(--ink) 88%,transparent);mask-image:linear-gradient(180deg,var(--ink) 88%,transparent)}
+  .fl-scroll{display:flex;flex-direction:column;gap:8px;max-height:min(560px,70dvh);overflow-y:auto;padding-right:2px}
   .fl-item{display:flex;flex-direction:column;gap:6px;width:100%;min-width:0}
   .fl-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;width:100%;min-height:64px;padding:8px 12px;border-radius:16px;border:1px solid var(--line);background:var(--panel);color:inherit;text-align:left;font:inherit;cursor:pointer}
   .fl-bits{flex:0 0 auto;width:100%;min-width:0;max-width:100%}
@@ -5197,7 +5210,7 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
   .fl-from{color:var(--dim);font:500 12px/1.2 var(--sans)}
   .fl-why{margin:0;color:var(--dim);font:500 13px/1.35 var(--sans)}
   .fl-brand{display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,var(--brand),var(--brand))!important;color:var(--brand-ink);font:700 18px/1 Georgia,serif}
-  .fl-row img,.fl-ph{flex:0 0 44px;width:44px;height:44px;object-fit:contain;border-radius:10px;background:var(--paper)}
+  .fl-row img,.fl-ph{flex:0 0 84px;width:84px;height:116px;object-fit:contain;border-radius:12px;background:var(--paper)}
   .fl-name{flex:1 1 auto;min-width:0;font:600 14px/1.3 var(--sans);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:break-word;word-break:normal;hyphens:none;-webkit-hyphens:none}
   .fl-num{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:2px;font:600 14px/1.2 var(--sans)}.fl-num .up{color:var(--up);font-size:12px}.fl-num .down{color:var(--down);font-size:12px}
   .data-block{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px}
@@ -5271,6 +5284,10 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
   @keyframes feedOutPrev{from{transform:none}to{transform:translateX(100%)}}
   @keyframes feedBounceNext{0%,100%{transform:none}45%{transform:translateX(-18px)}}
   @keyframes feedBouncePrev{0%,100%{transform:none}45%{transform:translateX(18px)}}
+  @media (min-width:1024px){
+    .feed-stage{min-height:0}
+    .feed-card.is-leave-next,.feed-card.is-leave-prev{display:none}
+  }
   @media (prefers-reduced-motion:reduce){
     .feed-card.is-enter-next,.feed-card.is-enter-prev,.feed-card.is-leave-next,.feed-card.is-leave-prev,.feed-card.is-bounce-next,.feed-card.is-bounce-prev{animation:none!important}
   }

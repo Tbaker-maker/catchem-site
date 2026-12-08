@@ -146,7 +146,7 @@ function heatmapRowLinkIsBlue(css) {
 }
 
 const heatRow = withOwnerButtons(heatmapHtml(PULSE_SAMPLE.slice(0, 1)), true);
-t("owner mode paints Make a post inside a heatmap row", /class="bv-row"[\s\S]*class="po-make"[\s\S]*Make a post/.test(heatRow));
+t("owner mode paints one Make a post in the heatmap toolbar", (heatRow.match(/class="po-make"/g) || []).length === 1 && heatRow.includes('data-po-id="heatmap"') && !/class="bv-row"[\s\S]*class="po-make"/.test(heatRow));
 t("a blue link inside a heatmap row fails", heatmapRowLinkIsBlue(".bv-row a,.bv-row a:visited,.bv-row a:hover{color:#2D5BFF;text-decoration:underline}"));
 t("a heatmap row link with no color fails", heatmapRowLinkIsBlue(".bv-cell{background:#0B7A43}"));
 t("heatmap Make a post is ink and underlined", heatmapRowLinkIsBlue(BRAND_CSS) === false);

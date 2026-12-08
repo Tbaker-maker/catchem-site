@@ -23,7 +23,7 @@
 <link rel="icon" href="/favicon.ico" sizes="32x32"><link rel="icon" type="image/png" href="/favicon-32.png" sizes="32x32"><link rel="icon" type="image/png" href="/favicon-16.png" sizes="16x16"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="theme-color" content="#F7F5F0"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@800&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <style>
 :root{--paper:#F7F5F0;--surface:#FFFFFF;--raised:#F1EEE7;--line:#E4E0D6;--ink:#161616;--dim:#5C564C;--brand:#FFD23F;--brand-ink:#161616;--gold:#FFD23F;--gold-ink:#161616;--up:#0B7A43;--down:#C2261D;--accent:#161616;--up-bg:#E2F5EA;--down-bg:#FDE7E4;--heat-u3:#0B7A43;--heat-u3-ink:#FFFFFF;--heat-u2:#5DBB85;--heat-u2-ink:#08311C;--heat-u1:#CDEBD8;--heat-u1-ink:#0B4A2A;--heat-flat:#EEEBE4;--heat-flat-ink:#545A6E;--heat-d1:#F9D3CE;--heat-d1-ink:#7A1710;--heat-d2:#EC8A80;--heat-d2-ink:#4A0D08;--heat-d3:#C2261D;--heat-d3-ink:#FFFFFF;--shadow:0 18px 40px rgba(22,22,22,.14);--focus:0 0 0 3px #161616;--veil:rgba(22,22,22,.06);--scrim:rgba(247,245,240,.92);--radius-md:18px;--radius-lg:20px;--bg:var(--paper);--panel:var(--surface);--panel-2:var(--raised);--text:var(--ink);--txt:var(--ink);--soft:var(--dim);--faint:var(--dim);--green:var(--up);--red:var(--down);--blue:var(--accent);--serif:var(--display);--display:"Space Grotesk", system-ui, sans-serif;--sans:Inter, system-ui, sans-serif;--r-md:18px;--r-lg:20px;--line-2:var(--line);--card:var(--surface);--muted:var(--dim);--heat-up-strong:#5E8F6E;--heat-up:#7FA98C;--heat-up-soft:#BCD6BE;--heat-down-strong:#B26A63;--heat-down:#C98A84;--heat-down-soft:#E7C6C1;--chart-up:#639173;--chart-down:#B26A63}
-.logo{display:inline-flex;align-items:center;gap:0;font-family:"Bricolage Grotesque",var(--display);font-weight:800;font-size:1.5rem;letter-spacing:-.055em;text-decoration:none;line-height:1;white-space:nowrap;background:var(--paper);color:var(--ink);border:2.5px solid var(--ink);border-radius:999px;padding:7px 14px 8px 15px;box-shadow:3px 3px 0 var(--ink)}
+.logo{display:inline-flex;align-items:center;gap:0;font-family:"Bricolage Grotesque",var(--display);font-weight:800;font-size:1.5rem;letter-spacing:-.055em;text-decoration:none;line-height:1;white-space:nowrap;background:var(--brand);color:var(--ink);border:2.5px solid var(--ink);border-radius:16px;padding:7px 14px 8px 15px;box-shadow:3px 3px 0 var(--ink)}
 .logo:hover,.logo:visited,.logo:active{color:var(--ink);text-decoration:none}
 .logo-word{flex:none;color:var(--ink);background:none;letter-spacing:inherit;font-weight:inherit}
 .logo-em{background:none;padding:0;margin:0}
@@ -69,7 +69,7 @@ a,a:visited,a:hover{color:var(--ink);text-decoration:underline;text-underline-of
 .hero{position:relative;padding:8px 0 4px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 .hero>div{min-width:0}
 .hero h1{font:700 40px/1.02 var(--display);letter-spacing:-.04em;margin:0 0 12px;max-width:none;color:var(--ink)}
-.hero h1 .hl{background:linear-gradient(transparent 58%,var(--brand) 58%);color:inherit;padding:0 4px;margin:0 -4px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.hero h1 .hl{background:linear-gradient(transparent 58%,var(--brand) 58%);color:inherit;padding:0 .2em 0 0;margin:0;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .lede{color:var(--dim);font:500 15px/1.4 var(--sans);margin:0 0 16px;max-width:none}
 .hero-search{position:relative;margin:0;display:flex;align-items:center;background:var(--surface);border:2px solid var(--ink);border-radius:999px;padding:6px;box-shadow:0 5px 0 var(--ink)}
 .hero-search:focus-within{outline:3px solid var(--ink);outline-offset:3px}
@@ -324,7 +324,7 @@ footer a{color:var(--ink);text-decoration:underline;text-underline-offset:2px;mi
 
 <header class="hero">
   <div class="hero-copy">
-    <h1>The Pokédex of <span class="hl">prices.</span></h1>
+    <h1>The Pokédex of<span class="hl"> prices.</span></h1>
     <p class="lede">Look up about <span id="lede-n">31,000</span> cards and sealed products, free, no account.</p>
     <form class="hero-search" action="/search" method="get" role="search">
       <svg class="s-ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg>

@@ -19,7 +19,7 @@ const sets = renderSets({ sets: [
 ] }, "s", {});
 t("MEE shows the Mega Evolution logo with an Energies pill", sets.includes('src="/img/me1/logo.png"') && sets.includes('<span class="set-pill">Energies</span>') && !sets.includes('src="/img/mee/logo.png"'));
 t("no-parent set gets a gradient name tile", sets.includes('<span class="set-tile-name">Jumbo Cards</span>') && !sets.includes("/img/jumbocards/logo.png"));
-t("official logos stay", sets.includes('src="/img/me3/logo.png"'));
+t("official logos stay", sets.includes('src="/img/me3/logo.png?v=2"'));
 t("no micro brand label in tiles", !/set-tile[^]*?Catch'em<\/span>/.test(sets.split("</main>")[0].split("<h1>Sets</h1>")[1] || ""));
 t("set list script carries the split", renderSetShell("x", "s", {}).includes("function splitName"));
 // Live sweep 2, Nov 25: /sets printed "e-Reader Sample Cards ... 1 cards".
