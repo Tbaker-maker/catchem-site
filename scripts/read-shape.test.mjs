@@ -89,5 +89,13 @@ t("the read page leads with the shape and still has the old sheet in the html", 
 const feed = renderFeed({ reads: rows, viewRows: rows }, "", "Updated", { view: "learning" });
 t("the Learning filter renders the five cards", (feed.match(/data-row-view="learning"/g) || []).length === 5);
 
+const cut = {
+  ...move,
+  lines: ["Samplemon Star (EX Holon Phantoms) 103/110: $9.00.", "Samplemon (EX Ruby and Sapphire): $4.00."],
+  chart: { label: "Top Samplemon cards, $", bars: [["EX Holon Phantom", 9200], ["EX Ruby and Sapphire", 12]] },
+};
+const chartHtml = renderReadShape(cut, { rows });
+t("a long chart label is the full name with a title", chartHtml.includes(">EX Holon Phantoms<") && chartHtml.includes('title="EX Holon Phantoms"') && chartHtml.includes(">EX Ruby and Sapphire<") && chartHtml.includes('title="EX Ruby and Sapphire"') && !chartHtml.includes(">EX Holon Phantom<"));
+
 if (fail) { console.log(fail + " failed"); process.exit(1); }
 console.log("read shape ok");

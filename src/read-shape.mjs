@@ -365,6 +365,40 @@ export function shapeRead(row, level = "beginner", ctx = {}) {
   };
 }
 
+function widenName(label, row) {
+  const name = String(label || "").trim();
+  if (name.length !== 16) return name;
+  const bits = [];
+  if (row) {
+    bits.push(row.headline, row.path, row.name);
+    if (Array.isArray(row.lines)) bits.push(...row.lines);
+    if (Array.isArray(row.lineCards)) {
+      for (const card of row.lineCards) bits.push(card && (card.text || card.title));
+    }
+  }
+  const blob = bits.filter(Boolean).join("\n");
+  const re = new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "[A-Za-z]{1,12}", "g");
+  const hits = blob.match(re) || [];
+  if (!hits.length) return name;
+  hits.sort((a, b) => a.length - b.length);
+  return hits[0];
+}
+
+export function readChartHtml(chart, row) {
+  const bars = chart && Array.isArray(chart.bars) ? chart.bars : [];
+  if (!bars.length) return "";
+  const max = Math.max(...bars.map((bar) => Math.abs(Number(bar[1])) || 0), 1);
+  const rows = bars.map((bar) => {
+    const name = widenName(bar && bar[0], row);
+    const v = Number(bar && bar[1]);
+    const w = Math.max(2, Math.round((Math.abs(v) / max) * 100));
+    const value = Number.isFinite(v) ? String(v) : "";
+    return `<div class="rs-bar"><span class="rs-bar-l" title="${esc(name)}">${esc(name)}</span><span class="rs-bar-t"><i style="width:${w}%"></i></span><span class="rs-bar-v">${esc(value)}</span></div>`;
+  }).join("");
+  const cap = chart.label ? `<figcaption>${esc(String(chart.label))}</figcaption>` : "";
+  return `<figure class="rs-chart">${rows}${cap}</figure>`;
+}
+
 function block(title, body) {
   const items = lines(body).map((line) => `<li>${esc(line)}</li>`).join("");
   return `<section class="rs-block"><h2>${esc(title)}</h2><ol class="rs-lines">${items}</ol></section>`;
@@ -390,6 +424,12 @@ const SHAPE_CSS = `
 .rs-block h2{margin:0 0 6px;font:700 16px/1.3 var(--sans,Inter,sans-serif)}
 .rs-lines{margin:0;padding-left:1.2em;overflow-wrap:anywhere;max-width:100%}
 .rs-lines li{margin:0 0 4px;white-space:normal}
+.rs-chart{margin:0;min-width:0}
+.rs-bar{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(48px,1fr) auto;gap:8px;align-items:start;margin:0 0 6px}
+.rs-bar-l{min-width:0;white-space:normal;overflow-wrap:anywhere}
+.rs-bar-t{height:10px;margin-top:6px;border-radius:999px;background:#F7F5F0;overflow:hidden}
+.rs-bar-t i{display:block;height:100%;background:#FFD23F}
+.rs-bar-v{font-variant-numeric:tabular-nums}
 .rs-depth[hidden]{display:none}
 .rs-path{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .rs-next,.rs-save button{min-height:44px;padding:0 16px;border-radius:999px;border:0;background:#FFD23F;color:#161616;font:600 15px/1 var(--sans,Inter,sans-serif);text-decoration:none;display:inline-flex;align-items:center;cursor:pointer}
@@ -475,7 +515,7 @@ export function renderReadShape(row, ctx = {}) {
     const label = level === "beginner" ? "Beginner" : level === "novice" ? "Novice" : "Advanced";
     return `<button type="button" data-level="${level}" aria-pressed="${level === "beginner" ? "true" : "false"}">${label}</button>`;
   }).join("");
-  return `<article id="read-shape" class="rs-shape" data-read-shape="1" data-level="beginner" data-id="${esc(base.id)}" data-sku="${esc(base.sku)}" data-name="${esc(base.name)}"><style>${SHAPE_CSS}</style><div class="rs-levels" role="group" aria-label="Level">${switches}</div>${face(base)}<p class="rs-plain"><span class="rs-k">In plain words:</span> ${esc(base.plain)}</p>${block("1 The numbers", base.numbers)}<div class="rs-numbers" hidden>${esc(numbersKey)}</div>${depths}<div class="rs-path">${pos ? `<p class="rs-pos">${esc(pos)}</p>` : ""}${next}</div><div class="rs-save"><p>Save to your collection. A calm return in 1, 3, or 7 days.</p><button type="button" data-return="1">1 day</button><button type="button" data-return="3">3 days</button><button type="button" data-return="7">7 days</button><p data-save-note></p></div>${teach}${recalls}<p class="rs-take">${esc(TAKE_LINE)}</p><script>${SHAPE_JS}</script></article>`;
+  return `<article id="read-shape" class="rs-shape" data-read-shape="1" data-level="beginner" data-id="${esc(base.id)}" data-sku="${esc(base.sku)}" data-name="${esc(base.name)}"><style>${SHAPE_CSS}</style><div class="rs-levels" role="group" aria-label="Level">${switches}</div>${face(base)}<p class="rs-plain"><span class="rs-k">In plain words:</span> ${esc(base.plain)}</p>${block("1 The numbers", base.numbers)}${readChartHtml(row && row.chart, row)}<div class="rs-numbers" hidden>${esc(numbersKey)}</div>${depths}<div class="rs-path">${pos ? `<p class="rs-pos">${esc(pos)}</p>` : ""}${next}</div><div class="rs-save"><p>Save to your collection. A calm return in 1, 3, or 7 days.</p><button type="button" data-return="1">1 day</button><button type="button" data-return="3">3 days</button><button type="button" data-return="7">7 days</button><p data-save-note></p></div>${teach}${recalls}<p class="rs-take">${esc(TAKE_LINE)}</p><script>${SHAPE_JS}</script></article>`;
 }
 
 export function learningListCard(row) {

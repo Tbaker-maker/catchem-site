@@ -141,24 +141,13 @@ export function noNewPrice(cell, prev) {
   return false;
 }
 
-function lastRealDay(cell, prev) {
-  if (cell && cell.prevDate) return cell.prevDate;
-  if (prev && prev.priceDate) return prev.priceDate;
-  if (cell && cell.missing === "no new price") return cell.priceDate || "";
-  return "";
-}
-
-// "No reading" is only for a month with no price. A first month on file has a
-// price and no percent, because there is no prior month. That cell shows the price.
-// A carried month shows the last real price and that date, never 0.0%.
+// A month change cell shows that month's signed percent.
+// A month with no price of its own says "No reading". It does not repeat
+// last month's dollar. A first month on file has its own price and no prior
+// month, so the cell shows that price. The dollar for a real percent sits
+// on the hover, not in place of the percent.
 export function cellLabel(cell, prev) {
-  if (noNewPrice(cell, prev)) {
-    const day = prettyDay(lastRealDay(cell, prev));
-    const bit = money(cell && cell.price);
-    if (bit && day) return bit + ", last price " + day;
-    if (bit) return bit + ", last price date not on file";
-    return "last price not on file";
-  }
+  if (noNewPrice(cell, prev)) return "No reading";
   if (cell && cell.pct != null && Number.isFinite(Number(cell.pct))) {
     const v = Number(cell.pct);
     if (v !== 0 && Math.abs(v) < 0.05) {
@@ -482,15 +471,15 @@ export function heatmapHtml(rows = PULSE_SAMPLE, opts = {}) {
         const n = Number(c.listingsCount);
         srcBits.push(n === 1 ? "1 listing counted" : `${n} listings counted`);
       }
-      const priceBit = money(c.price);
+      const priceBit = held ? "" : money(c.price);
       const tipCore = (priceBit && label !== priceBit) ? priceBit + " " + label : label;
       const why = reason && (label === "No reading" || label === priceBit) ? ". " + reason : (reason ? ". " + reason : "");
-      const srcNote = srcBits.length ? " (" + srcBits.join(", ") + ")" : "";
+      const srcNote = !held && srcBits.length ? " (" + srcBits.join(", ") + ")" : "";
       const tip = tipCore + why + srcNote;
-      const priced = c.price != null && Number(c.price) > 0 ? "1" : "0";
+      const priced = !held && c.price != null && Number(c.price) > 0 ? "1" : "0";
       const pctVal = !held && c.pct != null && Number.isFinite(Number(c.pct)) ? String(c.pct) : "";
       const dir = held ? "" : (c.direction || "");
-      return `<button type="button" class="${cls}" style="--wash:${wash}" data-month="${esc(month)}" data-priced="${priced}" data-pct="${esc(pctVal)}" data-dir="${esc(dir)}" data-price="${c.price != null && Number(c.price) > 0 ? String(c.price) : ""}" aria-label="${esc(row.set + " " + monthLabel(month) + " " + tip)}" title="${esc(tip)}">${esc(label)}</button>`;
+      return `<button type="button" class="${cls}" style="--wash:${wash}" data-month="${esc(month)}" data-priced="${priced}" data-pct="${esc(pctVal)}" data-dir="${esc(dir)}" data-price="${!held && c.price != null && Number(c.price) > 0 ? String(c.price) : ""}" aria-label="${esc(row.set + " " + monthLabel(month) + " " + tip)}" title="${esc(tip)}">${esc(label)}</button>`;
     }).join("");
     return `<div class="bv-row" data-i="${index}" data-type="${esc(row.type || "")}" data-era="${esc(row.era || "")}" data-search="${esc(rowSearchText(row))}">${name}${cells}</div>`;
   }).join("");
@@ -537,7 +526,7 @@ export function heatmapHtml(rows = PULSE_SAMPLE, opts = {}) {
       <div class="bv-heat" style="--m:${months.length}">${head}${body}</div>
     </div>
     ${legend}
-    <p class="bv-note">${esc(monthLabel(last.ym))} sealed market median ${esc(medText)}. ${sourceBit}. A month with no price says No reading. A repeated price keeps its last date and stays out of the median. A month before release is blank. These rows are on file.</p>
+    <p class="bv-note">${esc(monthLabel(last.ym))} sealed market median ${esc(medText)}. ${sourceBit}. A month with no price of its own says No reading. A repeated price stays out of the median. A month before release is blank. These rows are on file.</p>
   </section>`;
 }
 
