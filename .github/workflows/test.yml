@@ -120,6 +120,7 @@ jobs:
       - run: node scripts/home-stable-scroll.test.mjs
       - run: node --check scripts/live-smoke.mjs
       - run: node scripts/live-smoke-issue.test.mjs
+      - run: node scripts/home-feat-preview.test.mjs
       - run: node scripts/share-card.test.mjs
       - run: node scripts/product-share.test.mjs
       - run: node scripts/return-visit.test.mjs

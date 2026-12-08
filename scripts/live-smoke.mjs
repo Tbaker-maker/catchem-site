@@ -19,7 +19,15 @@ const pw = loadPlaywright();
 
 // min = how many of `sel` must exist, so an empty list or grid fails.
 export const PAGES = [
-  { path: "/", checks: [{ sel: ".hero h1", min: 1 }, { sel: ".home-feat img", min: 5 }, { sel: ".hero-search input", min: 1 }], scrollTop: true },
+  // Home tools: five .home-feat sections, each with a preview in its .shot box. Four previews are screenshots;
+  // the Feed preview is live HTML (.feed-preview, Biz #036, because the old feed.jpg had a baked date).
+  { path: "/", checks: [
+    { sel: ".hero h1", min: 1 },
+    { sel: ".home-feat", min: 5 },
+    { sel: ".home-feat .shot img, .home-feat .shot .feed-preview", min: 5 },
+    { sel: ".home-feat", each: ".shot img, .shot .feed-preview" },
+    { sel: ".hero-search input", min: 1 },
+  ], scrollTop: true },
   { path: "/feed", checks: [{ sel: ".fv-link", min: 3 }] },
   // Every Feed tab must draw rows and never the empty line.
   ...["facts", "movers", "reads", "releases", "news"].map((v) => ({
@@ -99,6 +107,11 @@ async function scanPage(ctx, spec) {
       const n = await page.evaluate((s) => document.querySelectorAll(s).length, c.sel);
       if (c.min != null && n < c.min) add(`empty section: ${c.sel} has ${n}, needs at least ${c.min}`);
       if (c.max != null && n > c.max) add(`unexpected: ${c.sel} has ${n}, needs at most ${c.max}`);
+      // each: every element matching sel must hold at least one element matching each.
+      if (c.each && n) {
+        const missing = await page.evaluate(([sl, inner]) => [...document.querySelectorAll(sl)].filter((e) => !e.querySelector(inner)).map((e) => e.id || e.className), [c.sel, c.each]);
+        if (missing.length) add(`empty section: ${missing.length} of ${n} ${c.sel} have no ${c.each} (${missing.join(", ")})`);
+      }
       if (c.textNot && n) {
         const text = await page.evaluate((sl) => (document.querySelector(sl).textContent || "").trim(), c.sel);
         if (c.textNot.includes(text)) add(`${c.sel} reads "${text}"`);
