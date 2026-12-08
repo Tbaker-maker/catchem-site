@@ -83,7 +83,24 @@ const bad = await handleEmailAuth(new Request("https://catchemtcg.com/auth/email
   headers: { "content-type": "application/json" },
   body: JSON.stringify({ action: "sign-in", email, password: "longpass2" }),
 }), base);
-t("a wrong password does not sign in", bad.status === 401 && !cookieOf(bad).includes("ce_session="));
+const badText = await bad.text();
+const missing = await handleEmailAuth(new Request("https://catchemtcg.com/auth/email", {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify({ action: "sign-in", email: "you@email.com", password: "longpass2" }),
+}), base);
+const missingText = await missing.text();
+const neutral = "That email and password don't match an account.";
+t("a wrong password does not sign in", bad.status === 401 && !cookieOf(bad).includes("ce_session=") && badText.includes(neutral));
+t("wrong email and wrong password return the same status and body", bad.status === missing.status && badText === missingText && badText === JSON.stringify({ ok: false, error: neutral }) && !cookieOf(missing).includes("ce_session="));
+
+const taken = await handleEmailAuth(new Request("https://catchemtcg.com/auth/email", {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify({ action: "sign-up", email, password: "longpass2" }),
+}), base);
+const takenText = await taken.text();
+t("sign up does not say that an email already has an account", taken.status === bad.status && takenText === badText && !takenText.includes("already") && !takenText.includes("exist") && !cookieOf(taken).includes("ce_session="));
 
 const merged = await handleMe(new Request("https://catchemtcg.com/api/me", {
   method: "POST",

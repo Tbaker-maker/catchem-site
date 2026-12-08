@@ -108,10 +108,16 @@ export async function sendConfirm(env, email, fetchImpl = fetch) {
   return { sent: !!(res && res.ok) };
 }
 
+const AUTH_MISMATCH = "That email and password don't match an account.";
+
 function json(obj, status, extra) {
   const headers = new Headers({ "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
   if (extra) extra.forEach((value, key) => headers.append(key, value));
   return new Response(JSON.stringify(obj), { status, headers });
+}
+
+function mismatch() {
+  return json({ ok: false, error: AUTH_MISMATCH }, 401);
 }
 
 async function readBody(request) {
@@ -151,14 +157,21 @@ export async function handleEmailAuth(request, env) {
   const key = `login:${sub}`;
   const existing = await store.get(key, "json");
   if (action === "sign-up") {
-    if (existing) return json({ ok: false, error: "That email already has an account. Sign in." }, 409);
+    if (existing) {
+      if (existing.private === true && existing.salt && existing.hash) await verifyPassword(password, existing);
+      else await hashPassword(password);
+      return mismatch();
+    }
     const pass = await hashPassword(password);
     await store.put(key, JSON.stringify({ sub, email, salt: pass.salt, hash: pass.hash, iter: pass.iter, private: true }));
     const mail = await sendConfirm(env, email, env.PUBLIC_FETCH || fetch);
     return sessionResponse(request, env, sub, mail.sent ? "sent" : "off");
   }
-  if (!existing || existing.private !== true) return json({ ok: false, error: "No account for that email." }, 401);
-  if (!(await verifyPassword(password, existing))) return json({ ok: false, error: "That password does not match." }, 401);
+  if (!existing || existing.private !== true) {
+    await hashPassword(password);
+    return mismatch();
+  }
+  if (!(await verifyPassword(password, existing))) return mismatch();
   return sessionResponse(request, env, sub, "off");
 }
 
