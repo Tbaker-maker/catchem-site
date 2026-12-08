@@ -77,8 +77,8 @@ const single = normalizeHolding({ sku: "tcgcsv-3", name: "Pika", kind: "single",
 t("single defaults to NM", single.condition === "NM");
 const summary = collectionSummary([single, sealed]);
 t("summary adds the prices on file", summary.value === 24 && summary.windows.d7.n === 1 && summary.windows.d30.n === 0);
-t("a null change renders still collecting and never the text null", moveText(null) === "still collecting" && moveText(undefined) === "still collecting" && !moveText(null).includes("null") && moveText(16.7) === "+16.7%" && moveText(-8.8) === "-8.8%" && collectionSummary([{ sku: "tcgcsv-1", name: "Pikachu ex", kind: "single", qty: 1, price: 12, change7: null }]).top[0].change7 === null);
-t("collection score starts as still collecting with no empty pill", collection.includes('id="score"') && collection.includes(">still collecting<") && !collection.includes('id="score" class="score-pill"') && !collection.includes(">-<") && collection.includes("function paintScore") && collection.includes("7D \"+esc(moveText(r.change7))") && !collection.includes('row.change7+"%"') && !collection.includes('r.change7+"%"'));
+t("a null change stays blank and never the text null", moveText(null) === "" && moveText(undefined) === "" && !String(moveText(null)).includes("null") && moveText(16.7) === "+16.7%" && moveText(-8.8) === "-8.8%" && collectionSummary([{ sku: "tcgcsv-1", name: "Pikachu ex", kind: "single", qty: 1, price: 12, change7: null }]).top[0].change7 === null);
+t("collection score starts blank and a missing percent is one calm line", collection.includes('id="score"') && !collection.includes(">still collecting<") && !collection.includes('id="score" class="score-pill"') && !collection.includes(">-<") && collection.includes("function paintScore") && collection.includes("A percent shows once a 7 day price move is on file.") && collection.includes('if(have)') && !collection.includes('row.change7+"%"') && !collection.includes('r.change7+"%"'));
 t("guided suggestions put the set on its own line", /\.hit-set[^{]*\{[^}]*display:block/.test(collection) && collection.includes("Sealed items do not."));
 
 const secret = "member-secret";

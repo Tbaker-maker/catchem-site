@@ -245,8 +245,29 @@ export function exploreView(rows, query = {}) {
   if (!Number.isFinite(page) || page < 1) page = 1;
   page = Math.floor(page);
   let list = (Array.isArray(rows) ? rows : []).map(prepareExploreRow).filter(Boolean);
+  const pool = list;
   if (kind) list = list.filter((row) => row.kind === kind);
-  if (words.length) list = list.filter((row) => matchesWords(words, row.name, row.detail, row.num) || exactIdMatch(query.q, rowId(row)));
+  if (words.length) {
+    const hit = (row) => matchesWords(words, row.name, row.detail, row.num) || exactIdMatch(query.q, rowId(row));
+    let named = list.filter(hit);
+    if (kind === "set") {
+      const setNames = new Set();
+      for (const row of pool) {
+        if (row.kind === "set" || !hit(row)) continue;
+        const key = fold(row.detail);
+        if (key) setNames.add(key);
+      }
+      const seen = new Set();
+      named = [];
+      for (const row of list.filter(hit).concat(list.filter((row) => setNames.has(fold(row.name))))) {
+        const key = (row.href || "") + "|" + row.kind + "|" + row.name + "|" + (row.num || "");
+        if (seen.has(key)) continue;
+        seen.add(key);
+        named.push(row);
+      }
+    }
+    list = named;
+  }
   if (sort === "match" && words.length) {
     // Same order as the search box: exact name or number, then name starts
     // with the query, then the set and its sealed products, then price.
@@ -312,8 +333,16 @@ function rowFace(row, ctx, index) {
   return brandedTile(kind, { kind: row.kind, name: row.name });
 }
 
+function headingText(row) {
+  const bits = [row.name];
+  if (row.num) bits.push(row.num);
+  if (row.kind !== "set" && row.detail) bits.push(row.detail);
+  return bits.filter(Boolean).join(" · ");
+}
+
 function rowHtml(row, ctx, index) {
-  const title = row.href ? `<a href="${esc(row.href)}">${esc(row.name)}</a>` : esc(row.name);
+  const head = headingText(row);
+  const title = row.href ? `<a href="${esc(row.href)}">${esc(head)}</a>` : esc(head);
   const detail = row.detail ? `<p class="ex-detail">${esc(row.detail)}</p>` : "";
   const counted = row.kind === "sealed" && row.listingsCounted != null
     ? `<p class="ex-count">${esc(countText(row.listingsCounted))} listings counted</p>`
@@ -387,7 +416,9 @@ export function renderExplore(rows, query = {}, ctx = {}) {
     ? ""
     : (view.kind === "sealed" || view.kind === "single") && view.q.length < 2
       ? `<p class="ex-empty">Type a name.</p>`
-      : `<p class="ex-empty">No rows match.</p>`;
+      : view.kind === "set" && view.q
+        ? `<p class="ex-empty">Set search matches set names. No set name matches.</p>`
+        : `<p class="ex-empty">No rows match.</p>`;
   const pages = view.pages > 1
     ? `<nav class="ex-pages" aria-label="Pages">${view.page > 1 ? `<a href="${esc(pageHref(view, view.page - 1))}">Previous</a>` : ""}<span>Page ${view.page} of ${view.pages}</span>${view.page < view.pages ? `<a href="${esc(pageHref(view, view.page + 1))}">Next</a>` : ""}</nav>`
     : "";

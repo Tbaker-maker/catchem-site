@@ -69,8 +69,24 @@ function realMove(n) {
 }
 
 export function moveText(n) {
-  if (!realMove(n)) return "still collecting";
+  if (!realMove(n)) return "";
   return (n > 0 ? "+" : "") + n + "%";
+}
+
+export const MOVER_WAIT = "A percent shows once a 7 day price move is on file.";
+
+export function moverLines(top) {
+  const lines = [];
+  let waiting = false;
+  for (const row of Array.isArray(top) ? top : []) {
+    const pct = moveText(row && row.change7);
+    if (!pct) {
+      waiting = true;
+      continue;
+    }
+    lines.push({ name: String(row.name || ""), pct, price: row.price });
+  }
+  return { lines, waiting, wait: waiting ? MOVER_WAIT : "" };
 }
 
 function byMove(a, b) {
@@ -419,7 +435,7 @@ ${check}
 <button type="button" data-goal="growth" aria-pressed="false">Growth</button>
 </div>
 <p id="goal-note" class="muted"></p>
-<p id="score-line"><span class="muted">Collection Score</span> <span id="score" aria-live="polite">still collecting</span> <span id="brief-streak" class="streak" hidden></span></p>
+<p id="score-line"><span class="muted">Collection Score</span> <span id="score" aria-live="polite"></span> <span id="brief-streak" class="streak" hidden></span></p>
 </section>
 <form id="add-form" class="rowcard" aria-labelledby="add-h">
 <h2 id="add-h">Add something</h2>
@@ -447,7 +463,7 @@ ${check}
 <section id="brief" class="rowcard" aria-labelledby="brief-h">
 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><h2 id="brief-h" style="margin:0">Morning Brief</h2></div>
 <p class="muted">What changed for your goal. Pin or hide a section. Source and date stay on each number.</p>
-<div id="brief-body" aria-live="polite"><p class="muted">Add your first card or sealed product above to open your Morning Brief.</p><p class="empty-cta"><a class="tap" href="#add-form">Add a card or sealed product</a> <a class="tap quiet" href="/sets">Or browse a set</a></p></div>
+<div id="brief-body" aria-live="polite"></div>
 </section>
 <section id="focus-set" class="rowcard" aria-labelledby="focus-h" hidden>
 <h2 id="focus-h">This set</h2>
@@ -579,7 +595,7 @@ form.onsubmit=function(ev){
 
 const CLIENT = `
 function moveText(n){
-  if(typeof n!=="number" || !Number.isFinite(n)) return "still collecting";
+  if(typeof n!=="number" || !Number.isFinite(n)) return "";
   return (n>0?"+":"")+n+"%";
 }
 function paintScore(n){
@@ -591,7 +607,7 @@ function paintScore(n){
     return;
   }
   el.className="";
-  el.textContent="still collecting";
+  el.textContent="";
 }
 var MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 function dayLabel(iso){ var m=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(iso||"")); if(!m) return ""; return MONTHS[Number(m[2])-1]+" "+Number(m[3]); }
@@ -685,7 +701,12 @@ function rowLink(row){
 function paintBrief(brief){
   paintBriefStreak();
   var box=document.getElementById("brief-body");
-  if(!brief || !brief.sections || !brief.sections.length){ box.innerHTML="<p class=\\"muted\\">Add your first card or sealed product above to open your Morning Brief.</p><p class=\\"empty-cta\\"><a class=\\"tap\\" href=\\"#add-form\\">Add a card or sealed product</a> <a class=\\"tap quiet\\" href=\\"/sets\\">Or browse a set</a></p>"; return; }
+  var have=state&&state.rows&&state.rows.length;
+  if(!brief || !brief.sections || !brief.sections.length){
+    if(have){ box.innerHTML="<p class=\\"muted\\">Your Morning Brief fills in as prices land on these cards.</p>"; return; }
+    box.innerHTML="<p class=\\"muted\\">Add your first card or sealed product above to open your Morning Brief.</p><p class=\\"empty-cta\\"><a class=\\"tap\\" href=\\"#add-form\\">Add a card or sealed product</a> <a class=\\"tap quiet\\" href=\\"/sets\\">Or browse a set</a></p>";
+    return;
+  }
   var prefs=loadBriefPrefs();
   box.innerHTML="";
   brief.sections.forEach(function(sec){
@@ -711,7 +732,7 @@ function paintBrief(brief){
     } else if(sec.id==="liquidity"){
       body=(sec.rows&&sec.rows.length)?sec.rows.map(function(r){ var lc=r.listings!=null?("Listings counted "+r.listings+(r.listingsAsOf?", "+dayLabel(r.listingsAsOf):"")):"Listings counted: not on file"; return "<p>"+rowLink(r)+". "+esc(lc)+".</p>"; }).join(""):("<p class=\\"muted\\">"+esc(sec.empty)+"</p>");
     } else if(sec.id==="demand"){
-      body=(sec.rows&&sec.rows.length)?sec.rows.map(function(r){ return "<p>"+rowLink(r)+": 7D "+esc(moveText(r.change7))+". "+esc(money(r.price))+(r.asOf?", "+dayLabel(r.asOf):"")+". TCGplayer market.</p>"; }).join(""):("<p class=\\"muted\\">"+esc(sec.empty)+"</p>");
+      body=(sec.rows&&sec.rows.length)?sec.rows.map(function(r){ var pct=moveText(r.change7); var move=pct?("7D "+esc(pct)+". "):""; return "<p>"+rowLink(r)+": "+move+esc(money(r.price))+(r.asOf?", "+dayLabel(r.asOf):"")+". TCGplayer market.</p>"; }).join(""):("<p class=\\"muted\\">"+esc(sec.empty)+"</p>");
     } else if(sec.id==="risk"){
       var risk=sec.risk;
       body=risk&&risk.topShare!=null?("<p>Top item "+esc(risk.topName)+" is "+Math.round(risk.topShare*100)+"% of "+esc(money(risk.total))+". "+risk.n+" priced lines.</p>"):("<p class=\\"muted\\">"+esc(sec.empty)+"</p>");
@@ -1033,14 +1054,24 @@ function paint(rows, summary){
   document.getElementById("windows").textContent=[windowLine("7D", w.d7), windowLine("30D", w.d30), windowLine("90D", w.d90)].join(". ")+".";
   var movers=document.getElementById("movers");
   movers.innerHTML="";
+  var waiting=false;
+  var shownMovers=0;
   (summary&&summary.top||[]).forEach(function(row){
+    var pct=moveText(row.change7);
+    if(!pct){ waiting=true; return; }
+    shownMovers++;
     var card=document.createElement("article");
     card.className="rowcard";
-    var pct=moveText(row.change7);
     card.innerHTML="<h3>"+esc(row.name)+"</h3><p>7D "+esc(pct)+". "+esc(money(row.price))+"</p><p class=\\"muted\\">"+esc(sourceLine(row))+"</p>";
     movers.appendChild(card);
   });
-  if(!(summary&&summary.top&&summary.top.length)) movers.innerHTML="<p class=\\"muted\\">No 7-day move on file.</p>";
+  if(waiting){
+    var note=document.createElement("p");
+    note.className="muted";
+    note.textContent="A percent shows once a 7 day price move is on file.";
+    movers.appendChild(note);
+  }
+  if(!shownMovers && !waiting) movers.innerHTML="<p class=\\"muted\\">No 7-day move on file.</p>";
   var box=document.getElementById("saved");
   box.className=savedLayout()==="grid"?"grid":"";
   box.innerHTML="";

@@ -18,7 +18,7 @@ const boot = ui.slice(ui.indexOf("async function boot(){"), ui.indexOf("async fu
 t("the first feed card paints before the network wait", boot.includes("paintLeadNow()") && boot.indexOf("paintLeadNow()") < boot.indexOf("await"));
 t("the feed skeleton is a visible panel and the page does not say Loading", /\.skel-card\{[^}]*background:var\(--surface\)[^}]*border:1px solid var\(--line\)/.test(ui) && !ui.includes(">Loading"));
 t("Up next keeps the title beside the image and the Same line in its own block", ui.includes(".up-strip .fl-row{display:grid;grid-template-columns:84px minmax(0,1fr)") && ui.includes(".fl-bits{flex:0 0 auto;width:100%") && ui.includes('class="fl-why"') && ui.includes("hyphens:none"));
-t("a null change is still collecting", moveText(null) === "still collecting" && !String(moveText(null)).includes("null"));
+t("a null change stays blank", moveText(null) === "" && !String(moveText(null)).includes("null"));
 t("heatmap names wrap on spaces only", /\.bv-copy strong\{[^}]*overflow-wrap:normal[^}]*word-break:normal[^}]*hyphens:none/.test(BRAND_CSS) && !BRAND_CSS.includes("hyphens:auto") && !BRAND_CSS.includes("break-all") && !BRAND_CSS.includes("overflow-wrap:anywhere") && !BRAND_CSS.includes("overflow-wrap:break-word"));
 t("chart dates and percents are separate spans with a gap", PRODUCT_CHART_CSS.length > 0 && HISTORY_CSS.includes(".hc-date{display:flex;flex-wrap:wrap") && HISTORY_CSS.includes(".hc-axis{display:flex;flex-wrap:wrap") && HISTORY_CSS.includes("gap:4px 12px") && ui.includes("since "));
 

@@ -273,15 +273,9 @@ export function readCard(row) {
 
 export function patternExplainer(row) {
   const pathway = row && row.pathway && typeof row.pathway === "object" ? row.pathway : null;
-  if (!pathway) return "This row does not name a pattern id.";
-  const bits = [];
-  const id = String(pathway.id || "").trim();
-  const version = String(pathway.version ?? "").trim();
-  const when = dayOf(pathway.registeredAt);
-  if (id) bits.push("On file as " + id + ".");
-  if (version) bits.push("Version " + version + ".");
-  if (when) bits.push("Registered " + when + ".");
-  return bits.join(" ") || "This row does not name a pattern id.";
+  const name = String((row && (row.name || row.headline)) || "").trim();
+  if (!pathway || !name) return "This row does not name a pattern.";
+  return name + " is the pattern on this row.";
 }
 
 export function patternCard(row) {
@@ -348,9 +342,7 @@ export function switcherHtml(viewsDoc, active) {
     const count = row && Number.isFinite(Number(row.count)) ? Number(row.count) : null;
     return viewLink(id, label, href, count, current);
   }).join("");
-  const custom = `<button type="button" class="fv-custom" id="feed-customize" aria-label="Customize the Feed">Customize</button>`;
-  const railCustom = custom.replace('id="feed-customize"', 'id="feed-customize-rail"');
-  return `<nav class="feed-switch" data-feed-switch="1" aria-label="Feed views"><div class="fv-pills"><div class="fv-scroll">${links}</div>${custom}</div><div class="fv-rail" aria-label="Feed views">${links}${railCustom}</div></nav>`;
+  return `<nav class="feed-switch" data-feed-switch="1" aria-label="Feed views"><div class="fv-pills"><div class="fv-scroll">${links}</div></div><div class="fv-rail" aria-label="Feed views">${links}</div></nav>`;
 }
 
 export const FEED_VIEW_CSS = `

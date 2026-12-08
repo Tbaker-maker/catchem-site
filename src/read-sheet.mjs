@@ -380,7 +380,9 @@ export function factCards(f, read) {
 const SHEET_CSS = `<style>${ROOT_CSS}
 .read-sheet{display:grid;gap:12px;margin:8px 0 16px}
 .rd-line{margin:0 0 4px;font-size:16px;line-height:1.45}.rd-hero{display:flex;gap:16px;align-items:flex-start}
-.rd-hero img.rd-face{width:min(240px,70vw);height:auto;border-radius:18px;background:var(--paper);object-fit:contain;box-shadow:var(--shadow)}
+.rd-hero img.rd-face{width:min(240px,70vw);height:auto;min-height:120px;aspect-ratio:63/88;border-radius:18px;background:var(--paper);object-fit:contain;box-shadow:var(--shadow)}
+.em-guide{margin:0;flex:none;width:117px;height:142px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;border-radius:18px;background:var(--paper)}
+.em-guide img{width:117px;height:142px;object-fit:contain;background:transparent;display:block}
 .rd-logo{height:36px;width:auto;border-radius:8px;background:var(--surface)}
 .rd-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:8px 0}
 .rd-fields p{margin:0;display:flex;flex-direction:column;gap:2px;min-height:44px;justify-content:center}
@@ -679,11 +681,14 @@ export function readSheet(read, ctx = {}) {
   const rarity = String(meta.rarity || it.rarity || "").trim();
   const artist = String(meta.artist || it.artist || "").trim();
   // The photo stays on the sheet so it is in the first HTML. The name, price and date show once, in the table (and the page title). Labelled fields sit beside the larger face.
-  const face = safeSrc(read.image);
+  const faceSrc = safeSrc(read.image);
+  const siteMark = !!(faceSrc && (/\/og\.png(?:$|\?)/i.test(faceSrc) || /em-cutout-face/i.test(faceSrc)));
+  const face = faceSrc && !siteMark ? faceSrc : "";
+  const guide = siteMark ? `<figure class="em-guide"><img src="/img/em/em-cutout-face.png" alt="" width="117" height="142"></figure>` : "";
   const field = (label, value) => (value ? `<p><span>${esc(label)}</span><b>${esc(value)}</b></p>` : "");
   const fields = `${logo ? `<p><span>Set</span><img class="rd-logo" alt="" src="${esc(logo)}" height="36"></p>` : ""}${field("Number", number)}${field("Rarity", rarity)}${field("Artist", artist ? `Illustrated by ${artist}` : "")}`;
-  const hero = (face || logo || number || rarity || artist)
-    ? `<div class="rd-hero">${face ? `<img class="rd-face" alt="" src="${esc(face)}" width="240" height="336" decoding="async" onerror="this.remove()">` : ""}<div>${fields ? `<div class="rd-fields">${fields}</div>` : ""}</div></div>`
+  const hero = (face || guide || logo || number || rarity || artist)
+    ? `<div class="rd-hero">${face ? `<img class="rd-face" alt="" src="${esc(face)}" width="240" height="336" decoding="async" onerror="this.remove()">` : ""}${guide}<div>${fields ? `<div class="rd-fields">${fields}</div>` : ""}</div></div>`
     : "";
   const fc = factCards(facts || {}, read);
   const bdLine = oneSentence(seriesHighLine(String(facts?.line || facts?.breakdown?.sections?.[0]?.text || "").trim(), read));

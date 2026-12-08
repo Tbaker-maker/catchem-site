@@ -69,7 +69,7 @@ for (const [id, count] of [["facts", 60], ["movers", 160], ["reads", 111], ["pat
 t("a false ship hides that view", !switcherHtml({ facts: { count: 60, ship: false } }, "top").includes('data-feed-view="facts"'));
 t("heatmap is not a switcher view", !sw.includes("Heatmap") && !sw.includes('data-feed-view="heatmap"'));
 t("a missing count is not invented", !switcherHtml({}, "top").includes('class="fv-n"'));
-t("switcher targets are 44px", sw.includes("feed-customize") && readFileSync(new URL("../src/feed-views.mjs", import.meta.url), "utf8").includes("min-height:44px"));
+t("switcher targets are 44px and customize is not a dead button", !sw.includes("feed-customize") && readFileSync(new URL("../src/feed-views.mjs", import.meta.url), "utf8").includes("min-height:44px"));
 
 const held = moverCard(mixed[2]);
 t("a held price says Price being checked and has no chip or spark", held.includes("Price being checked") && !held.includes("ds-chip") && !held.includes("ds-spark") && !held.includes("$9"));
@@ -80,8 +80,7 @@ t("a change chip waits for windowDays", !bare.includes("ds-chip"));
 t("key 0 newest still draws oldest first", sparkForTile([["2026-12-02", 3], ["2026-12-01", 2], ["2026-11-30", 1]])[0][0] === "2026-11-30");
 
 const explained = patternExplainer(mixed[5]);
-t("the pattern sheet names the pathway id and version", patternCard(mixed[5]).includes("What this pattern is") && explained.includes("quiet-high") && explained.includes("Version 1") && explained.includes("2026-11-02"));
-t("the pattern sheet states no threshold", !/threshold|above|below|cutoff|percent|%|gte|lte/i.test(explained));
+t("the pattern sheet names the pattern in plain words", patternCard(mixed[5]).includes("What this pattern is") && explained.includes("Quiet box is the pattern on this row.") && !explained.includes("quiet-high") && !explained.includes("Version") && !explained.includes("Registered") && !/threshold|above|below|cutoff|percent|%|gte|lte/i.test(explained));
 
 const release = releaseCard(mixed[6]);
 t("a release with no price uses the market sentence", release.includes("Market shows once a daily price file has one") && release.includes("2026-12-20") && !release.includes("$"));
@@ -100,7 +99,7 @@ const doubled = newsCard({ view: "news", headline: "From Dec 4, 2025 and Dec 2, 
 t("a repeated end date is shown once", doubled.includes("From Dec 4, 2025 and Dec 2.") && doubled.includes("A different line.") && !doubled.includes("Dec 2, Dec 2"));
 
 const page = renderFeed({ asOf: "2026-12-02", views, reads: mixed }, "", "Updated", { view: "patterns" });
-t("the patterns page locks the list and does not paint another view", page.includes('data-view-lock="patterns"') && page.includes('data-view="patterns"') && page.includes("quiet-high") && !page.includes('data-row-view="facts"') && !page.includes("No view field"));
+t("the patterns page locks the list and does not paint another view", page.includes('data-view-lock="patterns"') && page.includes('data-view="patterns"') && page.includes("Quiet box") && !page.includes("quiet-high") && !page.includes('data-row-view="facts"') && !page.includes("No view field"));
 t("an empty view is honest", renderFeed({ reads: [] }, "", "", { view: "facts" }).includes("Nothing in this view tonight."));
 
 const src = readFileSync(new URL("../src/feed-views.mjs", import.meta.url), "utf8");

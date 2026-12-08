@@ -147,7 +147,16 @@ export function listingsWording(text) {
     [/\bsold\b/gi, "listings counted"],
   ];
   for (let i = 0; i < swaps.length; i++) s = s.replace(swaps[i][0], swaps[i][1]);
-  return s;
+  return alignFlatLabel(s);
+}
+
+// The Up/Down chip treats abs(percent) >= 0.05 as a move. A flat label on a larger move follows that same bar.
+export function alignFlatLabel(text) {
+  return String(text ?? "").replace(/Mostly flat(\s+over\s+\d+\s+days)?(\s*:\s*)([+-]?\d+(?:\.\d+)?)%/gi, (all, window, sep, num) => {
+    const n = Number(num);
+    if (!Number.isFinite(n) || Math.abs(n) < 0.05) return all;
+    return (n < 0 ? "Down" : "Up") + (window || "") + sep + num + "%";
+  });
 }
 
 export function glanceChips(card) {

@@ -205,11 +205,11 @@ export function runBrandVisualTests() {
   const livePage = brandPageFromDoc(liveDoc);
   t("live page names the mirror note and sealed-pulse URL", livePage.includes(MIRROR_NOTE) && livePage.includes("sealed-pulse") && livePage.includes("-6.4%") && livePage.includes("-5.1%"));
 
-  t("mirror note names Oct 14 cutoff", MIRROR_NOTE.includes("Oct 14, 2026") && MIRROR_NOTE.includes("mirrored third-party"));
+  t("mirror note names Oct 14 cutoff", MIRROR_NOTE.includes("Oct 14, 2026") && MIRROR_NOTE.includes("outside price file") && !MIRROR_NOTE.includes("mirrored third-party"));
   t("site footer is informational", SITE_FOOTER.includes("informational") && SITE_FOOTER.includes("source and date"));
   t("brand page shows mirror note and footer", page.includes(MIRROR_NOTE) && page.includes(SITE_FOOTER) && livePage.includes(SITE_FOOTER));
   t("footer has no sold wording", !/\bsold\b/i.test(SITE_FOOTER) && !/[\u2013\u2014]/.test(SITE_FOOTER + MIRROR_NOTE));
-  t("mirrored cell names source and read date", livePage.includes("mirrored third-party") && livePage.includes("archived-market"));
+  t("mirrored cell names source and read date in plain words", livePage.includes("Outside price file") && livePage.includes("Nightly price file") && !livePage.includes("mirrored third-party") && !livePage.includes("archived-market") && !livePage.includes("tcgsv-daily") && !livePage.includes("tcgcsv-daily"));
   t("color scale legend is on the page", page.includes("bv-legend") && page.includes("Month change") && page.includes("bv-swatch-up") && page.includes("aria-label=\"Color scale for month change\""));
   t("cell tip carries a price when present", livePage.includes("$2,178.94") && livePage.includes('title="') && /title="[^"]*\$2,178\.94 -5\.1%/.test(livePage));
   t("near-zero prints as 0.0%", pctLabel(-0.04) === "0.0%" && pctLabel(0) === "0.0%" && pctLabel(-0.2) === "-0.2%");
