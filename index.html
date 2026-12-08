@@ -474,7 +474,8 @@ footer a{color:var(--ink);text-decoration:underline;text-underline-offset:2px;mi
     var card=slot.querySelector(".fan-card");
     if(!card) return;
     var cut=0.74;
-    var peek=Math.round(card.offsetHeight*0.33);
+    var frac=window.innerWidth<=520?0.25:0.33;
+    var peek=Math.round(card.offsetHeight*frac);
     if(peek<48) return;
     var h=Math.round(peek/cut);
     var w=Math.round(h*1170/1416);

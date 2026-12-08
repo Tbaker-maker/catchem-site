@@ -131,7 +131,9 @@ for (const view of views) {
       const er = em.getBoundingClientRect();
       const cr = card.getBoundingClientRect();
       const peek = card.offsetHeight ? (cr.top - er.top) / card.offsetHeight : 0;
-      if (!(peek > 0.28 && peek < 0.40)) problems.push("peek " + peek.toFixed(3));
+      const peekMin = width <= 520 ? 0.22 : 0.28;
+      const peekMax = width <= 520 ? 0.28 : 0.40;
+      if (!(peek > peekMin && peek < peekMax)) problems.push("peek " + peek.toFixed(3));
       if (!(er.top < cr.top - 4)) problems.push("face not above the card");
       if (!(er.bottom > cr.top + 8 && er.bottom < cr.bottom - 2)) problems.push("bottom not behind the card");
       const over = (Math.min(er.bottom, cr.bottom) - cr.top) / er.height;
@@ -187,7 +189,7 @@ for (const view of views) {
     } else problems.push("missing fan card for height check");
     return { problems, deg };
   });
-  t(width + "x" + view.height + " Em is a third of the card, tucked, and clear of price, name, and chip", report.problems.length === 0 && errors.length === 0);
+  t(width + "x" + view.height + " Em is sized to the card, tucked, and clear of price, name, and chip", report.problems.length === 0 && errors.length === 0);
   if (report.problems.length || errors.length) console.log(width, report.problems, errors);
   await page.close();
 }
