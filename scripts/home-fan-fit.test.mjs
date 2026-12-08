@@ -191,6 +191,7 @@ for (const view of views) {
   });
   t(width + "x" + view.height + " Em is sized to the card, tucked, and clear of price, name, and chip", report.problems.length === 0 && errors.length === 0);
   if (report.problems.length || errors.length) console.log(width, report.problems, errors);
+  if (report.problems.length || errors.length) console.log("::error::fan-fit " + width + " problems=" + JSON.stringify(report.problems) + " errors=" + JSON.stringify(errors));
   await page.close();
 }
 
@@ -238,6 +239,7 @@ for (const view of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) 
   });
   t(view.width + " header text does not overlap", overlap.length === 0);
   if (overlap.length) console.log(view.width, overlap);
+  if (overlap.length) console.log("::error::fan-fit header " + view.width + " overlaps=" + JSON.stringify(overlap));
   await page.close();
 }
 
