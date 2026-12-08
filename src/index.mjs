@@ -16,6 +16,7 @@ import { bucketRow, bucketRows, bucketRowsKvFirst, bucketOf, longHistOf, loadJso
 import { editorDocument, patchedPaper, pocketDocument, pocketImageUrl, PAPER_PATH, POCKET_PATH, POCKET_IMG_PREFIX } from "./full-editor.mjs";
 import { BUILD_SHA, liveStamp } from "./build-stamp.mjs";
 import { beginDiscord, finishDiscord, handleSession, handleSignIn, inviteOnlyDocument, logout, officeAllowed } from "./auth.mjs";
+import { handleEmailAuth, accountsOn } from "./accounts.mjs";
 import { readUser } from "./quota.mjs";
 import { handleAlert, handleFollow, handleVote } from "./feed-api.mjs";
 import { handleMe, handleSmartCollection, handleCollectionImport, handleCollectionSearch, renderAccount, renderAlerts, renderCollection } from "./member.mjs";
@@ -699,7 +700,7 @@ export async function renderPath(pathname, fetchImpl = fetch, opts = {}) {
   const rawTrack = trackOpen && typeof trackDoc?.windows?.d90?.line === "string" ? trackDoc.windows.d90.line.replace(/\s+/g, " ").trim() : "";
   const trackLine = rawTrack && !/[\u2014\u2013]/.test(rawTrack) && !/\bsolds?\b/i.test(rawTrack) ? rawTrack.slice(0, 180) : "";
   const accessOn = opts.openAccess === false ? false : (opts.openAccess === true ? true : openAccess(opts.env || opts));
-  const pageOpts = { ...opts, asOf, trackLine, postOffice: opts.postOffice === true || postOfficeOn(opts), openAccess: accessOn };
+  const pageOpts = { ...opts, asOf, trackLine, postOffice: opts.postOffice === true || postOfficeOn(opts), openAccess: accessOn, accounts: opts.accounts === true };
   setPostOfficeOpen(pageOpts.postOffice);
   setOpenAccess(accessOn);
   if (kind === "data") {
@@ -1571,6 +1572,7 @@ const worker = {
     if (request.method === "GET" && url.pathname === "/auth/discord") return beginDiscord(request, env);
     if (request.method === "GET" && url.pathname === "/auth/discord/callback") return finishDiscord(request, env, fetchImpl);
     if ((request.method === "POST" || request.method === "GET") && url.pathname === "/auth/logout") return logout(request, env);
+    if (request.method === "POST" && url.pathname === "/auth/email") return handleEmailAuth(request, env);
     if (request.method === "GET" && url.pathname === POCKET_PATH) {
       try {
         const body = await pocketDocument(fetchImpl);
@@ -1831,7 +1833,7 @@ const worker = {
           const prewarmParam = url.searchParams.get("prewarm") || "";
           const prewarm = prewarmParam === "1" || prewarmParam === "html";
           const prewarmHtml = prewarmParam === "html";
-          const page = await renderPath(url.pathname, fetchImpl, { waitUntil: ctx?.waitUntil ? (p) => ctx.waitUntil(p) : undefined, kv: env?.FEED_KV, anon, prewarm, prewarmHtml, video, feed, premium, reads, collectionCheck: env?.COLLECTION_CHECK === "on", sort: url.searchParams.get("sort") || "", range: url.searchParams.get("range") || "", a: url.searchParams.get("a") || "", b: url.searchParams.get("b") || "", c: url.searchParams.get("c") || "", d: url.searchParams.get("d") || "", set: url.searchParams.get("set") || "", page: url.searchParams.get("page") || "", q: url.searchParams.get("q") || "", kind: url.searchParams.get("kind") || "", era: url.searchParams.get("era") || "", view: url.searchParams.get("v") || "", feedFilter: url.searchParams.get("f") || "", premiumMode: premiumMode(env), postOffice: postOfficeOn(env), officeSearch: url.search || "", openAccess: openAccess(env) });
+          const page = await renderPath(url.pathname, fetchImpl, { waitUntil: ctx?.waitUntil ? (p) => ctx.waitUntil(p) : undefined, kv: env?.FEED_KV, anon, prewarm, prewarmHtml, video, feed, premium, reads, collectionCheck: env?.COLLECTION_CHECK === "on", sort: url.searchParams.get("sort") || "", range: url.searchParams.get("range") || "", a: url.searchParams.get("a") || "", b: url.searchParams.get("b") || "", c: url.searchParams.get("c") || "", d: url.searchParams.get("d") || "", set: url.searchParams.get("set") || "", page: url.searchParams.get("page") || "", q: url.searchParams.get("q") || "", kind: url.searchParams.get("kind") || "", era: url.searchParams.get("era") || "", view: url.searchParams.get("v") || "", feedFilter: url.searchParams.get("f") || "", premiumMode: premiumMode(env), postOffice: postOfficeOn(env), officeSearch: url.search || "", openAccess: openAccess(env), accounts: accountsOn(env) });
           if (page) return await withShareMeta(page, url.pathname, kind);
         } catch {
           // Fall through to the baked asset if the catalog did not load.

@@ -11,6 +11,7 @@ import { searchCollectionCatalogue } from "./collection-search.mjs";
 import { morningBriefEmailArmed, readBriefEmailPrefs, saveBriefEmailPrefs, normalizeBriefEmailPrefs } from "./morning-brief-email.mjs";
 import { normalizePicks } from "./picks.mjs";
 import { priceLedgerPublicHtml } from "./price-check.mjs";
+import { accountsOn, mergeHoldings } from "./accounts.mjs";
 
 const CONDITIONS = ["NM", "LP", "MP", "HP", "DMG"];
 
@@ -234,6 +235,7 @@ export async function handleMe(request, env) {
       summary: collectionSummary(bundle.holdings),
       alerts: bundle.alerts,
       prefs: bundle.prefs,
+      ...(accountsOn(env) ? { private: true } : {}),
     });
   }
   if (request.method === "DELETE") return wipe(store, user);
@@ -260,6 +262,17 @@ export async function handleMe(request, env) {
   }
   if (body.action === "holding" || body.action === "merge") {
     const incoming = body.action === "merge" ? (Array.isArray(body.rows) ? body.rows : []) : [body];
+    if (body.action === "merge" && accountsOn(env)) {
+      const current = await readList(store, `collection:${user.sub}`);
+      const device = [];
+      for (const raw of incoming) {
+        const row = normalizeHolding(raw);
+        if (row) device.push(row);
+      }
+      const list = mergeHoldings(current, device).slice(0, 200);
+      await store.put(`collection:${user.sub}`, JSON.stringify(list));
+      return json({ ok: true, collection: list, summary: collectionSummary(list), private: true });
+    }
     let list = await readList(store, `collection:${user.sub}`);
     for (const raw of incoming) {
       const row = normalizeHolding(raw);
@@ -287,6 +300,7 @@ async function wipe(store, user) {
   const reads = await store.get(FOLLOWS_KEY, "json");
   if (reads) await store.put(FOLLOWS_KEY, JSON.stringify(removeFollow(reads, user.sub)));
   await store.delete(`reads:${user.sub}`);
+  await store.delete(`login:${user.sub}`);
   await store.delete(`picks:${user.sub}`);
   const headers = { "set-cookie": "ce_session=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0" };
   return json({ ok: true, deleted: true }, 200, headers);
@@ -406,8 +420,11 @@ export function renderCollection(stamp, opts = {}) {
   const check = opts.collectionCheck === true
     ? `<p><a class="tap" href="/collection-check">Collection check</a></p>`
     : "";
+  const signPicks = opts.accounts === true
+    ? `<p id="sign-picks"><a class="tap sign-line" href="/signin">Sign in</a> with email or Discord. Saves stay on the account and stay private.</p>`
+    : `<p id="sign-picks"><a class="tap sign-line" href="/auth/discord?next=/collection">Sign in with Discord to save your picks. Free.</a></p>`;
   const body = `<h1>My collection</h1>
-<p id="sign-picks"><a class="tap sign-line" href="/auth/discord?next=/collection">Sign in with Discord to save your picks. Free.</a></p>
+${signPicks}
 <p class="muted">Pick one goal. Your score and Morning Brief follow it. Singles keep a condition. Sealed items do not. Totals use TCGplayer market price and the date on each line.</p>
 ${priceLedgerPublicHtml(opts.priceLedgerItem || null, { rules: opts.priceLedgerRules || null, asOf: opts.asOf || "" })}
 ${check}
@@ -566,9 +583,12 @@ ${ALERT_JS}
   return shell("Alerts", "Alerts", body, stamp);
 }
 
-export function renderAccount(stamp) {
+export function renderAccount(stamp, opts = {}) {
+  const lead = opts.accounts === true
+    ? `<p>Saves stay on this account and are private. Sign in with email or Discord. The watchlist, collection, alert settings, and Feed picks stay on the account when you are signed in, and on this device when you are not.</p>`
+    : `<p>Catch'em stores the Discord id, the name and avatar Discord sends, the Feed picks, and whether a paid Discord role is on the account. The watchlist, collection, alert settings, and Feed picks stay on the account when you are signed in, and on this device when you are not.</p>`;
   const body = `<h1>Account</h1>
-<p>Catch'em stores the Discord id, the name and avatar Discord sends, the Feed picks, and whether a paid Discord role is on the account. The watchlist, collection, alert settings, and Feed picks stay on the account when you are signed in, and on this device when you are not.</p>
+${lead}
 <p><a class="tap" href="/api/me/export">Export my data</a></p>
 <p><button type="button" id="ask-delete" class="quiet">Delete my account</button></p>
 <form id="delete-form" hidden>

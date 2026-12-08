@@ -4,6 +4,7 @@ import { ROOT_CSS, ICON_LINKS } from "./design.mjs";
 
 import { avatarUrl, ideasSignInLine, readUser, signSession, usageOf } from "./quota.mjs";
 import { postOfficeOn } from "./post-office-flag.mjs";
+import { accountsOn, accountsSignInDocument } from "./accounts.mjs";
 
 export const DISCORD_INVITE = "https://discord.gg/fUSjxDX4Hy";
 export const INVITE_LINE = "This tool is invite only.";
@@ -105,6 +106,7 @@ function json(obj, status = 200) {
 }
 
 export function signInDocument(env) {
+  if (accountsOn(env)) return accountsSignInDocument(env);
   const ready = discordReady(env);
   const back = officeHome(env);
   const backLabel = postOfficeOn(env) ? "Back to Post Office" : "Back to Catch'em";

@@ -134,6 +134,7 @@ jobs:
       - run: node scripts/check-ppt-safety.mjs
       - run: node scripts/feed-new.test.mjs
       - run: node scripts/member.test.mjs
+      - run: node scripts/accounts.test.mjs
       - run: node scripts/smart-collection.test.mjs
       - run: node scripts/collection-import.test.mjs
       - run: node scripts/variant-tracker.test.mjs
