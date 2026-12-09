@@ -76,6 +76,24 @@ export function emSlotIndex(rows) {
   return idx;
 }
 
+// Fan slot order: the card with the least name text sits in the middle, so
+// the two longer names balance on the sides. The other two keep their mover
+// order, the higher ranked on the left. A tie for shortest goes to the
+// higher ranked card. Em is placed after this, on the highest move, in
+// whichever slot that card lands.
+export function fanOrder(rows) {
+  const list = Array.isArray(rows) ? rows.slice(0, 3) : [];
+  if (list.length < 3) return list;
+  let mid = 0;
+  for (let i = 1; i < list.length; i++) {
+    const len = String((list[i] && list[i].name) || "").trim().length;
+    const best = String((list[mid] && list[mid].name) || "").trim().length;
+    if (len < best) mid = i;
+  }
+  const rest = list.filter((_, i) => i !== mid);
+  return [rest[0], list[mid], rest[1]];
+}
+
 export function pickWall(doc, cutDoc, hold, live = null) {
   const held = hold && hold.ids && typeof hold.ids === "object" ? hold.ids : {};
   const list = (key, sealed) => (Array.isArray(doc && doc[key]) ? doc[key] : []).map((row) => usable(row, held, sealed, cutDoc, live)).filter(Boolean);
@@ -97,7 +115,8 @@ export function wallHtml(doc, cutDoc, hold, live = null) {
   const day = dayText(doc && doc.asOf);
   const rows = day ? pickWall(doc, cutDoc, hold, live) : [];
   if (!rows.length) return HOME_WALL_MARK;
-  const shown = rows.length >= 5 ? [rows[0], rows[1], rows[4]] : rows.slice(0, 3);
+  const picked = rows.length >= 5 ? [rows[0], rows[1], rows[4]] : rows.slice(0, 3);
+  const shown = fanOrder(picked);
   const slots = ["fan-l", "fan-c", "fan-r"];
   const emAt = emSlotIndex(shown);
   const cards = shown.map((row, i) => {
