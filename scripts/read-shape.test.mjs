@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { renderFeed } from "../src/ui.mjs";
 import { rowsForView, switcherHtml } from "../src/feed-views.mjs";
-import { learningType, lessonPath, renderReadShape, scoreRead, shapeRead, TEACH_LINE, textOf } from "../src/read-shape.mjs";
+import { learningType, lessonPath, readSlug as readSlugOf, renderReadShape, scoreRead, shapeRead, TEACH_LINE, textOf } from "../src/read-shape.mjs";
 
 let fail = 0;
 const t = (name, cond) => { console.log(`${cond ? "  ok " : " FAIL"} ${name}`); if (!cond) fail++; };
@@ -96,6 +96,25 @@ const cut = {
 };
 const chartHtml = renderReadShape(cut, { rows });
 t("a long chart label is the full name with a title", chartHtml.includes(">EX Holon Phantoms<") && chartHtml.includes('title="EX Holon Phantoms"') && chartHtml.includes(">EX Ruby and Sapphire<") && chartHtml.includes('title="EX Ruby and Sapphire"') && !chartHtml.includes(">EX Holon Phantom<"));
+
+const noExample = {
+  id: "turned-card-1",
+  kind: "turned",
+  name: "Solgaleo GX",
+  headline: "Up 10.2% in 7 days: Solgaleo GX went from $14.06 to $15.50.",
+  fromPrice: 14.06,
+  toPrice: 15.5,
+  changePct: 10.2,
+  windowDays: 7,
+  asOf: "2026-12-08",
+  source: "TCGplayer market, Dec 8",
+};
+for (const level of ["beginner", "novice", "advanced"]) {
+  const shaped = shapeRead(noExample, level, { rows });
+  t(`a read with no example line builds one from its own numbers (${level})`, shaped.example.join(" ").includes("15.50") && !shaped.example.join(" ").includes("has no separate example line"));
+}
+t("the leak sentence is gone from the source", !src.includes("has no separate example line"));
+t("a stamped slug is used and a code-bearing id is cleaned", readSlugOf(noExample) === "turned-card-1");
 
 if (fail) { console.log(fail + " failed"); process.exit(1); }
 console.log("read shape ok");

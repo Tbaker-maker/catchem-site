@@ -305,17 +305,37 @@ function countRuleLine(rule) {
   return "Left out: " + bits.join(", ") + ".";
 }
 
+// The example is built from the read's own numbers when the read carries no
+// example line of its own. A production note about the read is never copy.
+function ownExample(row) {
+  const nums = lines(numbersFor(row || {})).map((line) => line.replace(/\.+$/, ""));
+  if (nums.length) return `Example: ${nums.join(". ")}.`;
+  const plain = plainFor(row || {}).replace(/\.+$/, "");
+  return plain ? `Example: ${plain}.` : "";
+}
+
 function exampleFor(row, level) {
   const sample = firstExample(row);
-  const name = nameOf(row);
+  const example = sample || ownExample(row);
   if (level === "beginner") {
-    return [sample || `${name} has no separate example line, so the summary above is the example.`];
+    return [example];
   }
   if (level === "novice") {
-    return [sample || `${name} has no separate example line.`, one(row.source) || "The source is not on this read."];
+    return [example, one(row.source) || "The source is not on this read."];
   }
   const rule = row && row.countRule ? countRuleLine(row.countRule) : "";
-  return lines([sample || `${name} has no separate example line.`, one(row.source) || "The source is not on this read.", rule]);
+  return lines([example, one(row.source) || "The source is not on this read.", rule]);
+}
+
+// The public slug for /feed/r/<slug>: the slug the nightly stamps on the
+// read, or the read id with the catalogue code taken out. The internal id
+// itself never reaches a public URL.
+export function readSlug(row) {
+  const stamped = String((row && row.slug) || "").trim();
+  if (stamped && !/tcgcsv/i.test(stamped)) return stamped;
+  const id = String((row && row.id) || "").trim();
+  if (!id) return "";
+  return id.replace(/tcgcsv-\d+/gi, "card").replace(/[^a-zA-Z0-9-]+/g, "-").replace(/^-+|-+$/g, "");
 }
 
 function recallFor(row, level, nums) {
@@ -511,9 +531,9 @@ export function renderReadShape(row, ctx = {}) {
   const path = base.path;
   const pos = path.total > 0 && path.index >= 0 ? `Read ${path.index + 1} of ${path.total}` : "";
   const next = path.next && path.next.id
-    ? `<a class="rs-next" href="/feed/r/${encodeURIComponent(String(path.next.id))}">Next read</a>`
+    ? `<a class="rs-next" href="/feed/r/${encodeURIComponent(readSlug(path.next))}">Next read</a>`
     : `<a class="rs-next" href="/feed?v=learning">Next read</a>`;
-  const teach = `<p class="rs-teach"><a href="/feed?v=learning">Want to learn this? Open Learning, one short lesson at a time.</a> <a href="${path.next && path.next.id ? "/feed/r/" + encodeURIComponent(String(path.next.id)) : "/feed?v=learning"}">Teach me</a> if you want more.</p>`;
+  const teach = `<p class="rs-teach"><a href="/feed?v=learning">Want to learn this? Open Learning, one short lesson at a time.</a> <a href="${path.next && path.next.id ? "/feed/r/" + encodeURIComponent(readSlug(path.next)) : "/feed?v=learning"}">Teach me</a> if you want more.</p>`;
   // The visible sentence, links included, must still read as TEACH_LINE.
   const depths = LEVELS.map((level) => {
     const shape = byLevel[level];
@@ -536,7 +556,7 @@ export function learningListCard(row) {
   const raw = one(row.headline || row.name) || "Read";
   const parts = splitReadHeadline(raw, row);
   const title = parts ? parts.name : raw;
-  const href = row.id ? `/feed/r/${encodeURIComponent(String(row.id))}` : "";
+  const href = row.id ? `/feed/r/${encodeURIComponent(readSlug(row))}` : "";
   const image = isCutout(row.image);
   const pic = image
     ? `<img class="fv-thumb" alt="" width="84" height="116" src="${esc(image)}">`
