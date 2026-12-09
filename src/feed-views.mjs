@@ -3,7 +3,8 @@
 import { DESIGN_CSS, itemTile, sparkPoints, localImageUrl } from "./design.mjs";
 import { allowedImageUrl } from "./brand.mjs";
 import { tcgPid, noPublicCardPhoto } from "./catalogue-image.mjs";
-import { learningType, learningListCard, readSlug } from "./read-shape.mjs";
+import { learningType, learningListCard, readSlug, cardChipsHtml } from "./read-shape.mjs";
+import { pathwayLabel } from "./read-pathway.mjs";
 import { splitReadHeadline } from "./display-name.mjs";
 
 export const SWITCH_VIEWS = [
@@ -287,7 +288,8 @@ export function readCard(row) {
   const line = parts ? parts.sentence : oneLine(row, title);
   const body = line ? `<p>${esc(line)}</p>` : "";
   const pic = thumb(row);
-  return `<article class="fv-card" data-row-view="reads">${pic}<div class="fv-copy">${head}${setLine}${body}</div></article>`;
+  const pwAttr = pathwayLabel(row) ? ` data-pathway="1"` : "";
+  return `<article class="fv-card" data-row-view="reads"${pwAttr}>${pic}<div class="fv-copy">${cardChipsHtml(row)}${head}${setLine}${body}</div></article>`;
 }
 
 export function patternExplainer(row) {
@@ -377,6 +379,10 @@ export const FEED_VIEW_CSS = `
 .fv-list{display:grid;gap:12px}
 .fv-mover{display:flex;flex-direction:column;gap:8px;min-width:0}
 .fv-card{display:flex;gap:12px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px}
+.fv-card[data-pathway]{border-left:6px solid var(--brand)}
+.fv-chips{margin:0 0 8px}
+.fv-chip{display:inline-block;padding:4px 11px;border-radius:999px;border:1.5px solid var(--ink);background:var(--surface);color:var(--ink);font:700 12.5px/1.3 var(--sans)}
+.fv-chip-pw{background:var(--brand);border-color:transparent}
 .fv-thumb{width:84px;height:116px;object-fit:contain;border-radius:12px;background:var(--paper);flex:none;box-shadow:0 8px 18px rgba(22,22,22,.12)}
 .fv-copy{min-width:0;flex:1 1 auto}
 .fv-card h2{margin:0 0 8px;font:600 22px/1.2 var(--display)}
