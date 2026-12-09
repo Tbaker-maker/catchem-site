@@ -8,6 +8,13 @@ import { dataBase, fetchRepo, mainOnlyPath, resetDataBase, resetJsonCache } from
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "src");
 
+// Sibling suites bundled into rebuild.test.mjs (features, practice) leave
+// fire-and-forget repo loads in flight when their module bodies finish.
+// Those loads share sessionBase with this suite and can land mid-block,
+// flipping the base under an assertion. Let them settle first.
+for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 0));
+
+
 function harness(ok) {
   const calls = [];
   const fetchImpl = async (url) => {
