@@ -41,7 +41,7 @@ export const COPY = {
   },
   listings: {
     heading: "Listings counted",
-    explainer: "An ask is a listing price. A listing is not a sale.",
+    explainer: "An ask is a listing price.",
     empty: "No listings counted for this product on this date.",
   },
 };

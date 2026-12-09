@@ -1,7 +1,7 @@
 // PkmnPrices market depth on product pages: sold comps, graded pop, Cardmarket EUR,
 // and the chart's Sold view. "Sold" appears only for actual eBay sold comps.
 import vm from "node:vm";
-import { marketDepthHtml, soldSeries, depthKey, marketDepthFor, cameraLine, gradedPopLabel, popCount, bandFromMeta } from "../src/market-depth.mjs";
+import { marketDepthHtml, soldSeries, depthKey, marketDepthFor, cameraLine, gradedPopLabel, popCount, soldStatsReady } from "../src/market-depth.mjs";
 import { productChart, chartViews, soldPoints, PRODUCT_CHART_JS } from "../src/product-chart.mjs";
 import { renderCard } from "../src/ui.mjs";
 import { hasAdvice } from "../src/advice-rules.mjs";
@@ -10,7 +10,7 @@ const t = (name, ok) => { console.log(`${ok ? "  ok " : "  FAIL"} ${name}`); if 
 const visible = (html) => html.replace(/<style>[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/g, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
 const depth = {
-  asOf: "2026-11-12", bandReady: true, source: "eBay sold comps via PkmnPrices", popSource: "PSA, BGS, CGC and SGC population reports via PkmnPrices (GemRate)", eurSource: "Cardmarket via PkmnPrices",
+  asOf: "2026-11-12", source: "eBay sold comps via PkmnPrices", popSource: "PSA, BGS, CGC and SGC population reports via PkmnPrices (GemRate)", eurSource: "Cardmarket via PkmnPrices",
   sold: { n: 18, read: 20, median: 88.5, p25: 80, p75: 95.25, first: "2026-10-20", last: "2026-11-11", dropped: 2, days: 90, currency: "USD", truncated: true },
   graded: [{ label: "PSA 10", n: 7, median: 420, last: "2026-11-10" }, { label: "https://x", n: 9, median: 1, last: "2026-11-10" }],
   daily: [["2026-11-07", 7], ["2026-11-10", 1], ["2026-11-11", 8]],
@@ -27,15 +27,13 @@ const mismatch = { variant: "Holofoil", total: 414, gems: 2, gemRate: 0.48, asOf
 const mismatchHtml = marketDepthHtml({ ...depth, pop: mismatch }, { kind: "single" });
 const mismatchPage = renderCard({ id: "tcgcsv-86667", name: "Test Card", kind: "single", set: "Test", price: 10, asOf: "2026-11-12", hist: [["2026-10-01", 80], ["2026-11-11", 90]] }, "stamp", { marketDepth: { ...depth, pop: mismatch } });
 t("pop count matches the grader sum when total is larger", popCount(mismatch) === 319 && mismatchHtml.includes("<b>319</b>") && !mismatchHtml.includes("<b>414</b>") && !mismatchHtml.includes("of 414") && mismatchPage.includes("319 graded across BGS, CGC and PSA, as of 2026-10-21"));
-t("band marker is the meta note", bandFromMeta({ note: "Raw comps are the exact item, in USD, inside the private band around the TCGplayer market on the comp date." }) === true && bandFromMeta({ note: "Sold = eBay sold comps, raw copies, exact item, half-price/double filter applied." }) === false && bandFromMeta(null) === false);
-
 t("EUR shows with date", single.includes("€247.50 · Nov 11, 2026"));
 const sealedEuro = marketDepthHtml({ eur: { market: 209, asOf: "2026-11-28" }, eurSource: "Cardmarket via PkmnPrices" }, { kind: "sealed" });
 t("sealed Europe line keeps a colon and a space before the euro amount", sealedEuro.includes("Cardmarket market price: €209.00 · Nov 28, 2026") && sealed.includes("Cardmarket market price: €") && !sealed.includes("Cardmarket market price€"));
 t("sealed: no condition label, no pop", !/Near Mint|\bNM\b|raw copies/.test(visible(sealed)) && !sealed.includes('id="pop"'));
 t("thin sold data is hidden", marketDepthHtml({ ...depth, sold: { ...depth.sold, n: 4 }, graded: [], pop: null, eur: null }) === "");
-t("sold stays off until the band data is in", !marketDepthHtml({ ...depth, bandReady: false }).includes('id="sold"') && soldSeries({ ...depth, bandReady: false }).length === 0);
-t("Gyarados Star comps are withheld", !marketDepthHtml({ ...depth, sold: null, pop: { total: 2972, asOf: "2026-11-01", label: "2972 graded across BGS, CGC, PSA and SGC, as of 2026-11-01" } }).includes('id="sold"') && !marketDepthHtml({ ...depth, sold: { n: 14, median: 2550, p25: 1875, p75: 3487.5, first: "2026-08-28", last: "2026-11-06", days: 90 }, bandReady: false }).includes("2,550"));
+t("sold shows on the item's own stats, with no band field anywhere", !("bandReady" in depth) && soldStatsReady(depth.sold) && single.includes('id="sold"') && soldSeries(depth).length === 3);
+t("no sold stats means no sold section, and carried comps are shown", !marketDepthHtml({ ...depth, sold: null, pop: { total: 2972, asOf: "2026-11-01", label: "2972 graded across BGS, CGC, PSA and SGC, as of 2026-11-01" } }).includes('id="sold"') && marketDepthHtml({ ...depth, sold: { n: 14, median: 2550, p25: 1875, p75: 3487.5, first: "2026-08-28", last: "2026-11-06", days: 90 } }).includes("2,550"));
 t("nothing to show is empty", marketDepthHtml(null) === "" && marketDepthHtml({}) === "");
 t("no advice, no dashes", !hasAdvice(visible(single + sealed)) && !/[\u2013\u2014]/.test(single + sealed));
 t("depth key is the tcgcsv id", depthKey({ id: "tcgcsv-509980" }) === "tcgcsv-509980" && depthKey({ id: "sv3-223", pid: 509980 }) === "tcgcsv-509980" && depthKey({ id: "x" }) === "");
@@ -82,4 +80,15 @@ t("the price check names hidden sources and does not print a missing sold line",
 const fake = (body, status = 200) => async () => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 t("loader returns the item with doc dates", (await marketDepthFor({ id: "tcgcsv-1234" }, fake({ asOf: "2026-11-12", source: "s", items: { "tcgcsv-1234": { sold: depth.sold } } })))?.sold?.n === 18);
 t("loader: missing id is null", (await marketDepthFor({ id: "tcgcsv-1235" }, fake({ asOf: "2026-11-12", items: {} }))) === null);
+
+// Regression: the published meta.json note says "half-price/double filter
+// applied", not "private band". The note must not gate anything. This item
+// and meta are the shapes Catchem-data actually published on Dec 8, 2026
+// (bucket 16, tcgcsv-87916); the sold section and the Sold view render from
+// the item's own stats whatever the note says.
+const pubMeta = { asOf: "2026-12-08", soldWindowDays: 90, note: "Derived numbers only. Sold = eBay sold comps, raw copies, exact item, half-price/double filter applied. Listings counted elsewhere on the site are active listings, not sales.", counts: { items: 3970, sold: 424, daily: 136 } };
+const pubItem = { sold: { n: 15, read: 20, median: 330, p25: 250, p75: 500, first: "2026-10-24", last: "2026-12-02", dropped: 5, days: 90, currency: "USD", truncated: true }, daily: [["2026-09-11", 1], ["2026-09-26", 1], ["2026-09-27", 1]] };
+const pubFetch = async (url) => new Response(JSON.stringify(String(url).includes("meta.json") ? pubMeta : { asOf: "2026-12-08", source: "eBay sold comps via PkmnPrices", items: { "tcgcsv-87916": pubItem } }), { status: 200, headers: { "content-type": "application/json" } });
+const pubDepth = await marketDepthFor({ id: "tcgcsv-87916" }, pubFetch);
+t("publisher-shaped item renders sold despite the meta note", !!pubDepth && marketDepthHtml(pubDepth, { kind: "single" }).includes('id="sold"') && marketDepthHtml(pubDepth, { kind: "single" }).includes("$330.00") && marketDepthHtml(pubDepth, { kind: "single" }).includes("15 of the latest 20") && soldSeries(pubDepth).length === 3);
 process.exit(fail ? 1 : 0);

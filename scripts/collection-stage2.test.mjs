@@ -35,7 +35,7 @@ const bucket99 = JSON.stringify([
 const FILES = {
   "counts.json": { asOf: PRICE_DAY, source: "TCGplayer market", updatedAt: "2026-12-08T08:00:00Z" },
   "search-lite.json": [["tcgcsv-223073", "Charizard VMAX (Secret)", "Champion's Path", "093/073", "", "single", 160.33]],
-  "listings-counted.json": { asOf: PRICE_DAY, products: [{ id: "tcgcsv-712099", listingsCounted: 87 }] },
+  "listings-counted.json": { asOf: PRICE_DAY, products: [{ id: "tcgcsv-712099", listingsCounted: { n: 87, date: "2026-12-07", prev: { n: 85, date: "2026-12-06" } } }] },
   "catalogue-images.json": { images: {} },
   "buckets/73.json": bucket73,
   "buckets/99.json": bucket99,
@@ -109,7 +109,7 @@ t("breakdown high and low come from the same history", detail.facts?.high === 16
   JSON.stringify(detail.facts || null));
 t("a single carries no listings line", detail.listings === null);
 const sealedDetail = await (await handleCollectionItem(new Request("https://catchemtcg.com/api/collection/item?id=tcgcsv-712099"), dataFetch)).json();
-t("sealed breakdown carries listings counted with its date", sealedDetail.listings === 87 && sealedDetail.listingsAsOf === PRICE_DAY,
+t("sealed breakdown carries listings counted with the product's own date", sealedDetail.listings === 87 && sealedDetail.listingsAsOf === "2026-12-07",
   "listings=" + sealedDetail.listings + " at " + sealedDetail.listingsAsOf);
 const badItem = await handleCollectionItem(new Request("https://catchemtcg.com/api/collection/item?id=nope"), dataFetch);
 t("a bad item id is a 404, not a made up breakdown", badItem.status === 404);
