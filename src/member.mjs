@@ -148,9 +148,56 @@ function dayOf(value) {
 // one shared asOf. A holding the price file cannot price comes back with a
 // null price and no date, so the page shows Price not on file and leaves it
 // out of the total instead of showing a stale number.
+function histPoints(hist) {
+  const byDay = new Map();
+  for (const point of Array.isArray(hist) ? hist : []) {
+    if (!Array.isArray(point)) continue;
+    const day = dayOf(point[0]);
+    const price = Number(point[1]);
+    if (day && price > 0) byDay.set(day, Math.round(price * 100) / 100);
+  }
+  return [...byDay.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1));
+}
+
+// The whole collection over time, from the same dated price history the
+// moves come from. Each priced row with history on file contributes its
+// last price on or before each day, times its quantity. Rows without
+// history are not in the series, and the series says how many it covers,
+// so the chart never claims more of the collection than it shows.
+export function portfolioSeries(pricedRows, histById) {
+  const parts = [];
+  for (const row of Array.isArray(pricedRows) ? pricedRows : []) {
+    if (!(row.price > 0) || !(row.qty > 0)) continue;
+    const pts = histById && typeof histById.get === "function" ? histById.get(row.id) : null;
+    if (pts && pts.length) parts.push({ qty: row.qty, pts });
+  }
+  if (!parts.length) return null;
+  const days = new Set();
+  for (const part of parts) for (const point of part.pts) days.add(point[0]);
+  const sorted = [...days].sort();
+  const walk = parts.map(() => 0);
+  const points = [];
+  for (const day of sorted) {
+    let value = 0;
+    parts.forEach((part, i) => {
+      while (walk[i] < part.pts.length && part.pts[walk[i]][0] <= day) walk[i] += 1;
+      if (walk[i] > 0) value += part.pts[walk[i] - 1][1] * part.qty;
+    });
+    if (value > 0) points.push([day, Math.round(value * 100) / 100]);
+  }
+  if (points.length < 2) return null;
+  let out = points;
+  if (points.length > 180) {
+    const step = Math.ceil(points.length / 180);
+    out = points.filter((_, i) => i % step === 0);
+    if (out[out.length - 1] !== points[points.length - 1]) out.push(points[points.length - 1]);
+  }
+  return { points: out, covered: parts.length, from: out[0][0], to: out[out.length - 1][0] };
+}
+
 export async function repriceHoldings(rows, fetchImpl = fetch) {
   const list = (Array.isArray(rows) ? rows : []).map(normalizeHolding).filter(Boolean);
-  if (!list.length) return { rows: list, asOf: "" };
+  if (!list.length) return { rows: list, asOf: "", series: null };
   const [counts, lite, listingsDoc, buckets] = await Promise.all([
     loadJson("counts.json", fetchImpl).catch(() => null),
     loadJson("search-lite.json", fetchImpl).catch(() => null),
@@ -173,6 +220,7 @@ export async function repriceHoldings(rows, fetchImpl = fetch) {
     if (product?.id && Number.isFinite(n) && n >= 0) listingsById.set(String(product.id), Math.round(n));
   }
   const listingsDay = dayOf(listingsDoc?.asOf) || day;
+  const histById = new Map();
   const out = list.map((row) => {
     const card = buckets && typeof buckets.get === "function" ? buckets.get(row.id) : null;
     let price = null;
@@ -195,6 +243,8 @@ export async function repriceHoldings(rows, fetchImpl = fetch) {
         change30 = facts.change30;
         change90 = facts.change90;
       }
+      const pts = histPoints(card.hist);
+      if (pts.length) histById.set(row.id, pts);
     }
     const next = { ...row, price, asOf, change7, change30, change90 };
     if (row.kind === "sealed") {
@@ -208,7 +258,7 @@ export async function repriceHoldings(rows, fetchImpl = fetch) {
     }
     return next;
   });
-  return { rows: out, asOf: day };
+  return { rows: out, asOf: day, series: portfolioSeries(out, histById) };
 }
 
 function prefsOf(raw) {
@@ -322,6 +372,7 @@ export async function handleMe(request, env) {
       collection: priced.rows,
       summary: collectionSummary(priced.rows),
       asOf: priced.asOf,
+      series: priced.series,
       alerts: bundle.alerts,
       prefs: bundle.prefs,
       ...(accountsOn(env) ? { private: true } : {}),
@@ -354,7 +405,7 @@ export async function handleMe(request, env) {
     const list = (await readList(store, `collection:${user.sub}`)).filter((row) => row && row.id !== id);
     await store.put(`collection:${user.sub}`, JSON.stringify(list));
     const priced = await repriceHoldings(list);
-    return json({ ok: true, collection: priced.rows, summary: collectionSummary(priced.rows), asOf: priced.asOf });
+    return json({ ok: true, collection: priced.rows, summary: collectionSummary(priced.rows), asOf: priced.asOf, series: priced.series });
   }
   if (body.action === "holding" || body.action === "merge") {
     const incoming = body.action === "merge" ? (Array.isArray(body.rows) ? body.rows : []) : [body];
@@ -369,7 +420,7 @@ export async function handleMe(request, env) {
       const list = mergeHoldings(current, device).slice(0, 200);
       await store.put(`collection:${user.sub}`, JSON.stringify(list));
       const priced = await repriceHoldings(list);
-      return json({ ok: true, collection: priced.rows, summary: collectionSummary(priced.rows), asOf: priced.asOf, private: true });
+      return json({ ok: true, collection: priced.rows, summary: collectionSummary(priced.rows), asOf: priced.asOf, series: priced.series, private: true });
     }
     let list = await readList(store, `collection:${user.sub}`);
     for (const raw of incoming) {
@@ -381,7 +432,7 @@ export async function handleMe(request, env) {
     list = list.slice(0, 200);
     await store.put(`collection:${user.sub}`, JSON.stringify(list));
     const priced = await repriceHoldings(list);
-    return json({ ok: true, collection: priced.rows, summary: collectionSummary(priced.rows), asOf: priced.asOf });
+    return json({ ok: true, collection: priced.rows, summary: collectionSummary(priced.rows), asOf: priced.asOf, series: priced.series });
   }
   return json({ ok: false, error: "Bad account request." }, 400);
 }
@@ -491,6 +542,31 @@ const CSS = `
 .mem .toast[hidden]{display:none!important}
 .mem #import>summary{min-height:44px;display:flex;align-items:center}
 .mem .your-import{margin:8px 0 0;padding:10px 12px;border-radius:14px;background:#f6f1e7;color:#16140f;border:1px solid #16140f;font:500 14px/1.4 var(--sans,sans-serif)}
+.mem .sign-quiet{font:500 14px/1.45 var(--sans);color:var(--dim)}
+.mem .sign-quiet a{color:var(--ink);text-decoration:underline}
+.mem .overview{display:flex;flex-direction:column;gap:6px}
+.mem .overview h2{margin:0}
+.mem .big-total{font:700 36px/1.12 var(--serif);color:var(--ink);margin:0}
+.mem .win-line{font:600 15px/1.5 var(--sans);margin:0}
+.mem .chart-wrap{margin-top:8px;border:1px solid var(--line);border-radius:16px;padding:12px;background:var(--surface)}
+.mem .chart-wrap[hidden]{display:none}
+.mem .chart-h{margin:0 0 6px;font:600 16px/1.3 var(--sans)}
+.mem .chart-wrap .chart-box{margin:0}
+.mem .move-line{font:600 14px/1.4 var(--sans)}
+.mem .hit-tag.thin{border-style:dashed;border-color:var(--dim);color:var(--dim)}
+.mem .item-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.mem .breakdown{border-top:1px dashed var(--line);margin-top:10px;padding-top:10px;display:flex;flex-direction:column;gap:4px}
+.mem .breakdown[hidden]{display:none!important}
+.mem .breakdown p{margin:0;line-height:1.45}
+.mem .narrow>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font:600 15px/1.3 var(--sans);list-style:none}
+.mem .narrow>summary::-webkit-details-marker{display:none}
+.mem #hits button.hit{grid-template-columns:76px minmax(0,1fr)}
+.mem #hits .hit-art,.mem #hits .hit-ph{width:76px;height:106px;flex:0 0 76px}
+.mem #saved.grid .saved-top{display:flex;flex-direction:column;gap:10px;align-items:stretch}
+.mem #saved.grid .hit-art,.mem #saved.grid .hit-ph{width:100%;height:190px;flex:none}
+.mem #saved.grid .hit-art img{object-fit:contain}
+.mem #saved.grid .hit-ph{display:grid;place-items:center}
+.mem #saved.grid .saved-row{height:100%}
 `;
 
 function shell(title, active, body, stamp) {
@@ -520,13 +596,26 @@ export function renderCollection(stamp, opts = {}) {
     ? `<p><a class="tap" href="/collection-check">Collection check</a></p>`
     : "";
   const signPicks = opts.accounts === true
-    ? `<p id="sign-picks"><a class="tap sign-line" href="/signin">Sign in</a> with email or Discord. Saves stay on the account and stay private.</p>`
-    : `<p id="sign-picks"><a class="tap sign-line" href="/auth/discord?next=/collection">Sign in with Discord to save your picks. Free.</a></p>`;
+    ? `<p id="sign-picks" class="sign-quiet"><a href="/signin">Sign in</a> with email or Discord. Saves stay on the account and stay private.</p>`
+    : `<p id="sign-picks" class="sign-quiet"><a href="/auth/discord?next=/collection">Sign in with Discord to save your picks. Free.</a></p>`;
   const body = `<h1>My collection</h1>
 ${signPicks}
 <p class="muted">Pick one goal. Your score and Morning Brief follow it. Singles keep a condition. Sealed items do not. Totals use TCGplayer market price and the date on each line.</p>
 ${priceLedgerPublicHtml(opts.priceLedgerItem || null, { rules: opts.priceLedgerRules || null, asOf: opts.asOf || "" })}
 ${check}
+<div id="skel" class="skel" aria-hidden="true"></div>
+<section class="overview" aria-labelledby="overview-h">
+<h2 id="overview-h">Overview</h2>
+<p id="total" class="big-total" aria-live="polite"></p>
+<p id="windows" class="win-line"></p>
+<div id="chart" class="chart-wrap" hidden>
+<h3 class="chart-h">Value over time</h3>
+<div id="chart-body"></div>
+<p id="chart-note" class="muted"></p>
+</div>
+</section>
+<h2>Top movers</h2>
+<div id="movers"></div>
 <section id="onboard" class="onboard" aria-labelledby="onboard-h" data-onboard="1" hidden>
 <h2 id="onboard-h">Add 3 cards or sealed products you own</h2>
 <p class="muted">Under a minute. Skip any time. Prices use TCGplayer market on file.</p>
@@ -544,27 +633,19 @@ ${check}
 <p id="onboard-note" class="muted" role="status" aria-live="polite"></p>
 </section>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-<section class="rowcard" aria-labelledby="goal-h">
-<h2 id="goal-h">Collection goal</h2>
-<p class="muted">One choice. Change it any time.</p>
-<div class="goal-row" role="group" aria-label="Collection goal">
-<button type="button" data-goal="collecting" aria-pressed="false">Collecting</button>
-<button type="button" data-goal="selling" aria-pressed="false">Selling</button>
-<button type="button" data-goal="growth" aria-pressed="false">Growth</button>
-</div>
-<p id="goal-note" class="muted"></p>
-<p id="score-line"><span class="muted">Collection Score</span> <span id="score" aria-live="polite">Score lands with your Morning Brief</span> <span id="brief-streak" class="streak" hidden></span></p>
-</section>
 <form id="add-form" class="rowcard" aria-labelledby="add-h">
-<h2 id="add-h">Add something</h2>
-<p class="muted" id="add-steps">Search, tap a hit, choose a condition for a single, set the quantity, then Add.</p>
+<h2 id="add-h">Add to your collection</h2>
+<p class="muted" id="add-steps">Type a name, tap the item that is yours, then Add. Every result shows its exact printing, with its price, source and date.</p>
 <label for="q">Find a card or sealed item<input id="q" name="q" autocomplete="off" placeholder="Name, set, number, or product id" aria-autocomplete="list" aria-controls="hits"></label>
 <div class="seg" role="group" aria-label="Filter results">
 <button type="button" id="show-all" data-show="all" aria-pressed="true">All</button>
 <button type="button" id="show-single" data-show="single" aria-pressed="false">Singles</button>
 <button type="button" id="show-sealed" data-show="sealed" aria-pressed="false">Sealed</button>
 </div>
+<details class="narrow">
+<summary>Narrow by set</summary>
 <label for="hit-set">Set<select id="hit-set" name="of"><option value="">All sets</option></select></label>
+</details>
 <p id="hit-count" class="muted" role="status"></p>
 <div id="hits" role="listbox" aria-label="Search hits"></div>
 <button type="button" id="hit-more" hidden>Show more</button>
@@ -578,6 +659,49 @@ ${check}
 <p id="add-note" class="muted" role="status"></p>
 <p class="empty-cta"><button type="button" class="tap" id="empty-sample">Try a sample collection</button> <a class="tap quiet" href="/sets">Browse sets</a> <a class="tap quiet" href="/search">Search the catalogue</a></p>
 </form>
+<h2>Saved</h2>
+<div id="celebrate" class="celebrate" role="status" aria-live="polite"></div>
+<section id="empty-cta" class="empty-cta" hidden>
+<h2>Nothing saved yet</h2>
+<p class="muted">Try a sample, search for a card or sealed product you own, or import a CSV. Your Morning Brief stays empty until the first save.</p>
+<p>
+<button type="button" class="tap" id="empty-sample">Try a sample collection</button>
+<a class="tap quiet" href="/sets">Browse sets</a>
+</p>
+</section>
+<div class="saved-tools">
+<span hidden data-po-slot data-po-id="collection" data-kind="single"></span>
+<div class="seg" role="group" aria-label="Show saved items">
+<button type="button" data-kind-filter="all" aria-pressed="true">All</button>
+<button type="button" data-kind-filter="sealed" aria-pressed="false">Sealed</button>
+<button type="button" data-kind-filter="single" aria-pressed="false">Singles</button>
+</div>
+<div class="seg" role="group" aria-label="Saved layout">
+<button type="button" id="saved-list" aria-pressed="true">List</button>
+<button type="button" id="saved-grid" aria-pressed="false">Grid</button>
+</div>
+<label for="saved-sort">Sort<select id="saved-sort">
+<option value="name">Name</option>
+<option value="value">Value</option>
+<option value="price">Price</option>
+<option value="move-d">Move in dollars</option>
+<option value="move-p">Move in percent</option>
+<option value="qty">Quantity</option>
+</select></label>
+</div>
+<p id="saved-note" class="muted" role="status"></p>
+<div id="saved"></div>
+<section class="rowcard" aria-labelledby="goal-h">
+<h2 id="goal-h">Collection goal</h2>
+<p class="muted">One choice. Change it any time.</p>
+<div class="goal-row" role="group" aria-label="Collection goal">
+<button type="button" data-goal="collecting" aria-pressed="false">Collecting</button>
+<button type="button" data-goal="selling" aria-pressed="false">Selling</button>
+<button type="button" data-goal="growth" aria-pressed="false">Growth</button>
+</div>
+<p id="goal-note" class="muted"></p>
+<p id="score-line"><span class="muted">Collection Score</span> <span id="score" aria-live="polite">Score lands with your Morning Brief</span> <span id="brief-streak" class="streak" hidden></span></p>
+</section>
 <section id="brief" class="rowcard" aria-labelledby="brief-h">
 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><h2 id="brief-h" style="margin:0">Morning Brief</h2></div>
 <p class="muted">What changed for your goal. Pin or hide a section. Source and date stay on each number.</p>
@@ -624,37 +748,7 @@ ${check}
 <div id="csv-preview-box"></div>
 <button type="button" id="csv-confirm" hidden>Save previewed rows</button>
 </details>
-<div id="skel" class="skel" aria-hidden="true"></div>
-<p id="total" aria-live="polite"></p>
-<p id="windows"></p>
-<section id="empty-cta" class="empty-cta" hidden>
-<h2>Nothing saved yet</h2>
-<p class="muted">Try a sample, search for a card or sealed product you own, or import a CSV. Your Morning Brief stays empty until the first save.</p>
-<p>
-<button type="button" class="tap" id="empty-sample">Try a sample collection</button>
-<a class="tap quiet" href="/sets">Browse sets</a>
-</p>
-</section>
-<div id="celebrate" class="celebrate" role="status" aria-live="polite"></div>
-<h2>Top movers</h2>
-<div id="movers"></div>
-<h2>Saved</h2>
-<div class="saved-tools">
-<span hidden data-po-slot data-po-id="collection" data-kind="single"></span>
-<div class="seg" role="group" aria-label="Saved layout">
-<button type="button" id="saved-list" aria-pressed="true">List</button>
-<button type="button" id="saved-grid" aria-pressed="false">Grid</button>
-</div>
-<label for="saved-sort">Sort<select id="saved-sort">
-<option value="name">Name</option>
-<option value="value">Value</option>
-<option value="price">Price</option>
-<option value="move-d">Move in dollars</option>
-<option value="move-p">Move in percent</option>
-<option value="qty">Quantity</option>
-</select></label>
-</div>
-<div id="saved"></div>
+
 <script>
 ${CLIENT}
 </script>`;
@@ -913,7 +1007,7 @@ box.innerHTML=(close?("<p>"+esc(close.name)+": "+close.have+"/"+close.total+". C
     };
   });
 }
-var state={ rows:[], summary:null, goal:loadGoal()||"collecting", setIndex:[], catalogueReads:[], focusSet:"", setShareUrl:"" };
+var state={ rows:[], summary:null, goal:loadGoal()||"collecting", setIndex:[], catalogueReads:[], focusSet:"", setShareUrl:"", kindFilter:"all", series:null };
 function readFocusSet(){
   try {
     var q=new URLSearchParams(location.search||"");
@@ -1157,6 +1251,92 @@ function liveFace(row){
   var idm=id.match(/tcgcsv-(\\d+)/);
   return idm?"/api/card-img?pid="+idm[1]:"";
 }
+function isThin(row, kind){
+  if(!row || !(Number(row.price)>0)) return false;
+  if(kind==="sealed" && row.listings!=null && Number(row.listings)<5) return true;
+  return row.change7==null && row.change30==null && row.change90==null;
+}
+function breakdownHtml(row, kind){
+  var lines=[];
+  var price=money(row.price);
+  lines.push("<p><b>Price</b> "+(price?esc(price)+" · "+esc(sourceLine(row)):"Price not on file")+"</p>");
+  [["7 day move","change7"],["30 day move","change30"],["90 day move","change90"]].forEach(function(pair){
+    var pct=moveText(row[pair[1]]);
+    lines.push("<p><b>"+pair[0]+"</b> "+(pct?esc(pct):"Not on file")+"</p>");
+  });
+  if(kind==="sealed"){
+    lines.push("<p><b>Listings counted</b> "+(row.listings!=null && row.listingsAsOf?esc(row.listings)+", "+esc(hitDate(row.listingsAsOf)):"Not on file")+"</p>");
+  }
+  if(isThin(row, kind)) lines.push("<p class=\\"muted\\">Thin data: only a few dated prices are on file for this item, so read its moves with care.</p>");
+  if(kind==="single") lines.push("<p class=\\"muted\\">Population, gem rate and grading numbers for this card live on its product page.</p>");
+  lines.push("<p><a href=\\""+esc(row.href||"#")+"\\" data-view=\\""+esc(row.id)+"\\">Open the full breakdown</a></p>");
+  return lines.join("");
+}
+function recordTotal(value){
+  if(!(Number(value)>0)) return;
+  var today=todayStamp();
+  if(!today) return;
+  try {
+    var hist=JSON.parse(localStorage.getItem("catchem-collection-history")||"[]");
+    if(!Array.isArray(hist)) hist=[];
+    var last=hist[hist.length-1];
+    if(last && last[0]===today) last[1]=Math.round(Number(value)*100)/100;
+    else hist.push([today, Math.round(Number(value)*100)/100]);
+    localStorage.setItem("catchem-collection-history", JSON.stringify(hist.slice(-400)));
+  } catch(err){}
+}
+function localSeries(){
+  try {
+    var hist=JSON.parse(localStorage.getItem("catchem-collection-history")||"[]");
+    if(!Array.isArray(hist) || hist.length<2) return null;
+    return { points:hist, covered:0, local:true, from:String(hist[0][0]||""), to:String(hist[hist.length-1][0]||"") };
+  } catch(err){ return null; }
+}
+function sparkSvg(points){
+  var w=320, h=120, pad=8;
+  var vals=points.map(function(p){ return Number(p[1]); });
+  var min=Math.min.apply(null, vals), max=Math.max.apply(null, vals), span=(max-min)||1;
+  var t0=Date.parse(points[0][0]+"T00:00:00Z"), t1=Date.parse(points[points.length-1][0]+"T00:00:00Z");
+  function x(d){ var t=Date.parse(d+"T00:00:00Z"); return t1===t0?pad:pad+((t-t0)/(t1-t0))*(w-2*pad); }
+  function y(v){ return h-pad-((v-min)/span)*(h-2*pad); }
+  var d=points.map(function(p, i){ return (i?"L":"M")+x(p[0]).toFixed(1)+","+y(Number(p[1])).toFixed(1); }).join(" ");
+  return "<svg viewBox=\\"0 0 "+w+" "+h+"\\" width=\\"100%\\" role=\\"img\\" aria-label=\\"Collection value over time\\"><path d=\\""+d+"\\" fill=\\"none\\" stroke=\\"#161616\\" stroke-width=\\"2\\"/></svg>";
+}
+function paintChart(rows, summary){
+  var wrap=document.getElementById("chart");
+  var body=document.getElementById("chart-body");
+  var note=document.getElementById("chart-note");
+  if(!wrap || !body || !note) return;
+  if(summary && Number(summary.value)>0) recordTotal(summary.value);
+  if(!rows.length){ wrap.hidden=true; body.innerHTML=""; note.textContent=""; return; }
+  var series=state.series||localSeries();
+  wrap.hidden=false;
+  if(!series || !series.points || series.points.length<2){
+    body.innerHTML="";
+    note.textContent="The line starts once two dated totals are on file. Your 7, 30 and 90 day moves are in the line above.";
+    return;
+  }
+  body.innerHTML="<div class=\\"chart-box\\"><div class=\\"chart\\" data-chart=\\""+esc(JSON.stringify(series.points))+"\\" data-caption=\\"Collection value, TCGplayer market\\" style=\\"height:180px;min-height:180px\\"></div><p class=\\"muted chart-note\\"></p></div>";
+  if(typeof catchemMount==="function") catchemMount(body);
+  else body.innerHTML=sparkSvg(series.points);
+  note.textContent=series.local
+    ? "Recorded from your own totals on the days you open this page, "+hitDate(series.from)+" to "+hitDate(series.to)+"."
+    : "Built from dated TCGplayer market prices for "+series.covered+" of "+(summary&&typeof summary.priced==="number"?summary.priced:series.covered)+" priced items with price history on file, "+hitDate(series.from)+" to "+hitDate(series.to)+".";
+}
+function noteSeries(j){
+  if(j && j.series && j.series.points) state.series=j.series;
+}
+function changeQty(row, delta){
+  var qty=Math.max(0, Math.min(99, (Number(row.qty)||1)+delta));
+  if(qty===0){ remove(row.id); return; }
+  var next={};
+  Object.keys(row).forEach(function(k){ next[k]=row[k]; });
+  next.qty=qty;
+  next.sku=row.id;
+  saveHolding(next).then(function(res){
+    if(!(res&&res.ok)) showToast("Could not update the quantity.");
+  }).catch(function(){ showToast("Could not update the quantity."); });
+}
 function paint(rows, summary){
   rows = applyImports(rows||[]);
   document.getElementById("skel").hidden=true;
@@ -1182,9 +1362,12 @@ function paint(rows, summary){
     shownMovers++;
     var card=document.createElement("article");
     card.className="rowcard";
-    card.innerHTML="<h3>"+esc(row.name)+"</h3><p>7D "+esc(pct)+". "+esc(money(row.price))+"</p><p class=\\"muted\\">"+esc(sourceLine(row))+"</p>";
+    var mFace=liveFace(row);
+    var mShape={ kind:row.kind==="sealed"?"sealed":"single", image:mFace, placeholder:!mFace };
+    card.innerHTML="<div class=\\"saved-top\\">"+artHtml(mShape)+"<div class=\\"saved-copy\\"><h3>"+esc(row.name)+"</h3><p>7D "+esc(pct)+". "+esc(money(row.price))+"</p><p class=\\"muted\\">"+esc(sourceLine(row))+"</p></div></div>";
     movers.appendChild(card);
   });
+  bindHitPhotos(movers);
   if(waiting){
     var note=document.createElement("p");
     note.className="muted";
@@ -1199,25 +1382,51 @@ function paint(rows, summary){
   if(empty) empty.hidden=!!rows.length;
   syncOnboard(rows);
   if(!rows.length) box.innerHTML="<p class=\\"muted\\">Nothing saved yet. Use the guide above or add one card or sealed product.</p>";
-  sortSaved(rows).forEach(function(row){
+  var savedNote=document.getElementById("saved-note");
+  if(savedNote){
+    savedNote.textContent=state.kindFilter==="all" ? "" : ("Showing "+(state.kindFilter==="sealed"?"sealed items":"singles")+" only. The total above covers your whole collection.");
+  }
+  var viewRows=sortSaved(rows).filter(function(row){
+    if(state.kindFilter==="sealed") return row.kind==="sealed";
+    if(state.kindFilter==="single") return row.kind!=="sealed";
+    return true;
+  });
+  if(rows.length && !viewRows.length) box.innerHTML="<p class=\\"muted\\">Nothing saved in this view yet.</p>";
+  viewRows.forEach(function(row){
     var card=document.createElement("article");
     card.className="rowcard saved-row";
     var kind=row.kind==="sealed"?"sealed":"single";
-    var cond=kind==="sealed"?"":(" "+(row.condition||"NM"));
     var listed=kind==="sealed" ? (row.listings!=null && row.listingsAsOf ? "Listings counted "+row.listings+", "+dayLabel(row.listingsAsOf)+"." : "Listings counted: not on file.") : "";
     var imp=row.importLine ? "<p class=\\"your-import\\">"+esc(row.importLine)+"</p>" : "";
-    var idm=String(row.id||row.sku||"").match(/tcgcsv-(\\d+)/);
     var faceSrc=liveFace(row);
     var shape={ kind:kind, image:faceSrc, placeholder:!faceSrc };
     var priceBit=money(row.price)||"Price not on file";
     var savedTitle=[row.name, row.num].map(function(bit){ return String(bit||"").trim(); }).filter(Boolean).join(" · ");
     var srcHtml=Number(row.price)>0?"<p class=\\"muted hit-src\\">"+esc(sourceLine(row))+"</p>":"";
-    card.innerHTML="<div class=\\"saved-top\\">"+artHtml(shape)+"<div class=\\"saved-copy\\"><h3><a href=\\""+esc(row.href||"#")+"\\" data-view=\\""+esc(row.id)+"\\">"+esc(savedTitle||row.name)+"</a></h3><span hidden data-po-slot data-po-id=\\""+esc(row.id)+"\\" data-kind=\\""+kind+"\\" data-po-overflow=\\"1\\"></span><p><span class=\\"hit-tag\\">"+(kind==="sealed"?"Sealed":"Single")+"</span></p><p class=\\"hit-price\\">"+esc(priceBit)+" x "+esc(row.qty)+esc(cond)+"</p><p class=\\"hit-set\\">"+esc(row.set||"")+"</p>"+srcHtml+""+(listed?"<p class=\\"muted\\">"+esc(listed)+"</p>":"")+imp+"<button type=\\"button\\" class=\\"quiet\\" data-id=\\""+esc(row.id)+"\\">Remove</button></div></div>";
-    card.querySelector("button").onclick=function(){ remove(row.id); };
-    card.querySelector("[data-view]").addEventListener("click", function(){ bumpView(row.id); });
+    var moveBits=[];
+    [["7D","change7"],["30D","change30"],["90D","change90"]].forEach(function(pair){
+      var pct=moveText(row[pair[1]]);
+      if(pct) moveBits.push(pair[0]+" "+pct);
+    });
+    var movesHtml=moveBits.length?"<p class=\\"move-line\\">"+esc(moveBits.join(" · "))+"</p>":"";
+    var thinTag=isThin(row, kind)?" <span class=\\"hit-tag thin\\">Thin data</span>":"";
+    var condTag=kind==="sealed"?"":(" <span class=\\"hit-tag\\">"+esc(row.condition||"NM")+"</span>");
+    var setLine=[row.set||"", row.num||""].filter(Boolean).join(" · ");
+    card.innerHTML="<div class=\\"saved-top\\">"+artHtml(shape)+"<div class=\\"saved-copy\\"><h3><a href=\\""+esc(row.href||"#")+"\\" data-view=\\""+esc(row.id)+"\\">"+esc(savedTitle||row.name)+"</a></h3><span hidden data-po-slot data-po-id=\\""+esc(row.id)+"\\" data-kind=\\""+kind+"\\" data-po-overflow=\\"1\\"></span><p><span class=\\"hit-tag\\">"+(kind==="sealed"?"Sealed":"Single")+"</span>"+condTag+thinTag+"</p><p class=\\"hit-price\\">"+esc(priceBit)+" x "+esc(row.qty)+"</p>"+(setLine?"<p class=\\"hit-set\\">"+esc(setLine)+"</p>":"")+srcHtml+movesHtml+(listed?"<p class=\\"muted\\">"+esc(listed)+"</p>":"")+imp+"<div class=\\"item-actions\\"><button type=\\"button\\" class=\\"quiet\\" data-act=\\"breakdown\\" aria-expanded=\\"false\\">Breakdown</button><button type=\\"button\\" class=\\"quiet\\" data-act=\\"add-one\\">Add one</button><button type=\\"button\\" class=\\"quiet\\" data-act=\\"remove\\">Remove</button></div></div></div><div class=\\"breakdown\\" hidden>"+breakdownHtml(row, kind)+"</div>";
+    card.querySelector("[data-act=\\"remove\\"]").onclick=function(){ remove(row.id); };
+    card.querySelector("[data-act=\\"add-one\\"]").onclick=function(){ changeQty(row, 1); };
+    var bd=card.querySelector(".breakdown");
+    var bdBtn=card.querySelector("[data-act=\\"breakdown\\"]");
+    bdBtn.onclick=function(){
+      var open=bd.hidden;
+      bd.hidden=!open;
+      bdBtn.setAttribute("aria-expanded", open?"true":"false");
+    };
+    card.querySelectorAll("[data-view]").forEach(function(a){ a.addEventListener("click", function(){ bumpView(row.id); }); });
     box.appendChild(card);
   });
   bindHitPhotos(box);
+  paintChart(rows, summary);
   refreshSmart(rows, summary);
   saveSnap(rows);
   if(!paint.faces){
@@ -1234,7 +1443,7 @@ function remove(id){
     if(view && view.signedIn){
       fetch("/api/me",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:"remove",id:id})})
         .then(function(r){ return r.json(); })
-        .then(function(j){ if(j&&j.collection) paint(j.collection, j.summary); });
+        .then(function(j){ if(j&&j.collection){ noteSeries(j); paint(j.collection, j.summary); } });
       return;
     }
     var rows=localRows().filter(function(row){ return row.id!==id; });
@@ -1365,7 +1574,7 @@ document.getElementById("csv-confirm").onclick=function(){
           .then(function(r){ return r.json(); })
           .then(function(me){
             document.getElementById("csv-note").textContent="Saved "+rows.length+" rows to the account. Your import stays in this browser.";
-            if(me&&me.collection) paint(me.collection, me.summary||summarise(me.collection));
+            if(me&&me.collection){ noteSeries(me); paint(me.collection, me.summary||summarise(me.collection)); }
             document.getElementById("csv-confirm").hidden=true;
           });
         return;
@@ -1476,7 +1685,7 @@ function hitDate(iso){
   return month?month+" "+Number(m[3])+", "+m[1]:"";
 }
 function savedSortKey(){ try { return localStorage.getItem("catchem-saved-sort")||"name"; } catch(err){ return "name"; } }
-function savedLayout(){ try { return localStorage.getItem("catchem-saved-layout")==="grid"?"grid":"list"; } catch(err){ return "list"; } }
+function savedLayout(){ try { return localStorage.getItem("catchem-saved-layout")==="list"?"list":"grid"; } catch(err){ return "grid"; } }
 function sortSaved(rows){
   var key=savedSortKey();
   var copy=(rows||[]).slice();
@@ -1712,7 +1921,7 @@ document.getElementById("add-form").onsubmit=function(ev){
     if(view && view.signedIn){
       fetch("/api/me",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(Object.assign({action:"holding"}, row))})
         .then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); })
-        .then(function(res){ document.getElementById("add-note").textContent=res.ok?"Saved to the account.":(res.j.error||"Not saved."); if(res.ok) paint(res.j.collection, res.j.summary); });
+        .then(function(res){ document.getElementById("add-note").textContent=res.ok?"Saved to the account.":(res.j.error||"Not saved."); if(res.ok){ noteSeries(res.j); paint(res.j.collection, res.j.summary); } });
       return;
     }
     var rows=localRows().filter(function(item){ return item.id!==sku; });
@@ -1759,7 +1968,7 @@ function saveHolding(row, opts){
       return fetch("/api/me",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(Object.assign({action:"holding"}, row))})
         .then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); })
         .then(function(res){
-          if(res.ok && res.j && res.j.collection) paint(res.j.collection, res.j.summary||summarise(res.j.collection));
+          if(res.ok && res.j && res.j.collection){ noteSeries(res.j); paint(res.j.collection, res.j.summary||summarise(res.j.collection)); }
           return res;
         });
     }
@@ -1799,7 +2008,7 @@ function undoLastAdd(addedId, snap){
     if(view && view.signedIn){
       fetch("/api/me",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:"remove",id:addedId})})
         .then(function(r){ return r.json(); })
-        .then(function(j){ if(j&&j.collection) paint(j.collection, j.summary||summarise(j.collection)); });
+        .then(function(j){ if(j&&j.collection){ noteSeries(j); paint(j.collection, j.summary||summarise(j.collection)); } });
       return;
     }
     var rows=(snap||[]).slice();
@@ -1974,7 +2183,7 @@ function loadSample(){
         .then(function(me){
           var note=document.getElementById("onboard-note");
           if(note) note.textContent="Sample saved to the account. Scroll to your Morning Brief.";
-          if(me&&me.collection) paint(me.collection, me.summary||summarise(me.collection));
+          if(me&&me.collection){ noteSeries(me); paint(me.collection, me.summary||summarise(me.collection)); }
           maybeCelebrate(me&&me.collection||rows);
         });
       return;
@@ -2014,6 +2223,15 @@ function applySavedLayout(mode){
   var box=document.getElementById("saved");
   if(box) box.className=next==="grid"?"grid":"list";
 }
+document.querySelectorAll("[data-kind-filter]").forEach(function(btn){
+  btn.onclick=function(){
+    state.kindFilter=btn.getAttribute("data-kind-filter")||"all";
+    document.querySelectorAll("[data-kind-filter]").forEach(function(b){
+      b.setAttribute("aria-pressed", b.getAttribute("data-kind-filter")===state.kindFilter?"true":"false");
+    });
+    paint(state.rows&&state.rows.length?state.rows:localRows(), state.summary||summarise(state.rows||localRows()));
+  };
+});
 var savedList=document.getElementById("saved-list");
 var savedGrid=document.getElementById("saved-grid");
 if(savedList) savedList.onclick=function(){ applySavedLayout("list"); };
@@ -2035,7 +2253,7 @@ signedIn().then(function(view){
     start.then(function(r){ return r.json(); }).then(function(j){
       if(j && j.prefs && j.prefs.goal){ state.goal=j.prefs.goal; saveGoal(j.prefs.goal); }
       if(j && j.prefs){ saveBriefPrefs({ pinned:j.prefs.briefPinned||[], hidden:j.prefs.briefHidden||[] }); }
-      if(j && j.collection){ try { localStorage.setItem("catchem-collection","[]"); } catch(err) {} paint(j.collection, j.summary||summarise(j.collection)); }
+      if(j && j.collection){ try { localStorage.setItem("catchem-collection","[]"); } catch(err) {} noteSeries(j); paint(j.collection, j.summary||summarise(j.collection)); }
       else document.getElementById("skel").hidden=true;
     }).catch(function(){ document.getElementById("skel").hidden=true; });
     return;
