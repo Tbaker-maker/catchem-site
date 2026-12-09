@@ -763,6 +763,7 @@ const CSS = `
 .chart-ranges button[aria-pressed="true"]{background:var(--brand);color:var(--ink)}
 .add-search input#q{font-size:18px;min-height:56px;border:2px solid var(--ink);border-radius:14px}
 .add-more summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font:600 15px/1.3 var(--sans);color:var(--ink)}
+.mem .add-more select{appearance:none;-webkit-appearance:none;color:var(--ink);background-color:var(--surface);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23161616' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:38px}
 #saved.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
 #saved.list{display:flex;flex-direction:column;gap:10px}
 .saved-row{display:grid;gap:10px;background:var(--surface)}

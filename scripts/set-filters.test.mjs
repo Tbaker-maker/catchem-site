@@ -1,4 +1,4 @@
-// Clicks every set-page filter and the search art / variant controls.
+// Clicks every set-page filter and the search page's one variant and art filter.
 // A phone select often fires change and not input, so the test uses change.
 import assert from "node:assert/strict";
 import { renderSearch, renderSetShell } from "../src/ui.mjs";
@@ -286,18 +286,24 @@ const LITE = [
   ["tcgcsv-3", "Charizard ex", "Demo", "223/182", "", "", 40, "demo", "Ultra Rare", ["Full Art"]],
 ];
 
+function searchOptions() {
+  const sel = searchHtml.match(/<select id="vtag"[\s\S]*?<\/select>/);
+  assert.ok(sel, "search variant select markup");
+  return [...sel[0].matchAll(/<option value="([^"]*)">/g)].map((m) => m[1].replace(/&amp;/g, "&"));
+}
+
 function bootSearch() {
-  const chips = chipsFrom(searchHtml);
   const q = el("input", { id: "q" });
   const vtag = el("select", { id: "vtag" });
-  const blank = el("option", { value: "" }); blank.value = ""; vtag.appendChild(blank);
-  const fa = el("option", { value: "Full Art" }); fa.value = "Full Art"; vtag.appendChild(fa);
+  for (const value of searchOptions()) {
+    const o = el("option", { value }); o.value = value; vtag.appendChild(o);
+  }
   const meta = el("p", { id: "meta" });
   meta.textContent = "Type at least 2 letters.";
   const listEl = el("div", { id: "list" });
   const finder = el("div", { id: "finder" });
   const sugg = el("div", { id: "sugg" });
-  const doc = documentFor([chips, q, vtag, meta, listEl, finder, sugg]);
+  const doc = documentFor([q, vtag, meta, listEl, finder, sugg]);
   const store = {};
   const fetch = async (url) => {
     const u = String(url);
@@ -311,20 +317,25 @@ function bootSearch() {
     setItem: (k, v) => { store[k] = String(v); },
     removeItem: (k) => { delete store[k]; },
   }, { hash: "", search: "", href: "/search" }, {});
-  return { doc, chips, q, vtag };
+  return { doc, q, vtag };
 }
 
 const search = bootSearch();
 await flush();
 const sList = () => search.doc.getElementById("list").innerHTML;
 const sMeta = () => search.doc.getElementById("meta").textContent;
-const ir = search.chips.children.find((b) => b.getAttribute("data-art") === "Illustration Rare");
-search.chips.dispatchEvent({ type: "click", target: ir });
+search.vtag.value = "Illustration Rare";
+search.vtag.dispatchEvent({ type: "change" });
 await flush();
 assert.match(sMeta(), /Illustration Rare/);
 assert.ok(sList().includes("Pikachu") && !sList().includes("Rookidee"), sList().slice(0, 300));
-const all = search.chips.children.find((b) => b.getAttribute("data-art") === "");
-search.chips.dispatchEvent({ type: "click", target: all });
+search.vtag.value = "Regular";
+search.vtag.dispatchEvent({ type: "change" });
+await flush();
+assert.match(sMeta(), /Regular/);
+assert.ok(sList().includes("Rookidee") && !sList().includes("Pikachu"), sList().slice(0, 300));
+search.vtag.value = "";
+search.vtag.dispatchEvent({ type: "change" });
 await flush();
 search.vtag.value = "Full Art";
 search.vtag.dispatchEvent({ type: "change" });
