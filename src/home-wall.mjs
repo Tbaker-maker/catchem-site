@@ -76,6 +76,42 @@ export function emSlotIndex(rows) {
   return idx;
 }
 
+// The text a fan card carries: its price, its name, and the move line under
+// the name. Tyler's rule (Dec 9, 2026): the middle slot goes to the card
+// with the least text on the whole card, the name plus the text under it,
+// because that combined text is what makes one card's text block bigger
+// than another's. It is not the name alone.
+export function cardText(row) {
+  const r = row || {};
+  const parts = [];
+  const price = Number(r.price);
+  if (price > 0) parts.push(money(price));
+  parts.push(String(r.name || "").trim());
+  const pct = Number(r.pct);
+  const win = Number(r.win);
+  if (Number.isFinite(pct) && win > 0) {
+    const mag = Math.abs(Math.round(pct * 10) / 10);
+    parts.push(`${pct >= 0 ? "\u25B2" : "\u25BC"} ${mag}% ${win}d`);
+  }
+  return parts.join(" ");
+}
+
+// Fan slot order: the card with the least combined text sits in the middle,
+// so the two text-heavier cards balance on the sides. The other two keep
+// their mover order, the higher ranked on the left. A tie for shortest goes
+// to the higher ranked card. Em is placed after this, on the highest move,
+// in whichever slot that card lands.
+export function fanOrder(rows) {
+  const list = Array.isArray(rows) ? rows.slice(0, 3) : [];
+  if (list.length < 3) return list;
+  let mid = 0;
+  for (let i = 1; i < list.length; i++) {
+    if (cardText(list[i]).length < cardText(list[mid]).length) mid = i;
+  }
+  const rest = list.filter((_, i) => i !== mid);
+  return [rest[0], list[mid], rest[1]];
+}
+
 export function pickWall(doc, cutDoc, hold, live = null) {
   const held = hold && hold.ids && typeof hold.ids === "object" ? hold.ids : {};
   const list = (key, sealed) => (Array.isArray(doc && doc[key]) ? doc[key] : []).map((row) => usable(row, held, sealed, cutDoc, live)).filter(Boolean);
@@ -97,7 +133,8 @@ export function wallHtml(doc, cutDoc, hold, live = null) {
   const day = dayText(doc && doc.asOf);
   const rows = day ? pickWall(doc, cutDoc, hold, live) : [];
   if (!rows.length) return HOME_WALL_MARK;
-  const shown = rows.length >= 5 ? [rows[0], rows[1], rows[4]] : rows.slice(0, 3);
+  const picked = rows.length >= 5 ? [rows[0], rows[1], rows[4]] : rows.slice(0, 3);
+  const shown = fanOrder(picked);
   const slots = ["fan-l", "fan-c", "fan-r"];
   const emAt = emSlotIndex(shown);
   const cards = shown.map((row, i) => {
