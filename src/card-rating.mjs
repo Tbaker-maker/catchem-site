@@ -1,6 +1,6 @@
 import { ROOT_CSS } from "./design.mjs";
 // Card Rating panel for card pages. A factual comparison of this card's
-// price and facts on file against similar cards. Not advice.
+// price and facts on file against similar cards.
 // Everyone sees the verdict, the peer line, and the factor bars while OPEN_ACCESS is on.
 import { esc } from "./ui.mjs";
 import { entitled } from "./open-access.mjs";
@@ -58,6 +58,6 @@ export function ratingPanel(row, doc, { premium = false, pool = null, pic, openA
     const list = have.length > 1 ? `${have.slice(0, -1).join(", ")} and ${have.at(-1)}` : have[0] || "";
     body = have.length ? `<p class="gate">Factor bars for ${esc(list)} are in <a href="/premium">Premium</a>.</p>` : "";
   }
-  const about = `<details><summary>About this rating</summary><p>Compared with similar cards on TCGplayer market price, ${esc(shortDate(asOf))}. A factual comparison, not advice.</p></details>`;
+  const about = `<details><summary>About this rating</summary><p>Compared with similar cards on TCGplayer market price, ${esc(shortDate(asOf))}.</p></details>`;
   return `<style>${ROOT_CSS}${RATING_CSS}</style><section class="crt" aria-label="Rating">${head}<p class="verdict${row.verdict ? "" : " none"}">${esc(verdict)}</p>${high}<p class="peer">${peer}</p>${comparedWith(row, pool, pic)}${row.index ? `<p class="gate"><a href="${indexHref(indexKeyOf(row, !!row.verdict))}">See the index for these cards</a></p>` : ""}${body}${about}</section>`;
 }

@@ -38,7 +38,7 @@ const p3 = watchlistBody(big, { premium: true, page: "3" });
 t("premium pages through every card", (p3.match(/class="wl-row"/g) || []).length === 50 && /Showing 201 to 250 of 250/.test(p3));
 t("no duplicate lowest line when the chip shows", (paid.match(/Near its lowest on file/g) || []).length === 6 && !/Where it sits/.test(paid));
 t("card badge cites the card id", /sv8pt5-159/.test(cardMarkBadge({ mark: "G", ptcgId: "sv8pt5-159" }, { attrsGenerated: "2026-08-24" })));
-t("says not advice", /not advice/.test(paid));
+t("no advice disclaimer", !/not advice/.test(paid) && !/not advice/.test(cyclePanel(row, "2026-10-12")));
 if (fail) { console.log(`ir-cycle: ${fail} failed`); process.exit(1); } else console.log("ir-cycle ok");
 import { rotationBadge } from "../src/features.mjs";
 if (!/Checked Oct 12, 2026/.test(rotationBadge({ mark: "I", status: "Standard", checked: "2026-10-12" }, { asOf: "2026-08-24" }))) { console.log("  FAIL badge checked"); process.exit(1); }

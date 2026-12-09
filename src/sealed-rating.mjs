@@ -1,6 +1,6 @@
 import { ROOT_CSS } from "./design.mjs";
 // Sealed Rating panel for sealed product pages. Factual position data for this
-// product against sealed products of the same type. Not advice.
+// product against sealed products of the same type.
 // Everyone sees the verdict, the facts, and the factor bars while OPEN_ACCESS is on.
 import { esc } from "./ui.mjs";
 import { entitled } from "./open-access.mjs";
@@ -49,6 +49,6 @@ export function sealedRatingPanel(row, doc, { premium = false, openAccess, env }
     bars = `<p class="gate">Factor bars for ${esc(list.length > 1 ? `${list.slice(0, -1).join(", ")} and ${list.at(-1)}` : list[0])} are in <a href="/premium">Premium</a>.</p>`;
   }
   const waiting = (doc?.waiting || []).map((w) => `${w.label}: ${w.why}`).join(" ");
-  const about = `<details><summary>About this rating</summary><p>Each bar is the share of ${esc(row.typeLabel || "same-type")} products on file that sit below this one, 0 to 100. "Low price next to its set's top card" means the highest 25% on the top-card bar, "high" the lowest 25%. The top card is the highest-priced single in the set that day; a card priced 4x or more over the next one is held for a check. Prices are TCGplayer market as of ${esc(shortDate(asOf))}. ${waiting ? `Coming when the data is ready: ${esc(waiting)}` : ""} A factual comparison, not advice.</p></details>`;
+  const about = `<details><summary>About this rating</summary><p>Each bar is the share of ${esc(row.typeLabel || "same-type")} products on file that sit below this one, 0 to 100. "Low price next to its set's top card" means the highest 25% on the top-card bar, "high" the lowest 25%. The top card is the highest-priced single in the set that day; a card priced 4x or more over the next one is held for a check. Prices are TCGplayer market as of ${esc(shortDate(asOf))}. ${waiting ? `Coming when the data is ready: ${esc(waiting)}` : ""}</p></details>`;
   return `<style>${ROOT_CSS}${RATING_CSS}.sr-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 12px}.sr-nums div{padding:10px;border-radius:14px;background:var(--veil);text-align:center}.sr-nums dt{font:500 12px/1.2 var(--sans);opacity:.7}.sr-nums dd{margin:4px 0 0;font:650 18px/1.1 var(--sans)}.sr-all{margin:8px 0}.sr-build{display:flex;flex-direction:column;gap:4px;margin:10px 0 12px;padding:12px 14px;border-radius:14px;background:var(--veil)}.sr-build span{opacity:.7;font-size:13px}.sr-all summary{cursor:pointer;font-weight:600}</style><section class="crt" aria-label="Sealed Rating">${head}${verdict}${nums}${bars}${facts}${about}</section>`;
 }
