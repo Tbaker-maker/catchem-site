@@ -5,11 +5,11 @@ import { REFUND_LINE } from "./policy.mjs";
 import { pageChrome } from "./ui.mjs";
 
 export const LEGAL_UPDATED = "Last updated: 11 November 2026";
-export const LEGAL_PATHS = { "/terms": "terms", "/privacy": "privacy", "/disclaimer": "disclaimer" };
-const TITLES = { terms: "Terms of Service", privacy: "Privacy Policy", disclaimer: "Disclaimer" };
+export const LEGAL_PATHS = { "/terms": "terms", "/privacy": "privacy", "/disclaimer": "disclaimer", "/faq": "faq" };
+const TITLES = { terms: "Terms of Service", privacy: "Privacy Policy", disclaimer: "Disclaimer", faq: "FAQ" };
 
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const inline = (s) => esc(s).replace(/support@catchemtcg\.com/g, '<a href="mailto:support@catchemtcg.com">support@catchemtcg.com</a>');
+const inline = (s) => esc(s).replace(/support@catchemtcg\.com/g, '<a href="mailto:support@catchemtcg.com">support@catchemtcg.com</a>').replace(/https:\/\/catchemtcg\.com/g, '<a href="https://catchemtcg.com">catchemtcg.com</a>');
 
 export function legalBody(key) {
   const lines = String(LEGAL_TEXT[key] || "").replace("{{REFUND_LINE}}", REFUND_LINE).split("\n");
