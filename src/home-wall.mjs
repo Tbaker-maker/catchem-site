@@ -76,19 +76,37 @@ export function emSlotIndex(rows) {
   return idx;
 }
 
-// Fan slot order: the card with the least name text sits in the middle, so
-// the two longer names balance on the sides. The other two keep their mover
-// order, the higher ranked on the left. A tie for shortest goes to the
-// higher ranked card. Em is placed after this, on the highest move, in
-// whichever slot that card lands.
+// The text a fan card carries: its price, its name, and the move line under
+// the name. Tyler's rule (Dec 9, 2026): the middle slot goes to the card
+// with the least text on the whole card, the name plus the text under it,
+// because that combined text is what makes one card's text block bigger
+// than another's. It is not the name alone.
+export function cardText(row) {
+  const r = row || {};
+  const parts = [];
+  const price = Number(r.price);
+  if (price > 0) parts.push(money(price));
+  parts.push(String(r.name || "").trim());
+  const pct = Number(r.pct);
+  const win = Number(r.win);
+  if (Number.isFinite(pct) && win > 0) {
+    const mag = Math.abs(Math.round(pct * 10) / 10);
+    parts.push(`${pct >= 0 ? "\u25B2" : "\u25BC"} ${mag}% ${win}d`);
+  }
+  return parts.join(" ");
+}
+
+// Fan slot order: the card with the least combined text sits in the middle,
+// so the two text-heavier cards balance on the sides. The other two keep
+// their mover order, the higher ranked on the left. A tie for shortest goes
+// to the higher ranked card. Em is placed after this, on the highest move,
+// in whichever slot that card lands.
 export function fanOrder(rows) {
   const list = Array.isArray(rows) ? rows.slice(0, 3) : [];
   if (list.length < 3) return list;
   let mid = 0;
   for (let i = 1; i < list.length; i++) {
-    const len = String((list[i] && list[i].name) || "").trim().length;
-    const best = String((list[mid] && list[mid].name) || "").trim().length;
-    if (len < best) mid = i;
+    if (cardText(list[i]).length < cardText(list[mid]).length) mid = i;
   }
   const rest = list.filter((_, i) => i !== mid);
   return [rest[0], list[mid], rest[1]];
