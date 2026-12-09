@@ -515,7 +515,7 @@ function radio(name, value, label, on, locked) {
 // What Save says. It only promises a DM when the nightly can read the follow.
 export function saveLine(state = {}) {
   if (state.note === "closed") return "Saving is not open yet, so nothing was stored.";
-  if (state.note === "device") return "Saved on this device.";
+  if (state.note === "device") return "Saved.";
   if (!state.saved) return "";
   let emailBit = "";
   if (state.email === "pending") emailBit = " Check your inbox and open the confirm link. No read email goes out before that.";
@@ -862,7 +862,7 @@ ${group("Add-ons", "addons", ["news", "games", "all"].filter((key) => shown.addo
       ev.preventDefault();
       try {
         localStorage.setItem("catchem-reads", JSON.stringify(collected()));
-        saveNote("Saved on this device.");
+        saveNote("Saved.");
       } catch (err) {
         saveNote("This browser did not store the save.");
       }

@@ -88,12 +88,12 @@ const cardUrl = frameUrl({
 const svg = frameSvg(new URL(cardUrl).searchParams);
 t("share card is 1200 by 675 with a chart and no condition", svg.includes('width="1200"') && svg.includes('height="675"') && svg.includes('rx="32"') && svg.includes("Catch'em") && svg.includes("$2,214.94") && svg.includes("down 0.7% since Oct 18") && svg.includes("<path ") && !/\bNM\b|Near Mint/.test(svg));
 t("a price without a date is left off the card", !frameSvg(new URLSearchParams("n=Box&p=10&src=tcg&s=1")).includes("$10"));
-t("copy has no dash, sold, or advice", [formatLine({ name: "Evolving Skies Booster Box", pct: -4.2, since: "2026-10-18", listings: 12 }), know, first.title, again.title, sameDay.note, quietDay.note, "Nothing saved on this device yet. Tap Watch on a product page.", "Type two product ids, then tap Show."].every((line) => !/[\u2014\u2013]/.test(line) && !BANNED.test(line)));
+t("copy has no dash, sold, or advice", [formatLine({ name: "Evolving Skies Booster Box", pct: -4.2, since: "2026-10-18", listings: 12 }), know, first.title, again.title, sameDay.note, quietDay.note, "Nothing saved yet. Tap Watch on a product page.", "Type two product ids, then tap Show."].every((line) => !/[\u2014\u2013]/.test(line) && !BANNED.test(line)));
 
 const home = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 t("home no longer hosts the since-visit list", !home.includes('id="since-visit"') && !home.includes("catchem-product-watch") && !home.includes("this morning") && !home.includes("Biggest moves this week"));
 const page = renderWatch("Updated Oct 25");
-t("watch page has an empty state and no account", page.includes("Nothing saved on this device yet. Tap Watch on a product page.") && page.includes('data-rv-page="watch"') && page.includes('id="rv-changed"') && !/sign in to watch/i.test(page) && !page.includes("you missed"));
+t("watch page has an empty state and no account", page.includes("Nothing saved yet. Tap Watch on a product page.") && page.includes('data-rv-page="watch"') && page.includes('id="rv-changed"') && !/sign in to watch/i.test(page) && !page.includes("you missed"));
 
 const env = { ASSETS: { fetch: async () => new Response("", { status: 404 }) }, PUBLIC_FETCH: async () => new Response("{}", { status: 200, headers: { "content-type": "application/json" } }) };
 const res = await worker.fetch(new Request("https://catchemtcg.com/api/return-visit"), env);
