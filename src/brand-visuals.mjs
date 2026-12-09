@@ -534,7 +534,7 @@ export function heatmapHtml(rows = PULSE_SAMPLE, opts = {}) {
   }
   const charts = `<div class="bv-charts" id="heat-charts" hidden>` + rows.map((row, index) => {
     const slots = months.map((month) => chartSlot(row, month, scaleMax)).join("");
-    const name = `<div class="bv-chart-name">${stage(row, cutDoc, index)}<span class="bv-copy"><strong title="${esc(row.set)}">${esc(row.set)}</strong><span>${esc(TYPE_LABEL[row.type] || "Sealed")}</span></span></div>`;
+    const name = `<div class="bv-chart-name"><span class="bv-copy"><strong title="${esc(row.set)}">${esc(row.set)}</strong><span>${esc(TYPE_LABEL[row.type] || "Sealed")}</span></span></div>`;
     return `<div class="bv-chart" data-i="${index}" data-type="${esc(row.type || "")}" data-era="${esc(row.era || "")}" data-search="${esc(rowSearchText(row))}">${name}<div class="bv-chart-scroll"><div class="bv-bars" style="--m:${months.length}">${slots}</div></div></div>`;
   }).join("") + `</div>`;
   const viewSwitch = `<div class="bv-viewrow"><div class="bv-view" role="group" aria-label="Heatmap view"><button type="button" id="heat-view-grid" class="bv-view-btn is-on" aria-pressed="true">Grid</button><button type="button" id="heat-view-chart" class="bv-view-btn" aria-pressed="false">Chart</button></div></div>`;
@@ -654,7 +654,7 @@ export const BRAND_CSS = `
 .bv-chart{border-top:1px solid ${BRAND.line};padding-top:12px}
 .bv-chart:first-child{border-top:0;padding-top:2px}
 .bv-chart[hidden]{display:none}
-.bv-chart-name{display:flex;gap:8px;align-items:flex-end;min-height:76px}
+.bv-chart-name{display:flex;align-items:center;min-height:44px}
 .bv-chart-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .bv-bars{display:flex;gap:6px;height:148px;margin-top:10px;min-width:calc(var(--m,1)*54px)}
 .bv-slot{flex:1 1 0;min-width:0;display:flex;flex-direction:column}
@@ -699,7 +699,6 @@ export const BRAND_CSS = `
 .bv-bars{height:124px}
 .bv-bar-pct{font-size:11px}
 .bv-bar-mon{font-size:11px}
-.bv-chart-name{min-height:72px}
 .bv-legend{gap:6px 10px}
 .bv-page{padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px))}
 .bv-foot{padding-bottom:calc(24px + env(safe-area-inset-bottom, 0px))}
