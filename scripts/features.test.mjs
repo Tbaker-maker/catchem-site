@@ -67,7 +67,7 @@ t("releases nav link", rel.text.includes('href="/releases"'));
 t("releases empty line", (await page("/releases", { today: "2027-01-01" })).text.includes(COPY.releases.empty));
 t("upcoming filter", upcomingReleases(files["releases.json"], "2026-11-07").length === 1);
 const prod = await page("/p/tcgcsv-644300");
-t("listings line with previous night", prod.text.includes("37 listings counted") && prod.text.includes("Oct 12") && !prod.text.includes("from 35 on Oct 11") && prod.text.includes("A listing is not a sale."));
+t("listings line with previous night, and no sale disclaimer", prod.text.includes("37 listings counted") && prod.text.includes("Oct 12") && !prod.text.includes("from 35 on Oct 11") && !prod.text.includes("A listing is not a sale."));
 t("listings line without previous", listingsCountedLine(files["listings-counted.json"].products[1]) === "eBay listings counted: 8 on Oct 12.");
 t("product rotation badge", prod.text.includes('class="rm">I<') && prod.text.includes("Standard"));
 const sm = await page("/sitemap-00.xml");

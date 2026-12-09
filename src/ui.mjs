@@ -2632,7 +2632,6 @@ function summaryStrip({ nm = false, prefix = "", price = "", priceDate = "", yea
     const cls = year > 0 ? " up" : year < 0 ? " down" : "";
     bits.push(`<span class="sum-chip${cls}">1Y ${year > 0 ? "+" : ""}${year}%</span>`);
   }
-  let listed = false;
   if (listings && Number.isFinite(listings.n) && listings.n > 0 && listings.day) {
     const when = priceDay(listings.day);
     const short = when ? when.replace(/, \d{4}$/, "") : "";
@@ -2647,11 +2646,9 @@ function summaryStrip({ nm = false, prefix = "", price = "", priceDate = "", yea
     // An older count beside today's price says it is the last count, not today's.
     const older = price && /^\d{4}-\d{2}-\d{2}$/.test(String(priceDate || "")) && String(listings.day).slice(0, 10) < String(priceDate);
     bits.push(`<span class="sum-chip">${Number(listings.n).toLocaleString("en-US")} listings counted${short ? `, ${older ? "last count " : ""}${esc(short)}` : ""}${fromBit}${arrow ? ` ${arrow}` : ""}${infoTap(`eBay listings counted${short ? `, ${short}` : ""}`)}</span>`);
-    listed = true;
   }
   if (rotation) bits.push(`<span class="sum-chip">${esc(rotation)}</span>`);
-  const note = listed ? `<p class="list-note muted">A listing is not a sale.</p>` : "";
-  return bits.length ? `<p class="sum-strip">${bits.join("")}</p>${note}` : "";
+  return bits.length ? `<p class="sum-strip">${bits.join("")}</p>` : "";
 }
 
 export function listingTrend(series, endDate) {

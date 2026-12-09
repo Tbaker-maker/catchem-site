@@ -20,10 +20,12 @@ export function depthKey(card) {
   return pid > 0 ? `tcgcsv-${pid}` : "";
 }
 
-// #557 writes this sentence into market-depth/meta.json once the band has run.
-// The old file says "half-price/double filter" and does not carry it.
-export function bandFromMeta(meta) {
-  return typeof meta?.note === "string" && meta.note.includes("private band");
+// Sold data is shown when the item itself carries it, in the shape the
+// publisher writes into the bucket file: a sold summary with enough comps,
+// a median, and comp dates. There is no separate switch and no meta note
+// to match; an item with no sold stats shows no sold section.
+export function soldStatsReady(s) {
+  return !!(s && s.n >= 5 && s.median > 0 && ISO.test(String(s.first || "")) && ISO.test(String(s.last || "")));
 }
 
 // One pop count. The label and the grader rows use the sum of published
@@ -44,18 +46,14 @@ export async function marketDepthFor(card, fetchImpl = fetch) {
     const doc = await smallJson(`market-depth/${b}.json`, fetchImpl);
     const item = doc?.items?.[key];
     if (!item) return null;
-    let bandReady = false;
-    try {
-      const meta = await smallJson("market-depth/meta.json", fetchImpl);
-      bandReady = bandFromMeta(meta);
-    } catch { bandReady = false; }
-    return { ...item, asOf: String(doc.asOf || "").slice(0, 10), source: doc.source || "eBay sold comps via PkmnPrices", popSource: doc.popSource || "", eurSource: doc.eurSource || "", bandReady };
+    return { ...item, asOf: String(doc.asOf || "").slice(0, 10), source: doc.source || "eBay sold comps via PkmnPrices", popSource: doc.popSource || "", eurSource: doc.eurSource || "" };
   } catch { return null; }
 }
 
-// Daily sold series for the chart's Sold view.
+// Daily sold series for the chart's Sold view. The points are the item's
+// own sold comps per day; an item with no series has no Sold view.
 export function soldSeries(depth) {
-  if (!depth || depth.bandReady !== true) return [];
+  if (!depth) return [];
   return Array.isArray(depth.daily) ? depth.daily.filter((p) => Array.isArray(p) && ISO.test(p[0]) && Number.isInteger(p[1])) : [];
 }
 
@@ -66,8 +64,8 @@ export function marketDepthHtml(depth, { kind = "single" } = {}) {
   const asOf = day(depth.asOf);
   const parts = [];
   const s = depth.sold;
-  // Sold comps stay off until market-depth/meta.json carries the #557 band note.
-  if (depth.bandReady === true && s && s.n >= 5 && s.median > 0 && ISO.test(s.first) && ISO.test(s.last)) {
+  // The item's own sold stats decide: no stats on the item, no sold section.
+  if (soldStatsReady(s)) {
     const what = kind === "sealed" ? "eBay sold comps" : "eBay sold comps, raw copies in any condition";
     const lines = [
       `<li><span>Median</span><b>${usd(s.median)}</b></li>`,
