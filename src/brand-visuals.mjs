@@ -438,6 +438,41 @@ function monthsOf(rows) {
   return seen;
 }
 
+// Chart view slot for one product and month. Same cell, same call as the grid:
+// a month with no reading of its own gets no bar, only the grid's own label.
+// A before release month gets no bar and no label, like the grid's blank.
+// Bar height is the month change against the biggest move on the page, so
+// bars compare across products. The percent itself is always printed.
+function chartSlot(row, month, scaleMax) {
+  const rowCells = row.cells || [];
+  const c = rowCells.find((item) => item.month === month) || { month, pct: null };
+  const prev = rowCells
+    .filter((item) => item && item.month && item.month < month)
+    .sort((a, b) => (a.month < b.month ? 1 : a.month > b.month ? -1 : 0))[0] || null;
+  const mon = `<span class="bv-bar-mon">${esc(MONTHS[Number(String(month).slice(5, 7)) - 1] || "")}</span>`;
+  const lab = (text, none) => `<div class="bv-bar-lab"><span class="bv-bar-pct${none ? " bv-bar-none" : ""}">${esc(text)}</span>${mon}</div>`;
+  const zones = (up, dn) => `<div class="bv-zone bv-zone-up">${up}</div><div class="bv-zone bv-zone-dn">${dn}</div>`;
+  if (quietBlank(c, row.release)) {
+    return `<div class="bv-slot" data-month="${esc(month)}" title="Before release">${zones("", "")}${lab("", true)}</div>`;
+  }
+  const held = noNewPrice(c, prev);
+  const label = cellLabel(c, prev);
+  const hasPct = !held && c.pct != null && Number.isFinite(Number(c.pct));
+  if (!hasPct) {
+    return `<div class="bv-slot" data-month="${esc(month)}" title="${esc(label)}">${zones("", "")}${lab(label, true)}</div>`;
+  }
+  const v = Number(c.pct);
+  const tip = `${row.set} ${monthLabel(month)} ${label}`;
+  if (v === 0) {
+    return `<div class="bv-slot" data-month="${esc(month)}" title="${esc(tip)}">${zones(`<span class="bv-bar bv-bar-flat"></span>`, "")}${lab(label, false)}</div>`;
+  }
+  const h = Math.max(4, Math.round((Math.abs(v) / scaleMax) * 1000) / 10);
+  if (v > 0) {
+    return `<div class="bv-slot" data-month="${esc(month)}" title="${esc(tip)}">${zones(`<span class="bv-bar bv-bar-up" style="--h:${h}%"></span>`, "")}${lab(label, false)}</div>`;
+  }
+  return `<div class="bv-slot" data-month="${esc(month)}" title="${esc(tip)}">${zones("", `<span class="bv-bar bv-bar-dn" style="--h:${h}%"></span>`)}${lab(label, false)}</div>`;
+}
+
 export function heatmapHtml(rows = PULSE_SAMPLE, opts = {}) {
   const months = monthsOf(rows);
   const cutDoc = opts.cutouts || null;
@@ -491,6 +526,18 @@ export function heatmapHtml(rows = PULSE_SAMPLE, opts = {}) {
     }).join("");
     return `<div class="bv-row" data-i="${index}" data-type="${esc(row.type || "")}" data-era="${esc(row.era || "")}" data-search="${esc(rowSearchText(row))}">${name}${cells}</div>`;
   }).join("");
+  let scaleMax = 0;
+  for (const row of rows) {
+    for (const c of row.cells || []) {
+      if (c && c.pct != null && Number.isFinite(Number(c.pct))) scaleMax = Math.max(scaleMax, Math.abs(Number(c.pct)));
+    }
+  }
+  const charts = `<div class="bv-charts" id="heat-charts" hidden>` + rows.map((row, index) => {
+    const slots = months.map((month) => chartSlot(row, month, scaleMax)).join("");
+    const name = `<div class="bv-chart-name"><span class="bv-copy"><strong title="${esc(row.set)}">${esc(row.set)}</strong><span>${esc(TYPE_LABEL[row.type] || "Sealed")}</span></span></div>`;
+    return `<div class="bv-chart" data-i="${index}" data-type="${esc(row.type || "")}" data-era="${esc(row.era || "")}" data-search="${esc(rowSearchText(row))}">${name}<div class="bv-chart-scroll"><div class="bv-bars" style="--m:${months.length}">${slots}</div></div></div>`;
+  }).join("") + `</div>`;
+  const viewSwitch = `<div class="bv-viewrow"><div class="bv-view" role="group" aria-label="Heatmap view"><button type="button" id="heat-view-grid" class="bv-view-btn is-on" aria-pressed="true">Grid</button><button type="button" id="heat-view-chart" class="bv-view-btn" aria-pressed="false">Chart</button></div></div>`;
   const last = opts.median || MARKET_MEDIAN[MARKET_MEDIAN.length - 1];
   const medText = last.pct == null ? "not published: no new prices in that month" : pctLabel(last.pct);
   const source = opts.source || SOURCE;
@@ -514,6 +561,7 @@ export function heatmapHtml(rows = PULSE_SAMPLE, opts = {}) {
         <label class="bv-toggle"><input id="heat-hide-empty" type="checkbox" checked> Hide empty rows</label>
         <button type="button" id="heat-clear" class="bv-clear" hidden>Clear</button>
       </div>
+      ${viewSwitch}
       <p class="bv-count" id="heat-count">Showing ${rows.length} products</p>
       <p class="bv-empty" id="heat-empty" hidden>Nothing matches these filters.</p>
     </div>`;
@@ -533,6 +581,7 @@ export function heatmapHtml(rows = PULSE_SAMPLE, opts = {}) {
     <div class="bv-scroll">
       <div class="bv-heat" style="--m:${months.length}">${head}${body}</div>
     </div>
+    ${charts}
     ${legend}
     <p class="bv-note">${esc(monthLabel(last.ym))} sealed market median ${esc(medText)}. ${sourceBit}. A month with no price of its own says No reading. A repeated price stays out of the median. A month before release is blank. These rows are on file.</p>
   </section>`;
@@ -594,6 +643,33 @@ export const BRAND_CSS = `
 .bv-swatch-mid{background:rgba(239,233,222,.12)}
 .bv-swatch-up{background:rgba(46,110,72,.75)}
 .bv-swatch-empty{background:rgba(239,233,222,.08);box-shadow:inset 0 0 0 1px ${BRAND.line}}
+.bv-scroll[hidden]{display:none}
+.bv-viewrow{margin:10px 0 0}
+.bv-view{display:inline-flex;border:1px solid ${BRAND.line};border-radius:999px;overflow:hidden;background:var(--paper)}
+.bv-view-btn{min-height:44px;padding:0 20px;border:0;background:transparent;color:${BRAND.ink};font:600 15px/1 ${BRAND.font};cursor:pointer}
+.bv-view-btn.is-on{background:${BRAND.gold};color:var(--brand-ink)}
+.bv-view-btn:focus-visible{outline:2px solid ${TOKENS.ink};outline-offset:2px}
+.bv-charts{display:flex;flex-direction:column;gap:18px}
+.bv-charts[hidden]{display:none}
+.bv-chart{border-top:1px solid ${BRAND.line};padding-top:12px}
+.bv-chart:first-child{border-top:0;padding-top:2px}
+.bv-chart[hidden]{display:none}
+.bv-chart-name{display:flex;align-items:center;min-height:44px}
+.bv-chart-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.bv-bars{display:flex;gap:6px;height:148px;margin-top:10px;min-width:calc(var(--m,1)*54px)}
+.bv-slot{flex:1 1 0;min-width:0;display:flex;flex-direction:column}
+.bv-slot[hidden]{display:none}
+.bv-zone{flex:1 1 0;min-height:0;display:flex;justify-content:center}
+.bv-zone-up{align-items:flex-end;border-bottom:2px solid ${BRAND.line}}
+.bv-zone-dn{align-items:flex-start}
+.bv-bar{display:block;width:min(28px,72%);height:var(--h,0%)}
+.bv-bar-up{background:rgba(46,110,72,.85);border-radius:6px 6px 0 0}
+.bv-bar-dn{background:rgba(140,55,55,.85);border-radius:0 0 6px 6px}
+.bv-bar-flat{height:5px;border-radius:3px;background:${BRAND.dim}}
+.bv-bar-lab{display:flex;flex-direction:column;align-items:center;gap:1px;margin-top:6px;text-align:center}
+.bv-bar-pct{color:${BRAND.ink};font:600 13px/1.2 ${BRAND.font};white-space:nowrap}
+.bv-bar-pct.bv-bar-none{color:${BRAND.dim};font-weight:400;font-size:12px}
+.bv-bar-mon{color:${BRAND.dim};font:12px/1.2 ${BRAND.font}}
 @media (prefers-reduced-motion:reduce){.bv-page *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 .bv-note{margin:12px 0 0;color:${BRAND.dim};font:14px/1.4 ${BRAND.font}}
 .bv-foot{margin:28px 0 0;padding-top:14px;border-top:1px solid ${BRAND.line};color:${BRAND.dim};font:13px/1.4 ${BRAND.font}}
@@ -620,6 +696,9 @@ export const BRAND_CSS = `
 .bv-copy strong{font-size:12px}
 .bv-copy span{font-size:11px}
 .bv-cell{font-size:12px;line-height:1.2;padding:4px 2px;overflow:visible;height:auto;display:flex;align-items:center;justify-content:center;text-align:center;white-space:normal}
+.bv-bars{height:124px}
+.bv-bar-pct{font-size:11px}
+.bv-bar-mon{font-size:11px}
 .bv-legend{gap:6px 10px}
 .bv-page{padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px))}
 .bv-foot{padding-bottom:calc(24px + env(safe-area-inset-bottom, 0px))}
@@ -878,6 +957,15 @@ if(s) parkHeatScroll(s);
   var countEl=document.getElementById("heat-count");
   var emptyEl=document.getElementById("heat-empty");
   var clearBtn=document.getElementById("heat-clear");
+  var chartsEl=document.getElementById("heat-charts");
+  var scrollEl=document.querySelector(".bv-scroll");
+  var viewGridBtn=document.getElementById("heat-view-grid");
+  var viewChartBtn=document.getElementById("heat-view-chart");
+  var chartByI={};
+  if(chartsEl){
+    var blocks=chartsEl.querySelectorAll(".bv-chart");
+    for(var bi=0;bi<blocks.length;bi++) chartByI[blocks[bi].getAttribute("data-i")]=blocks[bi];
+  }
   var total=heat.querySelectorAll(".bv-row").length;
   function fold(s){return String(s||"").toLowerCase().replace(/[^a-z0-9]+/g," ").replace(/\s+/g," ").trim();}
   function lastN(months, range){
@@ -930,6 +1018,11 @@ if(s) parkHeatScroll(s);
       el.classList.toggle("is-on", on);
       el.hidden=!on;
     });
+    if(chartsEl){
+      chartsEl.querySelectorAll("[data-month]").forEach(function(el){
+        el.hidden=!visSet[el.getAttribute("data-month")];
+      });
+    }
     heat.style.setProperty("--m", String(vis.length||1));
     var rows=[].slice.call(heat.querySelectorAll(".bv-row"));
     var shown=0;
@@ -969,6 +1062,8 @@ if(s) parkHeatScroll(s);
       item.row.hidden=!item.ok;
       if(item.ok) shown++;
       heat.appendChild(item.row);
+      var ch=chartByI[item.i];
+      if(ch){ ch.hidden=!item.ok; chartsEl.appendChild(ch); }
     });
     if(countEl) countEl.textContent="Showing "+shown+" of "+total+" products";
     if(emptyEl) emptyEl.hidden=shown!==0;
@@ -987,6 +1082,15 @@ if(s) parkHeatScroll(s);
   [typeEl,eraEl,moveEl,bandEl,rangeEl,sortEl,hideEl].forEach(function(el){ if(el) el.addEventListener("change", apply); });
   if(qEl) qEl.addEventListener("input", apply);
   if(clearBtn) clearBtn.addEventListener("click", resetAll);
+  function setView(chart){
+    if(scrollEl) scrollEl.hidden=!!chart;
+    if(chartsEl) chartsEl.hidden=!chart;
+    if(viewGridBtn){ viewGridBtn.classList.toggle("is-on",!chart); viewGridBtn.setAttribute("aria-pressed",chart?"false":"true"); }
+    if(viewChartBtn){ viewChartBtn.classList.toggle("is-on",!!chart); viewChartBtn.setAttribute("aria-pressed",chart?"true":"false"); }
+    if(!chart&&s) parkHeatScroll(s);
+  }
+  if(viewGridBtn) viewGridBtn.addEventListener("click",function(){ setView(false); });
+  if(viewChartBtn) viewChartBtn.addEventListener("click",function(){ setView(true); });
   apply();
 })();
 </script>
