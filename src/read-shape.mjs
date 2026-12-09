@@ -3,9 +3,10 @@
 // No streaks, no guilt, no advice.
 
 import { splitReadHeadline } from "./display-name.mjs";
+import { pathwayLabel, pathwayLead, kindLabel } from "./read-pathway.mjs";
 
 export const LEVELS = ["beginner", "novice", "advanced"];
-export const TEACH_LINE = "Want to learn this? Open Learning, one short lesson at a time. Teach me if you want more.";
+export const TEACH_LINE = "Want to learn this? Open Learning, one short lesson at a time, Teach me if you want more.";
 export const TYPES = ["move", "grading", "market", "destruction", "lesson"];
 
 const RANGE_RE = /(\d+) cards, from (\$[0-9,]+\.\d{2}) to (\$[0-9,]+\.\d{2})/;
@@ -154,6 +155,54 @@ function marketOf(row) {
   const rest = priced - named;
   if (rest < 0) return { broken: true, priced, named };
   return { priced, up, down, flat, mid, unread, rest, start: dayOf(r.start), end: dayOf(r.end) };
+}
+
+// Supply on the read itself: a listings receipt (listings reads), a
+// listings object (product style rows), or the tail of the listings
+// tile series. A read with none of these shows no supply row.
+function listingsOf(row) {
+  const r = row && row.receipt;
+  if (r && intOf(r.n) != null && dayOf(r.date)) {
+    return { n: intOf(r.n), date: dayOf(r.date) };
+  }
+  const l = row && row.listings;
+  if (l && typeof l === "object" && intOf(l.n) != null && dayOf(l.date)) {
+    return { n: intOf(l.n), date: dayOf(l.date) };
+  }
+  const t = row && row.tiles && row.tiles.listings;
+  if (t && Array.isArray(t.spark) && t.spark.length) {
+    const n = intOf(t.spark[t.spark.length - 1]);
+    const date = dayOf(t.to);
+    if (n != null && date) return { n, date };
+  }
+  return null;
+}
+
+// Real eBay sold stats, only when the read itself carries them, in the
+// market depth shape (n comps, a median, a last date). Nothing is
+// filled in from listings: the two counts are never merged.
+function soldOf(row) {
+  const s = row && row.sold;
+  if (!s || typeof s !== "object") return null;
+  const n = intOf(s.n != null ? s.n : s.count);
+  const date = dayOf(s.date || s.last || s.asOf);
+  if (n == null || !date) return null;
+  return { n, date, median: money(s.median) };
+}
+
+// Dated series the read carries in its tiles, plus a sold series when
+// one is on the read. Each series is drawn scaled to its own range.
+function seriesOf(row) {
+  const t = (row && row.tiles) || {};
+  const clean = (arr) => (Array.isArray(arr) ? arr.map(Number).filter(Number.isFinite) : []);
+  const price = clean(t.price && t.price.spark);
+  const listings = clean(t.listings && t.listings.spark);
+  let sold = clean(t.sold && t.sold.spark);
+  if (!sold.length) {
+    const daily = row && row.sold && Array.isArray(row.sold.daily) ? row.sold.daily : [];
+    sold = daily.map((p) => Number(Array.isArray(p) ? p[1] : NaN)).filter(Number.isFinite);
+  }
+  return { price, listings, sold };
 }
 
 export function learningType(row) {
@@ -353,6 +402,74 @@ function recallFor(row, level, nums) {
   return `What would you need on file before adding another number to ${name}?`;
 }
 
+// A short plain subject for one numbers line, or "" when the line has
+// no plain subject. The recall choices are built from these subjects,
+// so a choice never carries a number the read does not.
+function subjectFor(line) {
+  const s = String(line || "");
+  if (/^\$[\d,.]+ to \$[\d,.]+$/.test(s)) return "the price at the start and the price at the end";
+  if (/^(Up|Down) [\d.]+%/.test(s)) return "how far the price moved over its window";
+  if (/^Raw /.test(s)) return "the raw copy price, before grading";
+  if (/^PSA 9 /.test(s)) return "the PSA 9 price";
+  if (/^PSA 10 /.test(s)) return "the PSA 10 price";
+  if (/^Floor /.test(s)) return "the floor, the lowest the math allows";
+  if (/^Average /.test(s)) return "the average, the most likely outcome";
+  if (/^Ceiling /.test(s)) return "the ceiling, the highest the math allows";
+  if (/^\d[\d,]* counted$/.test(s)) return "the whole count of items priced";
+  if (/up, .* down, .* barely moved/.test(s)) return "the split of the count by which way prices moved";
+  if (/^\d[\d,]* cards$/.test(s)) return "how many cards are in the range";
+  if (/^\$[\d,.]+( on .+)?$/.test(s)) return "the price, with its date";
+  return "";
+}
+
+const RECALL_DISTRACTORS = [
+  "How many listings were counted on eBay",
+  "How many copies were sent for grading",
+  "How many packs were opened to pull it",
+  "The price this time last year",
+  "What the item cost when it was new",
+];
+
+function rotateBy(text, list) {
+  let h = 0;
+  const s = String(text || "");
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  const k = list.length ? h % list.length : 0;
+  return list.slice(k).concat(list.slice(0, k));
+}
+
+// Three tappable answers for the recall question, one of them right.
+// The right answer is built from the read's own numbers lines; the
+// other two are plain ideas, never numbers the read does not carry.
+// No score is kept anywhere. A level whose answer cannot be built
+// this way keeps the plain question on its own.
+export function recallChoicesFor(row, level, nums) {
+  const list = Array.isArray(nums) ? nums : [];
+  const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+  let right = "";
+  if (level === "beginner") {
+    const sub = subjectFor(list[0]);
+    if (sub) right = cap(sub) + ".";
+  } else if (level === "novice") {
+    const a = subjectFor(list[0]);
+    const b = subjectFor(list[1]);
+    if (a && b) right = `One is ${a}, the other is ${b}.`;
+  } else {
+    const type = learningType(row);
+    const q = recallFor(row, level, list);
+    if (/no percent/.test(q)) right = "A percent across different cards is not one move, so none is printed.";
+    else if (type === "market") right = "The part outside the split lines is named, so the counts still add up to the whole count.";
+    else if (type === "destruction") right = "The grading rate is the estimate. The floor, average, and ceiling are the captured figures.";
+    else if (type === "grading") right = "The raw, PSA 9, and PSA 10 prices are on the read. Figures that were not on file were left off.";
+    else right = "Another dated figure from the same source, on file first.";
+  }
+  if (!right) return [];
+  const pool = RECALL_DISTRACTORS.filter((d) => d + "." !== right);
+  const wrong = rotateBy(String((row && row.id) || "") + level, pool).slice(0, 2).map((d) => ({ text: d + ".", ok: false }));
+  const choices = [...wrong, { text: right, ok: true }];
+  return rotateBy(String((row && row.id) || "") + level + "choices", choices);
+}
+
 export function lessonPath(rows, id) {
   const list = (Array.isArray(rows) ? rows : []).filter((row) => row && row.id && learningType(row));
   if (!list.length) return { items: [], index: -1, total: 0, next: null };
@@ -385,6 +502,7 @@ export function shapeRead(row, level = "beginner", ctx = {}) {
     example: lines(exampleFor(row || {}, use)),
     teach: TEACH_LINE,
     recall: recallFor(row || {}, use, nums),
+    recallChoices: recallChoicesFor(row || {}, use, nums),
     path,
     id: row && row.id ? String(row.id) : "",
     sku: row && /^tcgcsv-\d+$/.test(String(row.sku || "")) ? String(row.sku) : "",
@@ -426,6 +544,61 @@ export function readChartHtml(chart, row) {
   return `<figure class="rs-chart">${rows}${cap}</figure>`;
 }
 
+// Block 1 as a panel: the same canonical numbers lines, with the
+// percent line wearing a chip that carries its window, and the supply
+// and sold rows the read itself carries set out under the lines.
+// Listings counted and eBay sold stay two separate rows, always.
+function numbersPanel(shape, row) {
+  const items = shape.numbers.map((line) => {
+    const m = String(line).match(/^(Up|Down) ([\d.]+)%( over \d+ days)?$/);
+    if (m) return `<li class="rs-num-pct"><span class="rs-pct ${m[1] === "Down" ? "down" : "up"}">${esc(line)}</span></li>`;
+    return `<li>${esc(line)}</li>`;
+  }).join("");
+  const extras = [];
+  const l = listingsOf(row);
+  if (l) extras.push(`<div class="rs-data-row"><span class="rs-data-k">Listings counted</span><span class="rs-data-v">${esc(String(l.n))} on ${esc(spoken(l.date))}</span></div>`);
+  const s = soldOf(row);
+  if (s) extras.push(`<div class="rs-data-row"><span class="rs-data-k">eBay sold</span><span class="rs-data-v">${esc(String(s.n))} comps counted${s.median ? `, median ${esc(s.median)}` : ""}, ${esc(spoken(s.date))}</span></div>`);
+  return `<section class="rs-block rs-panel"><h2>1 The numbers</h2><ol class="rs-lines">${items}</ol>${extras.join("")}</section>`;
+}
+
+function sparkPointsAttr(values, w, h, pad) {
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const span = max - min;
+  const x = (i) => (pad + (i * (w - pad * 2)) / Math.max(1, values.length - 1)).toFixed(1);
+  const y = (v) => (span > 0 ? h - pad - ((v - min) / span) * (h - pad * 2) : h / 2).toFixed(1);
+  return values.map((v, i) => `${x(i)},${y(v)}`).join(" ");
+}
+
+// One chart, three layers: price, listings counted, and eBay sold,
+// each toggled by its own button and each scaled to its own range, so
+// the shapes can be compared without pretending the units match.
+// Price shows first; a layer with no series on the read gets no
+// button and no line. The strip only renders when a second layer
+// exists beside the price.
+export function readStripHtml(row) {
+  const s = seriesOf(row);
+  if (s.price.length < 2) return "";
+  const layers = [{ key: "price", label: "Price", color: "#161616", dash: "", values: s.price, last: money(s.price[s.price.length - 1]) }];
+  if (s.listings.length >= 2) layers.push({ key: "listings", label: "Listings counted", color: "#FFD23F", dash: "6 4", values: s.listings, last: String(s.listings[s.listings.length - 1]) });
+  if (s.sold.length >= 2) layers.push({ key: "sold", label: "eBay sold", color: "#0B7A43", dash: "", values: s.sold, last: String(s.sold[s.sold.length - 1]) });
+  if (layers.length < 2) return "";
+  const W = 320;
+  const H = 96;
+  const PAD = 6;
+  const lines = layers.map((layer) => {
+    const on = layer.key === "price";
+    return `<g data-layer-g="${layer.key}"${on ? "" : " hidden"}><polyline points="${sparkPointsAttr(layer.values, W, H, PAD)}" fill="none" stroke="${layer.color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"${layer.dash ? ` stroke-dasharray="${layer.dash}"` : ""} vector-effect="non-scaling-stroke"/></g>`;
+  }).join("");
+  const buttons = layers.map((layer) => {
+    const on = layer.key === "price";
+    return `<button type="button" class="rs-layer-btn" data-layer="${layer.key}" aria-pressed="${on ? "true" : "false"}"><span class="rs-swatch" style="background:${layer.color}"></span>${esc(layer.label)}${layer.last ? ` <span class="rs-layer-v">${esc(layer.last)}</span>` : ""}</button>`;
+  }).join("");
+  const names = layers.map((layer) => layer.label).join(", ");
+  return `<figure class="rs-strip"><div class="rs-layer-btns" role="group" aria-label="Chart layers">${buttons}</div><svg class="rs-strip-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${lines}</svg><figcaption>${esc(names)} on one chart. Each line is scaled to its own range, so compare the shapes, not the heights.</figcaption></figure>`;
+}
+
 function block(title, body) {
   const items = lines(body).map((line) => `<li>${esc(line)}</li>`).join("");
   return `<section class="rs-block"><h2>${esc(title)}</h2><ol class="rs-lines">${items}</ol></section>`;
@@ -443,10 +616,14 @@ function face(shape) {
 
 const SHAPE_CSS = `
 .rs-shape{box-sizing:border-box;max-width:100%;overflow-x:hidden;display:flex;flex-direction:column;gap:12px;color:#161616}
-.rs-levels{display:flex;flex-wrap:wrap;gap:8px}
-.rs-levels button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #161616;background:#F7F5F0;color:#161616;font:600 14px/1 var(--sans,Inter,sans-serif);cursor:pointer}
-.rs-levels button[aria-pressed="true"]{background:#FFD23F;border-color:transparent}
-.rs-face{display:block;width:min(220px,70%);height:auto;background:transparent;object-fit:contain}
+.rs-levels{display:inline-flex;flex-wrap:wrap;gap:0;align-self:flex-start;border:1.5px solid #161616;border-radius:999px;overflow:hidden;background:#F7F5F0}
+.rs-levels button{min-height:44px;padding:0 16px;border:0;border-radius:0;background:transparent;color:#161616;font:600 14px/1 var(--sans,Inter,sans-serif);cursor:pointer}
+.rs-levels button + button{border-left:1.5px solid #161616}
+.rs-levels button[aria-pressed="true"]{background:#FFD23F}
+.rs-pathway{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0}
+.rs-chip{display:inline-block;background:#FFD23F;color:#161616;border-radius:999px;padding:5px 12px;font:700 13px/1.3 var(--sans,Inter,sans-serif)}
+.rs-lead{font:600 15px/1.35 var(--sans,Inter,sans-serif)}
+.rs-face{display:block;width:min(320px,92%);height:auto;background:transparent;object-fit:contain}
 .em-guide{margin:0;width:117px;height:142px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;border-radius:18px;background:#F7F5F0}
 .em-guide img{width:117px;height:142px;object-fit:contain;background:transparent;display:block}
 .rs-tile{box-sizing:border-box;width:min(220px,100%);min-height:120px;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;border-radius:16px;background:#FFD23F;color:#161616;font:700 18px/1.2 var(--sans,Inter,sans-serif)}
@@ -463,7 +640,35 @@ const SHAPE_CSS = `
 .rs-bar-t i{display:block;height:100%;background:#FFD23F}
 .rs-bar-v{font-variant-numeric:tabular-nums}
 .rs-depth[hidden]{display:none}
+.rs-panel{background:#FFFFFF;border:1.5px solid #161616;border-radius:16px;padding:14px 16px}
+.rs-panel .rs-lines li:first-child{font:700 17px/1.35 var(--sans,Inter,sans-serif)}
+.rs-num-pct{list-style:none;margin-left:-1.2em}
+.rs-pct{display:inline-block;padding:4px 12px;border-radius:999px;font:700 14px/1.3 var(--sans,Inter,sans-serif)}
+.rs-pct.up{color:#0B7A43;background:#E2F5EA}
+.rs-pct.down{color:#C2261D;background:#FDE7E4}
+.rs-data-row{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;border-top:1px solid #E4E0D6;padding-top:8px;margin-top:8px;font:500 15px/1.4 var(--sans,Inter,sans-serif)}
+.rs-data-k{font-weight:700}
+.rs-data-v{font-variant-numeric:tabular-nums}
+.rs-strip{margin:0;min-width:0;background:#FFFFFF;border:1px solid #E4E0D6;border-radius:16px;padding:12px 14px}
+.rs-layer-btns{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+.rs-layer-btn{min-height:44px;display:inline-flex;align-items:center;gap:8px;padding:0 14px;border-radius:999px;border:1px solid #161616;background:#F7F5F0;color:#161616;font:600 14px/1 var(--sans,Inter,sans-serif);cursor:pointer}
+.rs-layer-btn[aria-pressed="true"]{background:#FFD23F;border-color:transparent}
+.rs-swatch{width:14px;height:14px;border-radius:4px;flex:none}
+.rs-layer-v{font-variant-numeric:tabular-nums;font-weight:700}
+.rs-strip-svg{display:block;width:100%;height:96px}
+.rs-strip figcaption{margin:8px 0 0;color:#161616;font:500 13px/1.4 var(--sans,Inter,sans-serif)}
+.rs-teachstrip{background:#FFD23F;border-radius:14px;padding:12px 14px}
+.rs-teachstrip .rs-teach{font:600 15px/1.45 var(--sans,Inter,sans-serif)}
+.rs-teachstrip a{color:#161616;text-decoration:underline;text-underline-offset:2px}
+.rs-recallbox{display:flex;flex-direction:column;gap:8px}
+.rs-choices{display:flex;flex-wrap:wrap;gap:8px}
+.rs-choice{min-height:44px;padding:8px 14px;border-radius:14px;border:1.5px solid #161616;background:#F7F5F0;color:#161616;font:600 14px/1.35 var(--sans,Inter,sans-serif);cursor:pointer;text-align:left}
+.rs-choice.rs-right{background:#FFD23F;border-color:#161616}
+.rs-choice.rs-missed{opacity:.55}
+.rs-answer{margin:0;font:600 14px/1.4 var(--sans,Inter,sans-serif)}
+.rs-answer[hidden]{display:none}
 .rs-path{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rs-pos{font-weight:700}
 .rs-next,.rs-save button{min-height:44px;padding:0 16px;border-radius:999px;border:0;background:#FFD23F;color:#161616;font:600 15px/1 var(--sans,Inter,sans-serif);text-decoration:none;display:inline-flex;align-items:center;cursor:pointer}
 .rs-save{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .rs-save p{margin:0;flex:1 1 100%;overflow-wrap:anywhere}
@@ -485,6 +690,37 @@ const SHAPE_JS = `(function(){
     var levelBtn=ev.target.closest("[data-level]");
     if(levelBtn && root.contains(levelBtn)){
       setLevel(levelBtn.getAttribute("data-level"));
+      return;
+    }
+    var layerBtn=ev.target.closest("[data-layer]");
+    if(layerBtn && root.contains(layerBtn)){
+      var strip=layerBtn.closest(".rs-strip");
+      if(strip){
+        var key=layerBtn.getAttribute("data-layer");
+        var g=strip.querySelector('[data-layer-g="'+key+'"]');
+        var on=layerBtn.getAttribute("aria-pressed")==="true";
+        layerBtn.setAttribute("aria-pressed", on ? "false" : "true");
+        if(g) g.hidden=on;
+      }
+      return;
+    }
+    var choiceBtn=ev.target.closest("[data-choice]");
+    if(choiceBtn && root.contains(choiceBtn)){
+      var box=choiceBtn.closest(".rs-recallbox");
+      if(box && !box.getAttribute("data-done")){
+        box.setAttribute("data-done","1");
+        var ok=choiceBtn.getAttribute("data-ok")==="1";
+        box.querySelectorAll("[data-choice]").forEach(function(b){
+          if(b.getAttribute("data-ok")==="1") b.classList.add("rs-right");
+          else if(b===choiceBtn) b.classList.add("rs-missed");
+          b.disabled=true;
+        });
+        var ans=box.querySelector("[data-answer]");
+        if(ans){
+          ans.hidden=false;
+          ans.textContent= ok ? "That is the one." : "Not that one. The yellow one is the one to remember.";
+        }
+      }
       return;
     }
     var saveBtn=ev.target.closest("[data-return]");
@@ -533,7 +769,7 @@ export function renderReadShape(row, ctx = {}) {
   const next = path.next && path.next.id
     ? `<a class="rs-next" href="/feed/r/${encodeURIComponent(readSlug(path.next))}">Next read</a>`
     : `<a class="rs-next" href="/feed?v=learning">Next read</a>`;
-  const teach = `<p class="rs-teach"><a href="/feed?v=learning">Want to learn this? Open Learning, one short lesson at a time.</a> <a href="${path.next && path.next.id ? "/feed/r/" + encodeURIComponent(readSlug(path.next)) : "/feed?v=learning"}">Teach me</a> if you want more.</p>`;
+  const teach = `<div class="rs-teachstrip"><p class="rs-teach"><a href="/feed?v=learning">Want to learn this? Open Learning, one short lesson at a time,</a> <a href="${path.next && path.next.id ? "/feed/r/" + encodeURIComponent(readSlug(path.next)) : "/feed?v=learning"}">Teach me</a> if you want more.</p></div>`;
   // The visible sentence, links included, must still read as TEACH_LINE.
   const depths = LEVELS.map((level) => {
     const shape = byLevel[level];
@@ -541,13 +777,29 @@ export function renderReadShape(row, ctx = {}) {
   }).join("");
   const recalls = LEVELS.map((level) => {
     const shape = byLevel[level];
-    return `<p class="rs-recall" data-for="${level}"${level === "beginner" ? "" : " hidden"}>${esc(shape.recall)}</p>`;
+    const choices = (shape.recallChoices || []).length
+      ? `<div class="rs-choices" role="group" aria-label="Recall choices">${shape.recallChoices.map((c) => `<button type="button" class="rs-choice" data-choice data-ok="${c.ok ? "1" : "0"}">${esc(c.text)}</button>`).join("")}</div><p class="rs-answer" data-answer hidden></p>`
+      : "";
+    return `<div class="rs-recallbox" data-for="${level}"${level === "beginner" ? "" : " hidden"}><p class="rs-recall">${esc(shape.recall)}</p>${choices}</div>`;
   }).join("");
+  const pwLabel = pathwayLabel(row);
+  const pwHtml = pwLabel ? `<p class="rs-pathway"><span class="rs-chip">${esc(pwLabel)}</span><span class="rs-lead">${esc(pathwayLead(row))}</span></p>` : "";
   const switches = LEVELS.map((level) => {
     const label = level === "beginner" ? "Beginner" : level === "novice" ? "Novice" : "Advanced";
     return `<button type="button" data-level="${level}" aria-pressed="${level === "beginner" ? "true" : "false"}">${label}</button>`;
   }).join("");
-  return `<article id="read-shape" class="rs-shape" data-read-shape="1" data-level="beginner" data-id="${esc(base.id)}" data-sku="${esc(base.sku)}" data-name="${esc(base.name)}"><style>${SHAPE_CSS}</style><div class="rs-levels" role="group" aria-label="Level">${switches}</div>${face(base)}<p class="rs-plain"><span class="rs-k">In plain words:</span> ${esc(base.plain)}</p>${block("1 The numbers", base.numbers)}${readChartHtml(row && row.chart, row)}<div class="rs-numbers" hidden>${esc(numbersKey)}</div>${depths}<div class="rs-path">${pos ? `<p class="rs-pos">${esc(pos)}</p>` : ""}${next}</div><div class="rs-save"><p>Save to your collection. A calm return in 1, 3, or 7 days.</p><button type="button" data-return="1">1 day</button><button type="button" data-return="3">3 days</button><button type="button" data-return="7">7 days</button><p data-save-note></p></div>${teach}${recalls}<script>${SHAPE_JS}</script></article>`;
+  return `<article id="read-shape" class="rs-shape" data-read-shape="1" data-level="beginner" data-id="${esc(base.id)}" data-sku="${esc(base.sku)}" data-name="${esc(base.name)}"><style>${SHAPE_CSS}</style><div class="rs-levels" role="group" aria-label="Level">${switches}</div>${pwHtml}${face(base)}<p class="rs-plain"><span class="rs-k">In plain words:</span> ${esc(base.plain)}</p>${numbersPanel(base, row)}${readChartHtml(row && row.chart, row)}${readStripHtml(row)}<div class="rs-numbers" hidden>${esc(numbersKey)}</div>${depths}<div class="rs-path">${pos ? `<p class="rs-pos">${esc(pos)}</p>` : ""}${next}</div><div class="rs-save"><p>Save to your collection. A calm return in 1, 3, or 7 days.</p><button type="button" data-return="1">1 day</button><button type="button" data-return="3">3 days</button><button type="button" data-return="7">7 days</button><p data-save-note></p></div>${teach}${recalls}<script>${SHAPE_JS}</script></article>`;
+}
+
+// The chip row on a feed card face: the pathway when the read carries
+// one, else its kind. One chip, never both, so two reads side by side
+// do not wear the same face.
+export function cardChipsHtml(row) {
+  const pw = pathwayLabel(row);
+  if (pw) return `<p class="fv-chips"><span class="fv-chip fv-chip-pw">${esc(pw)}</span></p>`;
+  const kind = kindLabel(row);
+  if (kind) return `<p class="fv-chips"><span class="fv-chip">${esc(kind)}</span></p>`;
+  return "";
 }
 
 export function learningListCard(row) {
@@ -564,7 +816,8 @@ export function learningListCard(row) {
   const head = href ? `<h2><a href="${esc(href)}">${esc(title)}</a></h2>` : `<h2>${esc(title)}</h2>`;
   const setLine = parts ? `<p class="fv-set">${esc(parts.setLine)}</p>` : "";
   const blurb = parts ? parts.sentence : plainFor(row);
-  return `<article class="fv-card" data-row-view="learning" data-learning="${esc(type)}">${pic}<div class="fv-copy">${head}${setLine}<p>${esc(blurb)}</p></div></article>`;
+  const pwAttr = pathwayLabel(row) ? ` data-pathway="1"` : "";
+  return `<article class="fv-card" data-row-view="learning" data-learning="${esc(type)}"${pwAttr}>${pic}<div class="fv-copy">${cardChipsHtml(row)}${head}${setLine}<p>${esc(blurb)}</p></div></article>`;
 }
 
 export function textOf(html) {
