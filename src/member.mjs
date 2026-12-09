@@ -926,7 +926,7 @@ export function renderAlerts(stamp) {
 <button type="submit">Save settings</button>
 <p id="pref-note" class="muted"></p>
 </form>
-<p>Alert notes save on this device. Discord is optional, and it is not a paid plan.</p>
+<p>Alert notes save in this browser. Discord is optional, and it is not a paid plan.</p>
 <div id="skel" class="skel" aria-hidden="true"></div>
 <div id="rows"></div>
 <script>
@@ -937,8 +937,8 @@ ${ALERT_JS}
 
 export function renderAccount(stamp, opts = {}) {
   const lead = opts.accounts === true
-    ? `<p>Saves stay on this account and are private. Sign in with email or Discord. The watchlist, collection, alert settings, and Feed picks stay on the account when you are signed in, and on this device when you are not.</p>`
-    : `<p>Catch'em stores the Discord id, the name and avatar Discord sends, the Feed picks, and whether a paid Discord role is on the account. The watchlist, collection, alert settings, and Feed picks stay on the account when you are signed in, and on this device when you are not.</p>`;
+    ? `<p>Saves stay on this account and are private. Sign in with email or Discord. The watchlist, collection, alert settings, and Feed picks stay on the account when you are signed in, and in this browser when you are not.</p>`
+    : `<p>Catch'em stores the Discord id, the name and avatar Discord sends, the Feed picks, and whether a paid Discord role is on the account. The watchlist, collection, alert settings, and Feed picks stay on the account when you are signed in, and in this browser when you are not.</p>`;
   const body = `<h1>Account</h1>
 ${lead}
 <p><a class="tap" href="/api/me/export">Export my data</a></p>
@@ -1707,7 +1707,7 @@ document.querySelectorAll("[data-goal]").forEach(function(btn){
       a.download="catchem-set-complete.svg";
       a.click();
       setTimeout(function(){ try{ URL.revokeObjectURL(a.href); }catch(err){} }, 1500);
-      if(note) note.textContent="Card saved on this device.";
+      if(note) note.textContent="Card saved.";
     }).catch(function(){ if(note) note.textContent="Download failed."; });
   };
   if(sh) sh.onclick=function(){
@@ -1839,7 +1839,7 @@ document.getElementById("brief-email-save").onclick=function(){
   saveBriefEmailLocal(prefs);
   signedIn().then(function(view){
     if(!(view&&view.signedIn)){
-      document.getElementById("brief-email-note").textContent="Saved on this device. Sign in to keep it on the account.";
+      document.getElementById("brief-email-note").textContent="Saved. Sign in to keep it on the account.";
       return;
     }
     fetch("/api/me",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:"brief-email",optIn:prefs.optIn,email:prefs.email,goal:prefs.goal})})
@@ -2162,7 +2162,7 @@ document.getElementById("add-form").onsubmit=function(ev){
     }
     var rows=localRows().filter(function(item){ return item.id!==sku; });
     rows.unshift(row); saveLocal(rows); paint(rows, summarise(rows));
-    document.getElementById("add-note").textContent="Saved on this device.";
+    document.getElementById("add-note").textContent="Saved.";
   });
 };
 function onboardDismissed(){ try { return localStorage.getItem("catchem-onboard")==="done"; } catch(err){ return false; } }
@@ -2426,7 +2426,7 @@ function loadSample(){
     }
     saveLocal(rows); paint(rows, summarise(rows));
     var note=document.getElementById("onboard-note");
-    if(note) note.textContent="Sample saved on this device. Scroll to your Morning Brief.";
+    if(note) note.textContent="Sample saved. Scroll to your Morning Brief.";
     maybeCelebrate(rows);
   });
 }
@@ -2538,14 +2538,14 @@ function paint(rows, signedIn){
       var next=localAlerts().filter(function(item){ return (item.sku||item.id)!==(body.sku||body.id) && item.id!==body.id; });
       next.unshift(body);
       saveLocalAlerts(next.slice(0,25));
-      if(!signedIn){ note.textContent="Saved on this device."; return; }
+      if(!signedIn){ note.textContent="Saved."; return; }
       fetch("/api/alerts",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)})
         .then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); })
         .then(function(res){
           if(res.ok && !(res.j && res.j.deviceOnly)) note.textContent="Saved.";
-          else note.textContent="Saved on this device.";
+          else note.textContent="Saved.";
         })
-        .catch(function(){ note.textContent="Saved on this device."; });
+        .catch(function(){ note.textContent="Saved."; });
     };
     box.appendChild(card);
   });
@@ -2572,8 +2572,8 @@ document.getElementById("prefs").onsubmit=function(ev){
   fetch("/api/me",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)})
     .then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); })
     .then(function(res){
-      document.getElementById("pref-note").textContent=(res.ok && !(res.j && res.j.error))?"Settings saved.":"Settings saved on this device.";
+      document.getElementById("pref-note").textContent=(res.ok && !(res.j && res.j.error))?"Settings saved.":"Settings saved.";
     })
-    .catch(function(){ document.getElementById("pref-note").textContent="Settings saved on this device."; });
+    .catch(function(){ document.getElementById("pref-note").textContent="Settings saved."; });
 };
 `;
