@@ -20,6 +20,7 @@ import { handleEmailAuth, accountsOn } from "./accounts.mjs";
 import { readUser } from "./quota.mjs";
 import { handleAlert, handleFollow, handleVote } from "./feed-api.mjs";
 import { handleMe, handleSmartCollection, handleCollectionImport, handleCollectionSearch, handleCollectionSeries, handleCollectionItem, renderAccount, renderAlerts, renderCollection } from "./member.mjs";
+import { handleCollectrImport } from "./collectr-import.mjs";
 import { handlePicks } from "./picks-api.mjs";
 import { handleVariantTracker, renderVariants } from "./variant-tracker.mjs";
 import { handleBriefEmailStatus, handleBriefEmailStop } from "./morning-brief-email.mjs";
@@ -1745,6 +1746,7 @@ const worker = {
       if (url.pathname === "/api/picks") return handlePicks(request, env);
       if (url.pathname === "/api/collection/smart") return handleSmartCollection(request);
       if (url.pathname === "/api/collection/import") return handleCollectionImport(request);
+      if (url.pathname === "/api/collection/collectr") return handleCollectrImport(request, fetchImpl);
       if (url.pathname === "/api/collection/search") return handleCollectionSearch(request, fetchImpl);
       if (url.pathname === "/api/collection/series") return handleCollectionSeries(request, fetchImpl);
       if (url.pathname === "/api/collection/item") return handleCollectionItem(request, fetchImpl);
