@@ -6,7 +6,6 @@ import { splitReadHeadline } from "./display-name.mjs";
 
 export const LEVELS = ["beginner", "novice", "advanced"];
 export const TEACH_LINE = "Want to learn this? Open Learning, one short lesson at a time. Teach me if you want more.";
-export const TAKE_LINE = "A take is our read of the numbers, not advice.";
 export const TYPES = ["move", "grading", "market", "destruction", "lesson"];
 
 const RANGE_RE = /(\d+) cards, from (\$[0-9,]+\.\d{2}) to (\$[0-9,]+\.\d{2})/;
@@ -366,7 +365,6 @@ export function shapeRead(row, level = "beginner", ctx = {}) {
     example: lines(exampleFor(row || {}, use)),
     teach: TEACH_LINE,
     recall: recallFor(row || {}, use, nums),
-    take: TAKE_LINE,
     path,
     id: row && row.id ? String(row.id) : "",
     sku: row && /^tcgcsv-\d+$/.test(String(row.sku || "")) ? String(row.sku) : "",
@@ -432,7 +430,7 @@ const SHAPE_CSS = `
 .em-guide{margin:0;width:117px;height:142px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;border-radius:18px;background:#F7F5F0}
 .em-guide img{width:117px;height:142px;object-fit:contain;background:transparent;display:block}
 .rs-tile{box-sizing:border-box;width:min(220px,100%);min-height:120px;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;border-radius:16px;background:#FFD23F;color:#161616;font:700 18px/1.2 var(--sans,Inter,sans-serif)}
-.rs-plain,.rs-teach,.rs-recall,.rs-take,.rs-pos{margin:0;overflow-wrap:anywhere;max-width:100%}
+.rs-plain,.rs-teach,.rs-recall,.rs-pos{margin:0;overflow-wrap:anywhere;max-width:100%}
 .rs-k{font-weight:700}
 .rs-block{background:#F7F5F0;border-radius:14px;padding:12px 14px;min-width:0}
 .rs-block h2{margin:0 0 6px;font:700 16px/1.3 var(--sans,Inter,sans-serif)}
@@ -529,7 +527,7 @@ export function renderReadShape(row, ctx = {}) {
     const label = level === "beginner" ? "Beginner" : level === "novice" ? "Novice" : "Advanced";
     return `<button type="button" data-level="${level}" aria-pressed="${level === "beginner" ? "true" : "false"}">${label}</button>`;
   }).join("");
-  return `<article id="read-shape" class="rs-shape" data-read-shape="1" data-level="beginner" data-id="${esc(base.id)}" data-sku="${esc(base.sku)}" data-name="${esc(base.name)}"><style>${SHAPE_CSS}</style><div class="rs-levels" role="group" aria-label="Level">${switches}</div>${face(base)}<p class="rs-plain"><span class="rs-k">In plain words:</span> ${esc(base.plain)}</p>${block("1 The numbers", base.numbers)}${readChartHtml(row && row.chart, row)}<div class="rs-numbers" hidden>${esc(numbersKey)}</div>${depths}<div class="rs-path">${pos ? `<p class="rs-pos">${esc(pos)}</p>` : ""}${next}</div><div class="rs-save"><p>Save to your collection. A calm return in 1, 3, or 7 days.</p><button type="button" data-return="1">1 day</button><button type="button" data-return="3">3 days</button><button type="button" data-return="7">7 days</button><p data-save-note></p></div>${teach}${recalls}<p class="rs-take">${esc(TAKE_LINE)}</p><script>${SHAPE_JS}</script></article>`;
+  return `<article id="read-shape" class="rs-shape" data-read-shape="1" data-level="beginner" data-id="${esc(base.id)}" data-sku="${esc(base.sku)}" data-name="${esc(base.name)}"><style>${SHAPE_CSS}</style><div class="rs-levels" role="group" aria-label="Level">${switches}</div>${face(base)}<p class="rs-plain"><span class="rs-k">In plain words:</span> ${esc(base.plain)}</p>${block("1 The numbers", base.numbers)}${readChartHtml(row && row.chart, row)}<div class="rs-numbers" hidden>${esc(numbersKey)}</div>${depths}<div class="rs-path">${pos ? `<p class="rs-pos">${esc(pos)}</p>` : ""}${next}</div><div class="rs-save"><p>Save to your collection. A calm return in 1, 3, or 7 days.</p><button type="button" data-return="1">1 day</button><button type="button" data-return="3">3 days</button><button type="button" data-return="7">7 days</button><p data-save-note></p></div>${teach}${recalls}<script>${SHAPE_JS}</script></article>`;
 }
 
 export function learningListCard(row) {
@@ -586,8 +584,7 @@ export function scoreRead(row, ctx = {}) {
   if (!html.includes(">Beginner<") || !html.includes(">Novice<") || !html.includes(">Advanced<") || !html.includes('data-level="beginner" aria-pressed="true"')) miss.push("levels");
   if (!textOf(html).includes(TEACH_LINE)) miss.push("teach");
   if (!shapes.every((s) => /\?$/.test(s.recall)) || new Set(shapes.map((s) => s.recall)).size !== 3) miss.push("recall");
-  if (!html.includes(TAKE_LINE)) miss.push("take");
-  const points = ["image", "plain", "blocks", "lines", "levels", "numbers", "teach", "recall", "take"];
+  const points = ["image", "plain", "blocks", "lines", "levels", "numbers", "teach", "recall"];
   const score = points.filter((p) => !miss.includes(p)).length;
   return { score, miss, html };
 }

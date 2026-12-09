@@ -18,7 +18,6 @@ export const SOURCE_VERDICTS = {
 // Empty on purpose. A blocked or needs-a-key source is not read from the network.
 export const FETCH_ALLOWLIST = [];
 
-export const TAKE_LINE = "A take is our read of the numbers, not advice.";
 export const DISCLAIMER = "Not financial advice. We are not a fiduciary. Past prices are not a forecast.";
 
 // Warning boundaries stated in the job. Confidence weights stay in the private rules file.
@@ -409,7 +408,7 @@ export function priceLedgerPublicHtml(item, ctx = {}) {
   const list = lines ? `<ol>${lines}</ol>` : "";
   const about = aboutLine(shown);
   const aboutHtml = about ? `<details class="pc-about"><summary>About these prices</summary><p>${esc(about)}</p></details>` : "";
-  return `<section class="pc-ledger" aria-label="Price check" data-pc="1"><style>${CSS}</style><h2>Price check</h2><p class="pc-take">${esc(TAKE_LINE)}</p>${list}${extra.join("")}${aboutHtml}<p class="pc-note">${esc(DISCLAIMER)}</p></section>`;
+  return `<section class="pc-ledger" aria-label="Price check" data-pc="1"><style>${CSS}</style><h2>Price check</h2>${list}${extra.join("")}${aboutHtml}<p class="pc-note">${esc(DISCLAIMER)}</p></section>`;
 }
 
 export function priceLedgerHtml(item, ctx = {}) {
@@ -433,7 +432,7 @@ export function priceLedgerHtml(item, ctx = {}) {
     extra.push(`<p>Catch'em price not on file, so the gap is not computed.</p>`);
   }
   const intro = item?.name ? `<p>${esc(item.name)}</p>` : `<p>Open a product to see each source beside the Catch'em price.</p>`;
-  return `<section class="pc-ledger" aria-label="Price check" data-pc="1"><style>${CSS}</style><h2>Price check</h2>${intro}<p class="pc-take">${esc(TAKE_LINE)}</p><ol>${lines}</ol>${extra.join("")}<p class="pc-note">${esc(DISCLAIMER)}</p></section>`;
+  return `<section class="pc-ledger" aria-label="Price check" data-pc="1"><style>${CSS}</style><h2>Price check</h2>${intro}<ol>${lines}</ol>${extra.join("")}<p class="pc-note">${esc(DISCLAIMER)}</p></section>`;
 }
 
 function renderRow(row) {

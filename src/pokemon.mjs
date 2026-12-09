@@ -456,8 +456,9 @@ export function tcgStoreUrl(card, cfg = AFF) {
   return affTcg(productLink(card), cfg.tcg);
 }
 // Both store links as two shop buttons with the disclosure under them.
-// Hidden when neither exists. "Buy on TCGplayer" and "Buy on eBay" are on the
-// allowed list in Catchem-data rules/advice-phrases.json (src/advice-rules.mjs).
+// Hidden when neither exists. The labels are "Find listings on TCGplayer" and
+// "Find listings on eBay" (Tyler, Dec 9, 2026): no "Paid link" label on the
+// buttons, and the one quiet disclosure is SHOP_NOTE under them.
 export const SHOP_NOTE = "Catch'em may earn a small commission, at no extra cost to you.";
 // Kept as the old short line so existing imports still resolve. The disclaimer
 // now sits on the listings figure, not under Buy: "A listing is not a sale."
@@ -467,7 +468,7 @@ export function storeLinksHtml(card, esc) {
   const ebay = ebaySearchUrl(card);
   if (!tcg && !ebay) return "";
   const bits = [];
-  if (tcg) bits.push(`<a class="shop-btn shop-tcg" href="${esc(tcg)}" rel="sponsored noopener" target="_blank">Buy on TCGplayer</a>`);
-  if (ebay) bits.push(`<a class="shop-btn shop-ebay" href="${esc(ebay)}" rel="sponsored noopener" target="_blank">Buy on eBay</a>`);
+  if (tcg) bits.push(`<a class="shop-btn shop-tcg" href="${esc(tcg)}" rel="sponsored noopener" target="_blank">Find listings on TCGplayer</a>`);
+  if (ebay) bits.push(`<a class="shop-btn shop-ebay" href="${esc(ebay)}" rel="sponsored noopener" target="_blank">Find listings on eBay</a>`);
   return `<div class="shop-block"><div class="shop-btns">${bits.join("")}</div><p class="shop-note">${SHOP_NOTE}</p></div>`;
 }

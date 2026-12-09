@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import {
   FETCH_ALLOWLIST,
   SOURCE_VERDICTS,
-  TAKE_LINE,
   DISCLAIMER,
   gapMath,
   money,
@@ -90,7 +89,7 @@ t("a wide gap lowers confidence in plain words", far.confidence.score === 4 && f
 t("missing rules do not invent a score", priceLedger(full, null, "2026-12-01").confidence.text === "Confidence rules are not on file.");
 
 const html = priceLedgerHtml(full, { rules, asOf: "2026-12-01" });
-t("the view carries the take line and the disclaimer", html.includes(TAKE_LINE) && html.includes(DISCLAIMER) && html.includes("$100.00") && html.includes("dated Dec 1"));
+t("the view carries the disclaimer and not the take line", !html.includes("A take is our read of the numbers, not advice.") && html.includes(DISCLAIMER) && html.includes("$100.00") && html.includes("dated Dec 1"));
 t("the view does not say No data", !/No data/i.test(html) && !/[\u2013\u2014]/.test(html));
 const empty = priceLedgerHtml(null);
 t("an empty view still names each missing source", ["Catch'em price not on file", "Collectr price not on file", "Shiny price not on file", "eBay sold not on file", "eBay listings counted not on file"].every((line) => empty.includes(line)));

@@ -1,7 +1,6 @@
 // Pack math on a sealed product page. Numbers come from data/derived/pack-math.json.
 // A missing row renders nothing. A row with no flag shows the math and no label.
 const FLAGS = new Set(["Break down read", "Sealed premium", "Near breakeven"]);
-const TAKE = "A take is our read of the numbers, not advice.";
 
 function esc(s) {
   return String(s ?? "")
@@ -91,7 +90,7 @@ export function renderPackMath(row) {
 <p>${looseBit}. The packs inside add up to ${esc(cash(total))}.</p>
 ${gapLine ? `<p>${esc(gapLine)}</p>` : ""}
 ${netLine ? `<p>${esc(netLine)}</p>` : ""}
-${flag ? `<p class="flag">${esc(flag)}</p><p>${esc(TAKE)}</p>` : ""}
+${flag ? `<p class="flag">${esc(flag)}</p>` : ""}
 <p class="muted">${esc(dateLine)}</p>
 </section>`;
 }

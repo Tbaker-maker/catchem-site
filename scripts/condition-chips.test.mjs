@@ -87,7 +87,7 @@ const heldPlayed = renderCard({
   conditionLadder: { asOf: "2026-10-17", printings: { "1st Edition Holofoil": { date: "2026-10-17", LP: 12, MP: 7 } } },
   priceCheck: true,
 });
-t("a held vintage card says the checking line once and has no chips", (heldPlayed.replace(/<p class="copy-fact">[\s\S]*?<\/p>/g, "").match(/Price being checked/g) || []).length === 1 && !heldPlayed.includes('class="cond-chip"') && heldPlayed.includes("1st Edition Holofoil") && heldPlayed.includes("Unlimited Holofoil") && heldPlayed.includes("Buy on TCGplayer") && heldPlayed.includes("Buy on eBay") && !heldPlayed.includes("$12.00") && !heldPlayed.includes("$237.50") && !heldPlayed.includes("$365.17") && !heldPlayed.includes("NM $"));
+t("a held vintage card says the checking line once and has no chips", (heldPlayed.replace(/<p class="copy-fact">[\s\S]*?<\/p>/g, "").match(/Price being checked/g) || []).length === 1 && !heldPlayed.includes('class="cond-chip"') && heldPlayed.includes("1st Edition Holofoil") && heldPlayed.includes("Unlimited Holofoil") && heldPlayed.includes("Find listings on TCGplayer") && heldPlayed.includes("Find listings on eBay") && !heldPlayed.includes("$12.00") && !heldPlayed.includes("$237.50") && !heldPlayed.includes("$365.17") && !heldPlayed.includes("NM $"));
 
 const plain = renderCard({
   id: "tcgcsv-87428",
