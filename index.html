@@ -100,7 +100,7 @@ a,a:visited,a:hover{color:var(--ink);text-decoration:underline;text-underline-of
 .fan-l{margin-top:clamp(22px,5vw,36px);transform:rotate(-7deg);transform-origin:center bottom;z-index:1}
 .fan-c{transform:rotate(0deg);transform-origin:center bottom;z-index:2}
 .fan-r{margin-top:clamp(22px,5vw,36px);transform:rotate(7deg);transform-origin:center bottom;z-index:1}
-.fan-card{position:relative;z-index:2;display:block;background:var(--paper);border:2.5px solid var(--ink);border-radius:22px;box-shadow:var(--shadow);padding:8px 8px 10px;color:var(--ink);text-decoration:none}
+.fan-card{position:relative;z-index:2;display:block;height:100%;background:var(--paper);border:2.5px solid var(--ink);border-radius:22px;box-shadow:var(--shadow);padding:8px 8px 10px;color:var(--ink);text-decoration:none}
 .fan-card:hover,.fan-card:visited,.fan-card:active{color:var(--ink);text-decoration:none}
 .fan-card .art{border-radius:14px;border:2px solid var(--ink);aspect-ratio:63 / 88;display:grid;place-items:center;overflow:hidden;background:var(--paper)}
 .fan-card .art img.fan-photo{width:100%;height:100%;object-fit:contain;display:block}
@@ -109,11 +109,18 @@ a,a:visited,a:hover{color:var(--ink);text-decoration:underline;text-underline-of
 .fan-slot.em-home{z-index:4}
 .em-fan{position:absolute;z-index:1;width:auto;height:46%;max-width:100%;aspect-ratio:1170 / 1416;left:50%;top:0;transform:translate(-50%,-74%);pointer-events:auto;border:0;background:transparent;object-fit:contain;object-position:center bottom}
 .em-fan.is-duck{animation:em-duck 2.2s ease-in forwards}
+@media (max-width:520px){.em-fan{transform:translate(-50%,-78%)}.em-fan.is-duck{animation-name:em-duck-phone}}
 @keyframes em-duck{
   0%{transform:translate(-50%,-74%)}
   16%{transform:translate(-50%,-62%)}
   72%{transform:translate(-50%,-62%)}
   100%{transform:translate(-50%,-74%)}
+}
+@keyframes em-duck-phone{
+  0%{transform:translate(-50%,-78%)}
+  16%{transform:translate(-50%,-66%)}
+  72%{transform:translate(-50%,-66%)}
+  100%{transform:translate(-50%,-78%)}
 }
 .chip{display:inline-flex;align-items:center;gap:3px;border-radius:999px;padding:3px 8px;margin-top:8px;font:700 12px/1.2 var(--sans);white-space:nowrap;color:var(--ink);border:1px solid var(--ink);max-width:100%}
 .chip small{font-weight:600;color:var(--ink)}
@@ -473,8 +480,9 @@ footer a{color:var(--ink);text-decoration:underline;text-underline-offset:2px;mi
   function fitEm(){
     var card=slot.querySelector(".fan-card");
     if(!card) return;
-    var cut=0.74;
-    var peek=Math.round(card.offsetHeight*0.33);
+    var cut=window.innerWidth<=520?0.78:0.74;
+    var frac=window.innerWidth<=520?0.25:0.33;
+    var peek=Math.round(card.offsetHeight*frac);
     if(peek<48) return;
     var h=Math.round(peek/cut);
     var w=Math.round(h*1170/1416);
