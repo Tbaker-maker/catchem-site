@@ -61,7 +61,7 @@ const premium = {
 };
 
 const flagged = renderPackMath(flagRow);
-t("a flag row shows the label and the take", flagged.includes("Break down read") && flagged.includes("A take is our read of the numbers, not advice."));
+t("a flag row shows the label and no take", flagged.includes("Break down read") && !flagged.includes("A take is our read"));
 t("a flag row shows packs, per pack, loose, total, gap, and net", flagged.includes("36 packs") && flagged.includes("$4.73") && flagged.includes("$5.74") && flagged.includes("$206.64") && flagged.includes("$36.22") && flagged.includes("21.3%") && flagged.includes("$148.27") && flagged.includes("$179.78"));
 t("the source line names TCGplayer market and the catalog day", flagged.includes("TCGplayer market, 2026-12-03."));
 t("the loose pack links to its page", flagged.includes('href="/p/me3-pack"'));

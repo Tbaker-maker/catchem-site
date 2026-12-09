@@ -1,8 +1,8 @@
-// Read shape: 9 structural points, three levels, Learning filter, wrapping chips.
+// Read shape: 8 structural points, three levels, Learning filter, wrapping chips.
 import { readFileSync } from "node:fs";
 import { renderFeed } from "../src/ui.mjs";
 import { rowsForView, switcherHtml } from "../src/feed-views.mjs";
-import { learningType, lessonPath, readSlug as readSlugOf, renderReadShape, scoreRead, shapeRead, TEACH_LINE, TAKE_LINE, textOf } from "../src/read-shape.mjs";
+import { learningType, lessonPath, readSlug as readSlugOf, renderReadShape, scoreRead, shapeRead, TEACH_LINE, textOf } from "../src/read-shape.mjs";
 
 let fail = 0;
 const t = (name, cond) => { console.log(`${cond ? "  ok " : " FAIL"} ${name}`); if (!cond) fail++; };
@@ -52,7 +52,7 @@ const rows = [move, grading, market, destruction, lesson, fact];
 
 for (const row of [move, grading, market, destruction, lesson, fact]) {
   const scored = scoreRead(row, { rows });
-  t(`${row.id} scores 9`, scored.score === 9 && scored.miss.length === 0);
+  t(`${row.id} scores 8`, scored.score === 8 && scored.miss.length === 0);
 }
 
 t("numbers box is the same at every level", ["beginner", "novice", "advanced"].map((level) => shapeRead(move, level, { rows }).numbers.join("|")).every((line, _, all) => line === all[0]));
@@ -65,8 +65,8 @@ const html = renderReadShape(move, { rows });
 t("teach line is exact", textOf(html).includes(TEACH_LINE));
 const body = textOf(html);
 const recall = shapeRead(move, "beginner", { rows }).recall;
-t("shape order ends with the teach line, the recall, then the take", body.indexOf("In plain words:") < body.indexOf("1 The numbers") && body.indexOf("1 The numbers") < body.indexOf("2 What this means") && body.indexOf("2 What this means") < body.indexOf("3 The example") && body.indexOf("3 The example") < body.indexOf(TEACH_LINE) && body.indexOf(TEACH_LINE) < body.indexOf(recall) && body.indexOf(recall) < body.indexOf(TAKE_LINE));
-t("take line closes the read", html.trimEnd().includes(TAKE_LINE) && html.indexOf(TAKE_LINE) > html.indexOf("In plain words:"));
+t("shape order ends with the teach line, then the recall", body.indexOf("In plain words:") < body.indexOf("1 The numbers") && body.indexOf("1 The numbers") < body.indexOf("2 What this means") && body.indexOf("2 What this means") < body.indexOf("3 The example") && body.indexOf("3 The example") < body.indexOf(TEACH_LINE) && body.indexOf(TEACH_LINE) < body.indexOf(recall));
+t("the take line is not on the read", !html.includes("A take is our read") && !body.includes("A take is our read") && !html.includes("rs-take"));
 t("beginner is the default", html.includes('data-level="beginner" aria-pressed="true"'));
 t("a printing spread does not print the stray percent", !html.includes("99999") && !html.includes("Up "));
 t("a site mark is one paper guide, not a yellow tile", renderReadShape(market, { rows }).includes('class="em-guide"') && renderReadShape(market, { rows }).includes("background:#F7F5F0") && !renderReadShape(market, { rows }).includes('class="rs-tile"') && !renderReadShape(market, { rows }).includes('class="rs-face"') && (renderReadShape(market, { rows }).match(/class="em-guide"/g) || []).length === 1);
@@ -77,7 +77,7 @@ const path = lessonPath(rows, move.id);
 t("path length is 3 to 5", path.total >= 3 && path.total <= 5 && path.next && path.next.id);
 t("a market read names the part left out of the buckets", renderReadShape(market, { rows }).includes("3 not in those counts"));
 const broken = scoreRead({ id: "broken-sample", name: "Broken week", receipt: { priced: 5, up: 4, down: 3, flat: 1 } }, { rows });
-t("buckets past the counted total are withheld", broken.score === 9 && broken.html.includes("so the total is withheld"));
+t("buckets past the counted total are withheld", broken.score === 8 && broken.html.includes("so the total is withheld"));
 
 const src = readFileSync(new URL("../src/read-shape.mjs", import.meta.url), "utf8");
 t("chips wrap at 1280 and 1920", src.includes("overflow-x:hidden") && src.includes("max-width:100%") && src.includes("overflow-wrap:anywhere") && src.includes("white-space:normal") && !src.includes("white-space:nowrap") && !src.includes("min-width:1280") && !src.includes("min-width:1920") && !src.includes("$152.98 30.8% 7d") && !src.includes("$3,010.39 569.7% 1y"));

@@ -28,7 +28,7 @@ t("no ISO dates and no separate start or end date rows when both prices show", !
 t("source shown once in plain words, with the price lag", (nb.match(/class="source-line"/g) || []).length === 1 && nb.includes("Source: TCGplayer market prices, published the day before the date shown.") && nb.includes("published the day before the date shown") && !/tcgcsv/i.test(nb));
 t("fee note gives gross and net at 13%", nb.includes("13% selling fee") && nb.includes("+569.7% gross") && /\+\d+\.\d% net/.test(nb));
 t("numbers block links to the definitions page", nb.includes('href="/definitions"'));
-t("the take note is kept", nb.includes("A take is our read of the numbers, not advice."));
+t("the take note is gone", !nb.includes("A take is our read of the numbers, not advice.") && !nb.includes("take-foot"));
 const noStart = numbersBlock({ ...card, fromPrice: undefined, startPrice: undefined, toPrice: undefined });
 t("no start price: date row is shown in words, never an invented price", noStart.includes("<b>Start date</b> Dec 4, 2025") && !noStart.includes("<b>Start price</b>") && !noStart.includes("selling fee"));
 
@@ -49,7 +49,7 @@ const facts = {
 const sheet = readSheet({ id: "high-tcgcsv-1", name: "Lugia", set: "Plasma Storm" }, { facts, reads: [] });
 t("artist is labelled", sheet.includes("Illustrated by Toyste Beach"));
 t("high and low heading carries both years", sheet.includes("High and low, Dec 4, 2025 to Dec 2, 2026"));
-t("every read carries the price lag, the take note and the definitions link", sheet.includes("published the day before the date shown") && sheet.includes("A take is our read of the numbers, not advice.") && sheet.includes('href="/definitions"'));
+t("every read carries the price lag and the definitions link, and no take note", sheet.includes("published the day before the date shown") && !sheet.includes("A take is our read of the numbers, not advice.") && sheet.includes('href="/definitions"'));
 t("similar card pictures use the served path and a tidy fallback tile", sheet.includes("/data/editor/tcg/bw8/137_hires.png") && sheet.includes("rd-ph") && scanSrc("/img/bw8/137") === "/data/editor/tcg/bw8/137_hires.png" && scanSrc("https://x.test/a.png") === "https://x.test/a.png");
 t("a rising read keeps the pattern with its definition", sheet.includes("Pattern track record") && sheet.includes("This describes a group, not this product."));
 const fallSheet = readSheet({ id: "high-tcgcsv-1", name: "Lugia", set: "Plasma Storm", changePct: -41.2 }, { facts, reads: [] });

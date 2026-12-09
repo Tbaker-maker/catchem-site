@@ -413,8 +413,8 @@ a.rd-mom:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
 @media(min-width:800px){.rd-cards{grid-template-columns:1fr 1fr}.rd-cards .rd-card[data-bd="similar"]{grid-column:1 / -1}.rd-sims{flex-direction:row;flex-wrap:wrap}}
 </style>`;
 
-// Said once on every read: the one-line price lag, the take note and the link to the definitions page.
-export const READ_FOOT = `<p class="rd-foot muted" style="margin:12px 0;font-size:13px;line-height:1.45">${esc("TCGplayer market prices are published the day before the date shown. A take is our read of the numbers, not advice.")} <a href="/definitions">What these terms mean</a></p>`;
+// Said once on every read: the one-line price lag and the link to the definitions page.
+export const READ_FOOT = `<p class="rd-foot muted" style="margin:12px 0;font-size:13px;line-height:1.45">${esc("TCGplayer market prices are published the day before the date shown.")} <a href="/definitions">What these terms mean</a></p>`;
 
 // ---- The numbers table. One order on every read. A row with no figure is left out, never a hyphen.
 export const FEE_RATE = 0.13;

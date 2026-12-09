@@ -2,8 +2,6 @@ import { readFileSync } from "node:fs";
 import {
   FETCH_ALLOWLIST,
   SOURCE_VERDICTS,
-  TAKE_LINE,
-  DISCLAIMER,
   gapMath,
   money,
   priceLedger,
@@ -90,7 +88,7 @@ t("a wide gap lowers confidence in plain words", far.confidence.score === 4 && f
 t("missing rules do not invent a score", priceLedger(full, null, "2026-12-01").confidence.text === "Confidence rules are not on file.");
 
 const html = priceLedgerHtml(full, { rules, asOf: "2026-12-01" });
-t("the view carries the take line and the disclaimer", html.includes(TAKE_LINE) && html.includes(DISCLAIMER) && html.includes("$100.00") && html.includes("dated Dec 1"));
+t("the view carries neither the take line nor the disclaimer", !html.includes("A take is our read of the numbers, not advice.") && !html.includes("Not financial advice. We are not a fiduciary. Past prices are not a forecast.") && html.includes("$100.00") && html.includes("dated Dec 1"));
 t("the view does not say No data", !/No data/i.test(html) && !/[\u2013\u2014]/.test(html));
 const empty = priceLedgerHtml(null);
 t("an empty view still names each missing source", ["Catch'em price not on file", "Collectr price not on file", "Shiny price not on file", "eBay sold not on file", "eBay listings counted not on file"].every((line) => empty.includes(line)));
@@ -108,8 +106,8 @@ const quietPub = priceLedgerPublicHtml({
   name: "Quiet card",
   catchem: { price: 10, date: "2026-12-01", label: "TCGplayer market" },
 }, { asOf: "2026-12-01", quiet: true });
-t("a quiet public view drops the take line and the disclaimer", !quietPub.includes(TAKE_LINE) && !quietPub.includes(DISCLAIMER) && quietPub.includes("Price check") && quietPub.includes("$10.00"));
-t("the default public view keeps the take line and the disclaimer", pub.includes(TAKE_LINE) && pub.includes(DISCLAIMER));
+t("a quiet public view drops the take line and the disclaimer", !quietPub.includes("A take is our read of the numbers, not advice.") && !quietPub.includes("Not financial advice. We are not a fiduciary. Past prices are not a forecast.") && quietPub.includes("Price check") && quietPub.includes("$10.00"));
+t("the default public view drops the take line and the disclaimer too", !pub.includes("A take is our read of the numbers, not advice.") && !pub.includes("Not financial advice. We are not a fiduciary. Past prices are not a forecast."));
 const both = priceLedgerPublicHtml({
   id: "both",
   catchem: { price: 100, date: "2026-12-01", label: "TCGplayer market" },

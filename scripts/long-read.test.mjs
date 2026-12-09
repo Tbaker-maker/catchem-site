@@ -95,7 +95,7 @@ t("spread names eBay asks", numbersBlock(spread).includes("eBay asks"));
 t("spread has no chart", readChartHtml(spread) === "");
 t("askmove shows both ask dates and the market price", numbersBlock(askmove).includes("$333.00") && numbersBlock(askmove).includes("$334.99") && numbersBlock(askmove).includes("$320.44") && numbersBlock(askmove).includes("2026-10-10") && numbersBlock(askmove).includes("TCGplayer market"));
 t("askmove chart marks both dates and hides ranges without two points", readChartHtml(askmove).includes('data-marks="2026-10-10,2026-10-11"') && readChartHtml(askmove).includes('data-range="All"') && !readChartHtml(askmove).includes('data-range="30D"'));
-t("mover shows the take label and footer", numbersBlock(mover).includes("Trending up") && numbersBlock(mover).includes("A take is our read of the numbers, not advice.") && numbersBlock(mover).indexOf("Trending up") < numbersBlock(mover).indexOf("The numbers"));
+t("mover shows the take label and no take footer", numbersBlock(mover).includes("Trending up") && !numbersBlock(mover).includes("A take is our read of the numbers, not advice.") && numbersBlock(mover).indexOf("Trending up") < numbersBlock(mover).indexOf("The numbers"));
 t("mover shows start and end", numbersBlock(mover).includes("$10.60") && numbersBlock(mover).includes("$22.93") && numbersBlock(mover).includes("2026-10-03"));
 t("a missing day is not one segment", splitDated([{ date: "2026-10-03", ask: 10.6 }, { date: "2026-10-10", ask: 22.93 }], "ask").length === 2);
 t("streak lists every day", ["2026-10-05", "2026-10-06", "2026-10-07", "2026-10-08", "2026-10-09", "2026-10-10", "2026-10-11"].every((day) => numbersBlock(streak).includes(day)));
