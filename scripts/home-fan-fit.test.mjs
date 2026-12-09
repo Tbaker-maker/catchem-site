@@ -92,6 +92,11 @@ for (const view of views) {
     const problems = [];
     const cards = [...document.querySelectorAll(".fan-card")];
     if (cards.length !== 3) problems.push("card count " + cards.length);
+    if (cards.length === 3) {
+      const hs = cards.map((c) => c.offsetHeight), ws = cards.map((c) => c.offsetWidth);
+      if (Math.max(...hs) - Math.min(...hs) > 1) problems.push("card heights differ " + hs.join("/"));
+      if (Math.max(...ws) - Math.min(...ws) > 1) problems.push("card widths differ " + ws.join("/"));
+    }
     const samples = (el) => {
       const r = el.getBoundingClientRect();
       const pts = [];
