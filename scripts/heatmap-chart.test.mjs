@@ -53,6 +53,16 @@ const doc = {
 
 const page = brandPageFromDoc(doc);
 
+// The fixture data date is months after the last median month, so that month
+// is finished and keeps the month end heading.
+t("a finished month keeps the month end heading", page.includes("<h1>Month end market.</h1>"));
+
+// The same page with the data date inside the last median month: that month
+// is still running, so the heading and the median note say so far, with the
+// as-of date, and never month end. The chart view adds no wording of its own.
+const running = brandPageFromDoc({ ...doc, asOf: "2026-06-15" });
+t("a running month heads the page as so far, never month end", running.includes("<h1>June so far.</h1>") && !running.includes("Month end market.") && running.includes("Jun 2026 so far, sealed market median -20.0%. TCGplayer market, Jun 15, 2026."));
+
 // The switch: grid is the default, chart is one tap away, charts start hidden.
 t("view switch renders with grid on", page.includes('id="heat-view-grid" class="bv-view-btn is-on" aria-pressed="true"') && page.includes('id="heat-view-chart" class="bv-view-btn" aria-pressed="false"') && page.includes('aria-label="Heatmap view"'));
 t("charts start hidden and the grid does not", page.includes('<div class="bv-charts" id="heat-charts" hidden>') && page.includes('<div class="bv-scroll">'));

@@ -1,7 +1,8 @@
 import { ROOT_CSS, LEGACY_HEAT_CSS } from "./design.mjs";
 import { TOKENS } from "./design.mjs";
 // Sealed Market Pulse heatmap and the share cards that use the same mark.
-// Prices are month end TCGplayer market figures on file. Nothing here is filled in.
+// Prices are TCGplayer market figures on file. A finished month is its month
+// end figure; the month still running is the latest reading, labelled so far.
 
 import { ALLOWED_IMAGE_HOSTS, allowedImageUrl, BRAND } from "./brand.mjs";
 import { sealedCutoutSrc } from "./catalogue-image.mjs";
@@ -386,6 +387,40 @@ function monthLabel(ym) {
   return MONTHS[Number(m) - 1] + " " + String(y);
 }
 
+// The last day of a YYYY-MM month as a YYYY-MM-DD string, from the calendar
+// alone. Never the clock: every date here comes from the data file.
+function monthEndIso(ym) {
+  const month = String(ym || "").slice(0, 7);
+  const y = Number(month.slice(0, 4));
+  const m = Number(month.slice(5, 7));
+  if (!y || !(m >= 1 && m <= 12)) return "";
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return month + "-" + String(last).padStart(2, "0");
+}
+
+// A month is still in progress when the data date falls inside it, before its
+// last day. A data date on the last day, or in a later month, closes it, and
+// a missing data date claims nothing either way.
+export function monthInProgress(ym, asOf) {
+  const iso = isoAsOf(asOf);
+  const month = String(ym || "").slice(0, 7);
+  if (!iso || !/^\d{4}-\d{2}$/.test(month)) return false;
+  if (iso.slice(0, 7) !== month) return false;
+  return iso < monthEndIso(month);
+}
+
+const MONTHS_FULL = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+// The page heading. A finished month keeps the month end framing. The month
+// still running is named as so far, never as month end.
+export function marketHeading(lastYm, asOf) {
+  if (monthInProgress(lastYm, asOf)) {
+    const m = Number(String(lastYm).slice(5, 7));
+    return (MONTHS_FULL[m - 1] || "") + " so far.";
+  }
+  return "Month end market.";
+}
+
 // Phone headers: the full "Dec 2026" on desktop, and on phones a short stack, month over two digit
 // year, that sticks just right of the sticky Product column so the month stays readable when the
 // column slides under it. A stack that cannot fit whole in the visible part of its column is hidden.
@@ -506,8 +541,8 @@ export function heatmapHtml(rows = PULSE_SAMPLE, opts = {}) {
       const readDay = c.readAt || c.priceDate || "";
       const srcBits = [];
       const rawSource = String(c.priceSource || "");
-      if (mirrored) srcBits.push("Outside price file");
-      else if (/tcgcsv-daily|tcgsv-daily|archived-market/i.test(rawSource)) srcBits.push("Nightly price file");
+      if (mirrored) srcBits.push("Archived TCGplayer market");
+      else if (/tcgcsv-daily|tcgsv-daily|archived-market/i.test(rawSource)) srcBits.push("TCGplayer market");
       else if (rawSource) srcBits.push(rawSource);
       if (readDay) srcBits.push("read " + prettyDay(readDay));
       if (c.listingsCount != null && Number.isFinite(Number(c.listingsCount))) {
@@ -576,6 +611,9 @@ export function heatmapHtml(rows = PULSE_SAMPLE, opts = {}) {
       <span class="bv-swatch bv-swatch-empty" aria-hidden="true"></span>
       <span class="bv-legend-lab">No reading</span>
     </div>`;
+  const medLead = monthInProgress(last.ym, asOf)
+    ? `${esc(monthLabel(last.ym))} so far, sealed market median ${esc(medText)}`
+    : `${esc(monthLabel(last.ym))} sealed market median ${esc(medText)}`;
   return `<section class="bv-card" id="heat">
     ${tools}
     <div class="bv-scroll">
@@ -583,7 +621,7 @@ export function heatmapHtml(rows = PULSE_SAMPLE, opts = {}) {
     </div>
     ${charts}
     ${legend}
-    <p class="bv-note">${esc(monthLabel(last.ym))} sealed market median ${esc(medText)}. ${sourceBit}. A month with no price of its own says No reading. A repeated price stays out of the median. A month before release is blank. These rows are on file.</p>
+    <p class="bv-note">${medLead}. ${sourceBit}. A month with no price of its own says No reading. A repeated price stays out of the median. A month before release is blank. These rows are on file.</p>
   </section>`;
 }
 
@@ -708,7 +746,7 @@ export const BRAND_CSS = `
 
 
 
-export const MIRROR_NOTE = "Pulse history before Oct 14, 2026 comes from an outside price file. Each point shows its source and the date we read it.";
+export const MIRROR_NOTE = "Pulse history before Oct 14, 2026 comes from archived TCGplayer market prices. Each point shows its source and the date we read it.";
 export const SITE_FOOTER = "Prices and counts are informational. Each number shows its source and date.";
 
 export function rowsFromPulseDoc(doc) {
@@ -794,7 +832,7 @@ export function brandPageFromDoc(doc, opts = {}) {
     lines: lineRows.map((row) => monthLabel(row.ym) + " " + (row.pct == null ? "not published" : pctLabel(row.pct))),
     source,
     date: prettyDay(asOf),
-    href: "https://catchemtcg.com/sealed-pulse",
+    href: "https://catchemtcg.com/heatmap",
   };
   const lead = use[0];
   const leadCells = lead && lead.cells ? lead.cells : [];
@@ -810,7 +848,7 @@ export function brandPageFromDoc(doc, opts = {}) {
     lines: ["Month change " + leadChange],
     source,
     date: prettyDay(asOf),
-    href: "https://catchemtcg.com/sealed-pulse",
+    href: "https://catchemtcg.com/heatmap",
   };
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sealed Market Pulse</title><style>${ROOT_CSS}${BRAND_CSS}
 .bv-skip{position:absolute;left:8px;top:-60px;z-index:1000;background:var(--paper);color:var(--ink);padding:8px 12px;border-radius:6px}
@@ -827,7 +865,7 @@ ${brandBand(asOf)}
 </nav>
 <main id="main" tabindex="-1">
 <p class="bv-kicker">Sealed Market Pulse</p>
-<h1>Month end market.</h1>
+<h1>${esc(marketHeading(last.ym, asOf))}</h1>
 <p class="bv-src">${esc(source)}.</p>
 ${heat}
 <p class="bv-note">${esc(MIRROR_NOTE)}</p>
@@ -1172,7 +1210,10 @@ export function brandShareSvg(card) {
     const row = second ? i - Math.ceil(lines.length / 2) : i;
     return `<text x="${x}" y="${lineStart + row * 52}" fill="${BRAND.ink}" font-family="${BRAND.font}" font-size="36">${esc(line)}</text>`;
   }).join("");
-  const titleHtml = titleLines.map((line, i) => `<tspan x="72" y="${titleY + i * titleLead}">${esc(line)}</tspan>`).join("");
+  // A wrapped line keeps its trailing space in the text, so a title read as
+  // plain text (a screen reader, a text crawl) keeps its words apart instead
+  // of running the last word of one line into the first of the next.
+  const titleHtml = titleLines.map((line, i) => `<tspan x="72" y="${titleY + i * titleLead}">${esc(line)}${i < titleLines.length - 1 ? " " : ""}</tspan>`).join("");
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080" role="img">
 <title>${esc(card.title)}</title>
@@ -1202,7 +1243,7 @@ export function pulseShareCard() {
     lines: MARKET_MEDIAN.map((row) => monthLabel(row.ym) + " " + pctLabel(row.pct)),
     source: SOURCE,
     date: prettyDay(AS_OF),
-    href: "https://catchemtcg.com/sealed-pulse",
+    href: "https://catchemtcg.com/heatmap",
   };
 }
 
@@ -1226,7 +1267,7 @@ export function sealedShareCard() {
     lines: ["Month change " + pctLabel(oct.pct)],
     source: SOURCE,
     date: prettyDay(AS_OF),
-    href: "https://catchemtcg.com/sealed-pulse",
+    href: "https://catchemtcg.com/heatmap",
   };
 }
 
