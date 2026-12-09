@@ -3,7 +3,7 @@
 import { DESIGN_CSS, itemTile, sparkPoints, localImageUrl } from "./design.mjs";
 import { allowedImageUrl } from "./brand.mjs";
 import { tcgPid, noPublicCardPhoto } from "./catalogue-image.mjs";
-import { learningType, learningListCard } from "./read-shape.mjs";
+import { learningType, learningListCard, readSlug } from "./read-shape.mjs";
 import { splitReadHeadline } from "./display-name.mjs";
 
 export const SWITCH_VIEWS = [
@@ -204,11 +204,23 @@ function safeHttp(value) {
 function readHref(row) {
   const view = String(row && row.view || "");
   if ((view === "reads" || view === "facts" || view === "patterns") && row && row.id) {
-    return "/feed/r/" + encodeURIComponent(String(row.id));
+    return "/feed/r/" + encodeURIComponent(readSlug(row));
   }
   const href = safeHttp(row && row.href);
   if (href.startsWith("/")) return href;
-  return row && row.id ? "/feed/r/" + encodeURIComponent(String(row.id)) : "";
+  return row && row.id ? "/feed/r/" + encodeURIComponent(readSlug(row)) : "";
+}
+
+// A /feed/r/ key can be the read's public slug or its legacy internal id.
+// Both resolve to the same row; new links only ever print the slug.
+export function findReadRow(rows, key) {
+  const want = String(key || "");
+  if (!want) return null;
+  for (const row of rows || []) {
+    if (!row) continue;
+    if (String(row.id) === want || String(row.slug || "") === want || readSlug(row) === want) return row;
+  }
+  return null;
 }
 
 export function sparkForTile(points) {

@@ -6,7 +6,7 @@ import { handleShareCard } from "./share-card.mjs";
 import { handleFrame } from "./return-share.mjs";
 import { feedShareButton, handleReturnVisit } from "./return-visit.mjs";
 import { isFeedPath, loadLatestFeed, redirectPath } from "./feed.mjs";
-import { feedRedirect } from "./feed-views.mjs";
+import { feedRedirect, findReadRow } from "./feed-views.mjs";
 import { buildFeedViews } from "./feed-rows.mjs";
 import { itemReadBlock } from "./item-read.mjs";
 import { applyLeadWindow, pricedChange } from "./read-sheet.mjs";
@@ -731,7 +731,7 @@ export async function renderPath(pathname, fetchImpl = fetch, opts = {}) {
       loadJson("releases.json", fetchImpl).catch(() => null),
     ]);
     const viewData = buildFeedViews({ reads: signed.reads, movers: moversDoc, releases: releasesDoc, asOf: bundle?.asOf });
-    viewData.views.top.count = feedReads(signed).length;
+    viewData.views.top.count = viewData.rows.length;
     const freshBundle = { ...signed, viewRows: viewData.rows, views: viewData.views };
     const diveMap = await loadDiveIndex(fetchImpl).catch(() => ({ ids: [], byTcgcsv: {} }));
     if (path === "/feed/lead.json") {
@@ -754,7 +754,9 @@ export async function renderPath(pathname, fetchImpl = fetch, opts = {}) {
     }
     const id = path.startsWith("/feed/r/") ? decodeURIComponent(path.slice("/feed/r/".length)) : "";
     if (id) {
-      const readYear = readYearEarly;
+      const openedRow = findReadRow(freshBundle.reads, id);
+      const canonicalId = openedRow ? String(openedRow.id) : id;
+      const readYear = canonicalId !== id ? await readYearFor(canonicalId, fetchImpl) : readYearEarly;
       const slug = String(readYear?.meta?.setSlug || "");
       let logo = "";
       let rotation = null;
@@ -774,21 +776,21 @@ export async function renderPath(pathname, fetchImpl = fetch, opts = {}) {
           rotation = { mark: row.mark || "", status: row.status || "", asOf, until: daysLeft != null && daysLeft >= 0 ? until : "", daysLeft: daysLeft != null && daysLeft >= 0 ? daysLeft : null };
         }
       }
-      const factsP = loadReadFacts(id, fetchImpl);
+      const factsP = loadReadFacts(canonicalId, fetchImpl);
       const sparkP = /^[a-z0-9-]+$/.test(slug) ? loadSetIndexes(slug, fetchImpl).catch(() => null) : null;
       let facts = await factsP;
       if (facts && facts.setMomentum) facts = applySetSpark(facts, slug, sparkP ? await sparkP : null);
       if (!rotation && facts?.rotation && (facts.rotation.mark || facts.rotation.status)) rotation = { mark: facts.rotation.mark || "", status: facts.rotation.status || "", asOf: facts.rotation.asOf || "", until: "", daysLeft: null };
       let pageBundle = freshBundle;
-      const opened = (freshBundle.reads || []).find((row) => row && String(row.id) === String(id));
+      const opened = openedRow;
       if (opened && !(Number(opened.fromPrice) > 0)) {
         const side = await loadJson("feed/read-synth.json", fetchImpl).catch(() => null);
-        const next = applyLeadWindow(opened, side?.receipts?.[id]);
+        const next = applyLeadWindow(opened, side?.receipts?.[canonicalId]);
         if (next !== opened && Number(next.fromPrice) > 0) {
           pageBundle = { ...freshBundle, reads: (freshBundle.reads || []).map((row) => (row && row.id === id ? next : row)) };
         }
       }
-      return feedPage(renderFeed(pageBundle, id, stamp, { ...withDive, page: "read", readYear, logo, rotation, facts }));
+      return feedPage(renderFeed(pageBundle, canonicalId, stamp, { ...withDive, page: "read", readYear, logo, rotation, facts }));
     }
     return feedPage(renderFeed(freshBundle, "", stamp, { ...withDive, view: opts.view || "" }));
   }

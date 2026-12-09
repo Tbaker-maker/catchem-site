@@ -42,6 +42,7 @@ t("viewOf puts a quiet pathway in patterns", viewOf(reads.reads[5]) === "pattern
 
 const built = buildFeedViews({ reads: reads.reads, movers, releases, asOf: day });
 t("counts match the rows", ["facts", "movers", "reads", "patterns", "releases", "news"].every((id) => built.views[id].count === built.rows.filter((r) => r.view === id).length));
+t("top count is the rows drawn, not the reads file length", built.views.top.count === built.rows.length);
 t("movers count is the four lists, each id once", built.views.movers.count === 3);
 t("releases count is the file length", built.views.releases.count === 2);
 t("an empty view does not ship", buildFeedViews({ reads: [], movers: null, releases: null, asOf: day }).views.facts.ship === false);
