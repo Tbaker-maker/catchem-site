@@ -103,6 +103,13 @@ const pub = priceLedgerPublicHtml({
 t("a public product hides blocked missing lines", !pub.includes("Shiny price not on file") && !pub.includes("Collectr price not on file") && !pub.includes("eBay sold not on file"));
 t("the About control names the hidden sources", pub.includes("About these prices") && pub.includes("Collectr, Shiny and eBay sold prices aren't shown because their terms don't allow automated reading."));
 t("one source has no gap and no empty confidence line", pub.includes("$10.00") && !pub.includes("<h3>Gaps</h3>") && !pub.includes("Confidence rules are not on file"));
+const quietPub = priceLedgerPublicHtml({
+  id: "quiet",
+  name: "Quiet card",
+  catchem: { price: 10, date: "2026-12-01", label: "TCGplayer market" },
+}, { asOf: "2026-12-01", quiet: true });
+t("a quiet public view drops the take line and the disclaimer", !quietPub.includes(TAKE_LINE) && !quietPub.includes(DISCLAIMER) && quietPub.includes("Price check") && quietPub.includes("$10.00"));
+t("the default public view keeps the take line and the disclaimer", pub.includes(TAKE_LINE) && pub.includes(DISCLAIMER));
 const both = priceLedgerPublicHtml({
   id: "both",
   catchem: { price: 100, date: "2026-12-01", label: "TCGplayer market" },
