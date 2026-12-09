@@ -95,12 +95,12 @@ a,a:visited,a:hover{color:var(--ink);text-decoration:underline;text-underline-of
    The middle card sits highest. The side cards sit lower, like a hand of cards. */
 .wall{position:relative;margin:8px 0 0}
 .wall:empty{display:none}
-.fan{position:relative;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:18px 14px;width:100%;max-width:980px;margin:0 auto;padding:clamp(120px,22vw,220px) 8px 0;height:auto}
-.fan-slot{position:relative;flex:1 1 0;min-width:0;max-width:300px}
-.fan-l{margin-top:clamp(22px,5vw,36px);transform:rotate(-7deg);transform-origin:center bottom;z-index:1}
+.fan{position:relative;display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch;gap:18px 14px;width:100%;max-width:980px;margin:0 auto;padding:clamp(120px,22vw,220px) 8px 0;height:auto}
+.fan-slot{position:relative;flex:1 1 0;min-width:0;max-width:300px;display:flex}
+.fan-l{transform:translateY(clamp(22px,5vw,36px)) rotate(-7deg);transform-origin:center bottom;z-index:1}
 .fan-c{transform:rotate(0deg);transform-origin:center bottom;z-index:2}
-.fan-r{margin-top:clamp(22px,5vw,36px);transform:rotate(7deg);transform-origin:center bottom;z-index:1}
-.fan-card{position:relative;z-index:2;display:block;height:100%;background:var(--paper);border:2.5px solid var(--ink);border-radius:22px;box-shadow:var(--shadow);padding:8px 8px 10px;color:var(--ink);text-decoration:none}
+.fan-r{transform:translateY(clamp(22px,5vw,36px)) rotate(7deg);transform-origin:center bottom;z-index:1}
+.fan-card{position:relative;z-index:2;display:block;flex:1 1 0;min-width:0;background:var(--paper);border:2.5px solid var(--ink);border-radius:22px;box-shadow:var(--shadow);padding:8px 8px 10px;color:var(--ink);text-decoration:none}
 .fan-card:hover,.fan-card:visited,.fan-card:active{color:var(--ink);text-decoration:none}
 .fan-card .art{border-radius:14px;border:2px solid var(--ink);aspect-ratio:63 / 88;display:grid;place-items:center;overflow:hidden;background:var(--paper)}
 .fan-card .art img.fan-photo{width:100%;height:100%;object-fit:contain;display:block}
@@ -126,7 +126,7 @@ a,a:visited,a:hover{color:var(--ink);text-decoration:underline;text-underline-of
 .chip small{font-weight:600;color:var(--ink)}
 .chip.mv-up{background:var(--heat-up);color:var(--ink)}
 .chip.mv-down{background:var(--heat-down);color:var(--ink)}
-.wall-src{position:static;flex:1 0 100%;margin:14px 0 0;color:var(--dim);font:500 13px/1.3 var(--sans);text-align:center}
+.wall-src{position:static;flex:1 0 100%;margin:calc(14px + clamp(22px,5vw,36px)) 0 0;color:var(--dim);font:500 13px/1.3 var(--sans);text-align:center}
 .pack-tease{margin:14px 0 0;text-align:center}
 .pack-tease a{font:800 1.15rem/1.2 var(--display);color:var(--ink)}
 @media (max-width:380px){.fan{gap:14px 8px;padding-inline:2px}.fan-card{padding:6px}.fan-card .price{font-size:.92rem}.chip{font-size:11px;padding:2px 6px}}
@@ -151,7 +151,6 @@ a,a:visited,a:hover{color:var(--ink);text-decoration:underline;text-underline-of
   .lede{font-size:17px;margin-bottom:24px}
   .hero-search{max-width:520px}
   .fan{max-width:none}
-  .fan-l,.fan-r{margin-top:28px}
   .fan-card .price{font-size:1.2rem}
   .fan-card .nm{font-size:.88rem}
 }
