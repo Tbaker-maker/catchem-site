@@ -20,7 +20,7 @@ t("waiting factors named in About", /Pack destruction range/.test(free));
 const strip = (h) => h.replace(/<style>[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, " ");
 const BANNED = banGuard("sealed-rating");
 t("copy clean", !BANNED.test(strip(paid)) && !BANNED.test(strip(free)));
-t("says not advice", /not advice/.test(free));
+t("no advice disclaimer", !/not advice/.test(free) && !/not advice/.test(paid) && !/not advice/.test(open));
 t("no verdict row explains why", /Not enough same-type/.test(sealedRatingPanel({ ...row, verdict: null, factors: {} }, doc)));
 t("facts list is plain text", sealedFacts(row).every((f) => !/[<>]/.test(f)));
 t("no row no panel", sealedRatingPanel(null, doc) === "");

@@ -16,7 +16,7 @@ t("premium has bars in order", (paid.match(/class="bar"/g) || []).length === 3 &
 t("held row shows no verdict", !/Priced/.test(ratingPanel({ ...row, check: true, verdict: null }, doc, { premium: true })));
 const BANNED = banGuard("card-rating");
 t("copy clean", !BANNED.test(paid.replace(/<[^>]+>/g, " ")) && !BANNED.test(free.replace(/<[^>]+>/g, " ")));
-t("says not advice", /not advice/.test(free));
+t("no advice disclaimer", !/not advice/.test(free) && !/not advice/.test(paid) && !/not advice/.test(open));
 t("free line lists only the factors the card has", /Factor bars for price vs similar cards, popularity and artist are in/.test(free) && !/supply/i.test(free.replace(/Supply counted \d+/, "")));
 t("plain words: typical price, no median or peer jargon", /Price vs similar cards: \$54\.18 vs a typical \$75\.15 for vintage WOTC holos/.test(free) && !/median|peer value/i.test(free.replace(/<[^>]+>/g, " ") + paid.replace(/<[^>]+>/g, " ")));
 t("no sealed data on the card panel", !/sealed|listings/i.test(paid.replace(/<[^>]+>/g, " ")) && !/supply/i.test(paid));

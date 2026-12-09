@@ -1,7 +1,7 @@
 import { ROOT_CSS } from "./design.mjs";
 // Rotation chips and the IR cycle panel for IR, SIR and their SWSH
 // equivalents (Trainer Gallery, Galarian Gallery, alternate arts).
-// Facts only, every number with its date. Not advice.
+// Facts only, every number with its date.
 import { esc } from "./ui.mjs";
 import { entitled } from "./open-access.mjs";
 
@@ -103,7 +103,7 @@ export function cyclePanel(row, asOf) {
   if (!row) return "";
   const chips = liftChips(row);
   const dl = cycleRows(row).filter(([k]) => !(k === "Where it sits" && hasRangeChip(row))).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("");
-  return `<section class="ircy" aria-label="Release cycle"><h2>Release cycle${row.kindLabel ? ` <span class="sub" style="font:500 13px/1 var(--sans);opacity:.7">· ${esc(row.kindLabel)}</span>` : ""}</h2>${chips ? `<div class="rchips">${chips}</div>` : ""}<dl>${dl}</dl><p class="fine">Facts from our files as of ${esc(shortDate(asOf))}. Not advice. Pattern from our study of TCGplayer market history.</p></section>`;
+  return `<section class="ircy" aria-label="Release cycle"><h2>Release cycle${row.kindLabel ? ` <span class="sub" style="font:500 13px/1 var(--sans);opacity:.7">· ${esc(row.kindLabel)}</span>` : ""}</h2>${chips ? `<div class="rchips">${chips}</div>` : ""}<dl>${dl}</dl><p class="fine">Facts from our files as of ${esc(shortDate(asOf))}. Pattern from our study of TCGplayer market history.</p></section>`;
 }
 
 export function cardArtHtml(card, rot, doc, today, marks) {
@@ -141,7 +141,7 @@ ${opts.openAccess === false && premium ? `<p class="kicker" style="letter-spacin
 <h1>Illustration Rares to watch</h1>
 <p class="lede">Illustration Rares and Special Illustration Rares (Scarlet &amp; Violet and Mega), Trainer Gallery, Galarian Gallery and Alternate Art cards (Sword &amp; Shield), and Tag Team (Alternate Art) cards (Sun &amp; Moon), each named by its own rarity. Each one shows its age, where its price sits against its own low and high on file, and its 30 and 90 day trend.</p>
 ${filter}<ul class="wl-list">${items}</ul>${pager}${gate}
-<p class="fine">Facts from our files as of ${esc(shortDate(doc?.asOf))}. Prices are TCGplayer market. The order weighs several facts together: time since release, where the price sits in its range on file, the Pokémon's popularity (Gen 1, starters, Eeveelutions, Pikachu, Charizard and a few others), how its 90 days compare with set and era peers, and its trend. The chips on each card name the facts that weigh most for it. This is a factual signal, not advice.</p></main>`;
+<p class="fine">Facts from our files as of ${esc(shortDate(doc?.asOf))}. Prices are TCGplayer market. The order weighs several facts together: time since release, where the price sits in its range on file, the Pokémon's popularity (Gen 1, starters, Eeveelutions, Pikachu, Charizard and a few others), how its 90 days compare with set and era peers, and its trend. The chips on each card name the facts that weigh most for it.</p></main>`;
 }
 
 const TAG_LABEL = { headliner: "Fan favourite", eeveelution: "Eeveelution", gen1: "Gen 1", starter: "Starter", popular: "Popular Pokémon" };
