@@ -45,7 +45,10 @@ const locked = spaceReads(rows, 4).slice(0, 4).map((r) => r.id).join();
 t("a locked interest lead stays in front", locked === rows.slice(0, 4).map((r) => r.id).join());
 
 const face = moveFace(rows[1]);
-t("a tile shows the change, the period and the start price", !!face && face.text === "▼ 12.5% · 7d" && face.start === 45);
+t("a tile shows the change, the period and the start price", !!face && face.text === "▼ 11.1% · 7d" && face.start === 45);
+const solgaleo = row("solgaleo-gx", { name: "Solgaleo GX", price: 15.5, changePct: -30.8, windowDays: 7, receipt: { from: 14.06, to: 15.5 } });
+const sface = moveFace(solgaleo);
+t("a stored changePct from another window cannot flip the arrow or the number", !!sface && sface.text === "▲ 10.2% · 7d" && sface.start === 14.06 && sface.down === false);
 t("a $3,010 card does not follow a $7 card with no shared fact", reasonLine(rows[5], rows[3]) === "");
 t("the same set is the reason line", reasonLine(rows[1], rows[2]) === "Same set · Plasma Storm");
 t("the same price band is the reason when the set differs", reasonLine(rows[0], rows[7]).indexOf("Same price band") === 0 || reasonLine(rows[0], rows[7]).indexOf("Same era") === 0 || reasonLine(rows[0], rows[7]).indexOf("Same window") === 0);
@@ -65,7 +68,7 @@ t("the page script inlines readMove beside moveFace", ui.includes("${readMove.to
 const inline = [dateSeed, familyKey, nearName, spaceReads, priceBandLabel, windowDaysOf, periodLabel, setLabel, eraLabel, readMove, moveFace, reasonLine].map((fn) => fn.toString()).join("\n");
 const box = {};
 vm.runInNewContext(inline + "\nthis.familyKey=familyKey; this.moveFace=moveFace; this.reasonLine=reasonLine;", box);
-t("inlined helpers do not read module scope", box.familyKey(rows[1]) === "latios" && box.moveFace(rows[1]).text === "▼ 12.5% · 7d" && box.reasonLine(rows[1], rows[2]) === "Same set · Plasma Storm");
+t("inlined helpers do not read module scope", box.familyKey(rows[1]) === "latios" && box.moveFace(rows[1]).text === "▼ 11.1% · 7d" && box.reasonLine(rows[1], rows[2]) === "Same set · Plasma Storm");
 const chips = readFileSync(new URL("../src/signal-chips.mjs", import.meta.url), "utf8");
 t("the flip hint is gone", !chips.includes("Tap a tile to flip it"));
 

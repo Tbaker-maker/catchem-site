@@ -97,6 +97,14 @@ for (const view of views) {
       if (Math.max(...hs) - Math.min(...hs) > 1) problems.push("card heights differ " + hs.join("/"));
       if (Math.max(...ws) - Math.min(...ws) > 1) problems.push("card widths differ " + ws.join("/"));
     }
+    const nmOf = (sel) => { const el = document.querySelector(sel + " .nm"); return el ? el.textContent.trim() : ""; };
+    const leftNm = nmOf(".fan-l"), midNm = nmOf(".fan-c"), rightNm = nmOf(".fan-r");
+    if (midNm !== "Pikachu ex - 276/217") problems.push("middle name " + midNm);
+    if (leftNm !== "Brilliant Stars Booster Box") problems.push("left name " + leftNm);
+    if (rightNm !== "Team Rocket's Mewtwo ex - 231/182") problems.push("right name " + rightNm);
+    const textOf = (sel) => { const card = document.querySelector(sel + " .fan-card"); return card ? card.textContent.replace(/\s+/g, " ").trim() : ""; };
+    const leftTx = textOf(".fan-l"), midTx = textOf(".fan-c"), rightTx = textOf(".fan-r");
+    if (!(midTx.length <= leftTx.length && midTx.length <= rightTx.length)) problems.push("middle text not the shortest " + [leftTx, midTx, rightTx].map((s) => s.length).join("/"));
     const samples = (el) => {
       const r = el.getBoundingClientRect();
       const pts = [];
@@ -131,7 +139,7 @@ for (const view of views) {
     const em = ems[0];
     const slot = em && em.closest(".fan-slot");
     const card = slot && slot.querySelector(".fan-card");
-    if (!slot || !slot.classList.contains("fan-l") || !slot.classList.contains("em-home")) problems.push("em not on the left mover");
+    if (!slot || !slot.classList.contains("fan-c") || !slot.classList.contains("em-home")) problems.push("em not on the middle mover");
     if (em && card) {
       const er = em.getBoundingClientRect();
       const cr = card.getBoundingClientRect();
