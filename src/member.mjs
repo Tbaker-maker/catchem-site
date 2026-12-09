@@ -735,28 +735,9 @@ export function renderCollection(stamp, opts = {}) {
 <header class="col-head">
 <p class="col-eyebrow">Collection assistance</p>
 <h1>My collection</h1>
-<p class="col-lede">Cards and sealed, tracked together in one place. Every price shows its source and its date, and listings are counted as listings, not sales.</p>
+<p class="col-lede">Know exactly what your collection is doing.</p>
 ${signPicks}
 </header>
-${priceLedgerPublicHtml(opts.priceLedgerItem || null, { rules: opts.priceLedgerRules || null, asOf: opts.asOf || "" })}
-${check}
-<section id="onboard" class="onboard" aria-labelledby="onboard-h" data-onboard="1" hidden>
-<h2 id="onboard-h">Add 3 cards or sealed products you own</h2>
-<p class="muted">Under a minute. Skip any time. Prices use TCGplayer market on file.</p>
-<div class="guided-progress" aria-labelledby="guided-count">
-<p id="guided-count" class="count" role="status" aria-live="polite">0 of 3</p>
-<div class="progress-rail" aria-hidden="true"><div id="guided-fill" class="progress-fill" style="width:0%"></div></div>
-</div>
-<label for="guided-q">Find a card or sealed product you own<input id="guided-q" name="guided-q" autocomplete="off" placeholder="Search by name" aria-autocomplete="list" aria-controls="guided-hits" aria-describedby="guided-hint"></label>
-<p id="guided-hint" class="muted">Suggestions use popular cards and ones you opened recently.</p>
-<div id="guided-hits" role="listbox" aria-label="Card suggestions"></div>
-<p>
-<button type="button" class="tap" id="sample-load">Try a sample collection</button>
-<button type="button" class="quiet" id="onboard-skip">Skip guide</button>
-</p>
-<p id="onboard-note" class="muted" role="status" aria-live="polite"></p>
-</section>
-<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <section class="ovw" aria-labelledby="ovw-h">
 <h2 id="ovw-h">Overview</h2>
 <div id="skel" class="skel" aria-hidden="true"></div>
@@ -780,6 +761,25 @@ ${check}
 <p id="chart-note" class="ovw-note"></p>
 </div>
 </section>
+${priceLedgerPublicHtml(opts.priceLedgerItem || null, { rules: opts.priceLedgerRules || null, asOf: opts.asOf || "", quiet: true })}
+${check}
+<section id="onboard" class="onboard" aria-labelledby="onboard-h" data-onboard="1" hidden>
+<h2 id="onboard-h">Add 3 cards or sealed products you own</h2>
+<p class="muted">Under a minute. Skip any time. Prices use TCGplayer market on file.</p>
+<div class="guided-progress" aria-labelledby="guided-count">
+<p id="guided-count" class="count" role="status" aria-live="polite">0 of 3</p>
+<div class="progress-rail" aria-hidden="true"><div id="guided-fill" class="progress-fill" style="width:0%"></div></div>
+</div>
+<label for="guided-q">Find a card or sealed product you own<input id="guided-q" name="guided-q" autocomplete="off" placeholder="Search by name" aria-autocomplete="list" aria-controls="guided-hits" aria-describedby="guided-hint"></label>
+<p id="guided-hint" class="muted">Suggestions use popular cards and ones you opened recently.</p>
+<div id="guided-hits" role="listbox" aria-label="Card suggestions"></div>
+<p>
+<button type="button" class="tap" id="sample-load">Try a sample collection</button>
+<button type="button" class="quiet" id="onboard-skip">Skip guide</button>
+</p>
+<p id="onboard-note" class="muted" role="status" aria-live="polite"></p>
+</section>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <form id="add-form" class="rowcard add-search" aria-labelledby="add-h">
 <h2 id="add-h">Add something</h2>
 <p class="muted" id="add-steps">Search, tap a hit, choose a condition for a single, set the quantity, then Add. Singles keep a condition. Sealed items do not.</p>

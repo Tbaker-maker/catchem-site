@@ -409,7 +409,11 @@ export function priceLedgerPublicHtml(item, ctx = {}) {
   const list = lines ? `<ol>${lines}</ol>` : "";
   const about = aboutLine(shown);
   const aboutHtml = about ? `<details class="pc-about"><summary>About these prices</summary><p>${esc(about)}</p></details>` : "";
-  return `<section class="pc-ledger" aria-label="Price check" data-pc="1"><style>${CSS}</style><h2>Price check</h2><p class="pc-take">${esc(TAKE_LINE)}</p>${list}${extra.join("")}${aboutHtml}<p class="pc-note">${esc(DISCLAIMER)}</p></section>`;
+  // A quiet render drops the take line and the advice note. Collection asks
+  // for it: that language belongs in the terms, not on the page.
+  const takeHtml = ctx.quiet === true ? "" : `<p class="pc-take">${esc(TAKE_LINE)}</p>`;
+  const noteHtml = ctx.quiet === true ? "" : `<p class="pc-note">${esc(DISCLAIMER)}</p>`;
+  return `<section class="pc-ledger" aria-label="Price check" data-pc="1"><style>${CSS}</style><h2>Price check</h2>${takeHtml}${list}${extra.join("")}${aboutHtml}${noteHtml}</section>`;
 }
 
 export function priceLedgerHtml(item, ctx = {}) {
