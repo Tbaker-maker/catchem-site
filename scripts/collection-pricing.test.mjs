@@ -39,7 +39,7 @@ const bucket99 = JSON.stringify([
 const FILES = {
   "counts.json": { asOf: PRICE_DAY, source: "TCGplayer market", updatedAt: "2026-12-08T08:00:00Z" },
   "search-lite.json": [["tcgcsv-223073", "Charizard VMAX (Secret)", "Champion's Path", "093/073", "", "single", 160.33]],
-  "listings-counted.json": { asOf: PRICE_DAY, products: [{ id: "tcgcsv-712099", listingsCounted: 87 }] },
+  "listings-counted.json": { asOf: PRICE_DAY, products: [{ id: "tcgcsv-712099", listingsCounted: { n: 87, date: "2026-12-07", prev: { n: 85, date: "2026-12-06" } } }] },
   "catalogue-images.json": { images: {} },
   "buckets/73.json": bucket73,
   "buckets/99.json": bucket99,
@@ -88,7 +88,7 @@ t("saved row shows the price file date, not the add date", byId["tcgcsv-223073"]
 t("moves are recomputed from the price history", byId["tcgcsv-223073"]?.change7 === 10.6 && byId["tcgcsv-223073"]?.change30 === 6.9 && byId["tcgcsv-223073"]?.change90 === 14.5,
   "c7=" + byId["tcgcsv-223073"]?.change7 + " c30=" + byId["tcgcsv-223073"]?.change30 + " c90=" + byId["tcgcsv-223073"]?.change90);
 t("sealed row fills from the price buckets", byId["tcgcsv-712099"]?.price === 20.5 && byId["tcgcsv-712099"]?.change7 === 2.5, "price=" + byId["tcgcsv-712099"]?.price);
-t("sealed listings come from the current listings file", byId["tcgcsv-712099"]?.listings === 87 && byId["tcgcsv-712099"]?.listingsAsOf === PRICE_DAY,
+t("sealed listings come from the current listings file, with the product's own date", byId["tcgcsv-712099"]?.listings === 87 && byId["tcgcsv-712099"]?.listingsAsOf === "2026-12-07",
   "listings=" + byId["tcgcsv-712099"]?.listings + " at " + byId["tcgcsv-712099"]?.listingsAsOf);
 t("a row the price file cannot price has no price and no date", byId["tcgcsv-999999"]?.price === null && byId["tcgcsv-999999"]?.asOf === "" && byId["tcgcsv-999999"]?.change7 === null,
   "price=" + byId["tcgcsv-999999"]?.price + " asOf=" + byId["tcgcsv-999999"]?.asOf);
@@ -212,7 +212,7 @@ if (chromium && exe) {
   const one = await readSections();
   t("page total is the price file total across priced items only", one.total.includes("$201.33") && one.total.includes("2 priced items") && one.total.includes("1 of 3 items has no price on file and is not in the total"), one.total);
   t("page movers show the price file value and date", one.movers.includes("Charizard VMAX") && one.movers.includes("+10.6%") && one.movers.includes("$160.33") && one.movers.includes("Dec 8"), one.movers);
-  t("page saved shows the price file value and date", one.saved.includes("$160.33") && one.saved.includes("Dec 8") && one.saved.includes("Listings counted 87"), one.saved);
+  t("page saved shows the price file value and date", one.saved.includes("$160.33") && one.saved.includes("Dec 8") && one.saved.includes("Listings counted 87, Dec 7"), one.saved);
   t("page saved marks the unpriced row instead of showing its snapshot", one.saved.includes("Price not on file") && !one.saved.includes("$50.00"), one.saved);
   t("no stale snapshot value or date anywhere on the page", !one.total.includes("165.47") && !one.movers.includes("165.47") && !one.saved.includes("165.47") && !one.movers.includes("Dec 2") && !one.saved.includes("Dec 2"));
   t("the score line is never a blank pill", one.score.trim().length > 0, "score=" + JSON.stringify(one.score));

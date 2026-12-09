@@ -110,6 +110,6 @@ export function buildFeedViews({ reads, movers, releases, asOf } = {}) {
     const count = rows.filter((r) => r.view === id).length;
     views[id] = { count, asOf: day, ship: count > 0 };
   }
-  views.top = { count: (reads || []).length, asOf: day, ship: true };
+  views.top = { count: rows.length, asOf: day, ship: true };
   return { rows, views };
 }

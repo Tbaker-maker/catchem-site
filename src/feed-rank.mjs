@@ -12,6 +12,16 @@ export function readMove(read) {
     const y = num(b);
     return x != null && y != null ? [x, y] : null;
   }
+  function textPair(text) {
+    const s = String(text || "");
+    if (!s) return null;
+    const mv = s.match(/\$(\d[\d,]*(?:\.\d+)?)[^$]{0,48}?\bto\b[^$]{0,24}?\$(\d[\d,]*(?:\.\d+)?)/i);
+    if (!mv) return null;
+    const tf = Number(mv[1].replace(/,/g, ""));
+    const tt = Number(mv[2].replace(/,/g, ""));
+    if (!(tf > 0) || !(tt > 0)) return null;
+    return [tf, tt];
+  }
   const rec = read && read.receipt && typeof read.receipt === "object" ? read.receipt : {};
   let got = null;
   if (typeof rec.from !== "string" && typeof rec.to !== "string") got = pair(rec.from, rec.to);
@@ -22,46 +32,24 @@ export function readMove(read) {
   if (!got) got = pair(rec.marketFrom, rec.marketTo);
   if (!got) got = pair(rec.sealedFrom, rec.sealedTo);
   if (!got) got = pair(rec.chaseFrom, rec.chaseTo);
-  let from = got ? got[0] : 0;
-  let to = got ? got[1] : 0;
+  // The pair the read displays is canonical. On a move read the headline pair
+  // is the displayed pair, so it wins over the receipt pair. The percent is
+  // always computed from the chosen pair: a stored changePct, which can come
+  // from another window, never overrides the two prices on the read.
+  const MOVE_TEXT = { single: 1, sealed: 1, plain: 1, streak: 1, mover: 1, solddown: 1, soldflat: 1, askmove: 1, mktmove: 1, turned: 1, mixed: 1, year: 1, "year-ago": 1, season: 1, "pattern-forming": 1, "pattern-ending": 1, sealedchase: 1, high: 1, backto: 1, deep: 1 };
+  const kind = String((read && (read.readKind || read.kind)) || "");
+  const moveKind = !!MOVE_TEXT[kind] || String((read && read.id) || "").indexOf("move-") === 0;
+  const told = textPair(read && read.headline) || textPair(read && read.path);
+  if (told && (moveKind || !got)) got = told;
+  const from = got ? got[0] : 0;
+  const to = got ? got[1] : 0;
   let price = num(read && read.price);
   if (!(price > 0) && to > 0) price = to;
   if (!(price > 0) && rec.now && typeof rec.now === "object") price = num(rec.now.price);
   if (!(price > 0)) price = num(rec.now);
   if (!(price > 0)) price = num(rec.price);
-  let dollars = from > 0 && to > 0 ? Math.abs(to - from) : 0;
-  let pct = Math.abs(num(read && read.changePct) || 0);
-  if (!(pct > 0) && from > 0 && dollars > 0) pct = Math.abs((to - from) / from) * 100;
-  if (!(pct > 0)) pct = Math.abs(num(rec.pct) || num(rec.week) || 0);
-  function textMove(text) {
-    const s = String(text || "");
-    if (!s) return null;
-    const mv = s.match(/\$(\d[\d,]*(?:\.\d+)?)[^$]{0,48}?\bto\b[^$]{0,24}?\$(\d[\d,]*(?:\.\d+)?)/i);
-    if (!mv) return null;
-    const tf = Number(mv[1].replace(/,/g, ""));
-    const tt = Number(mv[2].replace(/,/g, ""));
-    if (!(tf > 0) || !(tt > 0)) return null;
-    let tp = 0;
-    const pm = s.match(/(?:Up|Down|\()\s*([+-]?\d+(?:\.\d+)?)\s*%/i);
-    if (pm) tp = Math.abs(Number(pm[1]));
-    return { from: tf, to: tt, dollars: Math.abs(tt - tf), pct: tp };
-  }
-  const MOVE_TEXT = { single: 1, sealed: 1, plain: 1, streak: 1, mover: 1, solddown: 1, soldflat: 1, askmove: 1, mktmove: 1, turned: 1, mixed: 1, year: 1, "year-ago": 1, season: 1, "pattern-forming": 1, "pattern-ending": 1, sealedchase: 1, high: 1, backto: 1 };
-  const kind = String((read && (read.readKind || read.kind)) || "");
-  const moveKind = !!MOVE_TEXT[kind] || String((read && read.id) || "").indexOf("move-") === 0;
-  let told = textMove(read && read.headline);
-  if (!told || !(told.pct > 0)) {
-    const alt = textMove(read && read.path);
-    if (alt && (alt.pct > 0 || !told)) told = alt;
-  }
-  if (told && (!(from > 0) || !(to > 0)) && (pct > 0 || told.pct > 0 || moveKind)) {
-    from = told.from;
-    to = told.to;
-    if (!(dollars > 0)) dollars = told.dollars;
-    if (!(pct > 0) && told.pct > 0) pct = told.pct;
-    if (!(pct > 0) && from > 0) pct = Math.abs((to - from) / from) * 100;
-  }
-  if (!(price > 0) && to > 0) price = to;
+  const dollars = from > 0 && to > 0 ? Math.abs(to - from) : 0;
+  const pct = from > 0 && to > 0 ? Math.abs((to - from) / from) * 100 : 0;
   return { price: price > 0 ? price : 0, dollars, pct, from, to };
 }
 
