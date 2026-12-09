@@ -187,6 +187,10 @@ export async function repriceHoldings(rows, fetchImpl = fetch) {
       price = Math.round(Number(card.price) * 100) / 100;
       asOf = day || dayOf(card.asOf);
     }
+    let histPoints = 0;
+    if (card && Array.isArray(card.hist)) {
+      histPoints = card.hist.filter((p) => Array.isArray(p) && DAY_SHAPE.test(String(p?.[0] || "")) && Number(p?.[1]) > 0).length;
+    }
     if (price != null && card && Array.isArray(card.hist)) {
       const hist = card.hist.slice().sort((a, b) => (String(a?.[0]) < String(b?.[0]) ? -1 : 1));
       const facts = seriesFacts(hist, dayOf(card.asOf) || day);
@@ -196,7 +200,7 @@ export async function repriceHoldings(rows, fetchImpl = fetch) {
         change90 = facts.change90;
       }
     }
-    const next = { ...row, price, asOf, change7, change30, change90 };
+    const next = { ...row, price, asOf, change7, change30, change90, histPoints };
     if (row.kind === "sealed") {
       if (listingsById.has(row.id)) {
         next.listings = listingsById.get(row.id);
@@ -209,6 +213,137 @@ export async function repriceHoldings(rows, fetchImpl = fetch) {
     return next;
   });
   return { rows: out, asOf: day };
+}
+
+// Stage 2 depth, from the same published price buckets repriceHoldings reads.
+// The portfolio series and the per-item breakdown share this one history path,
+// so the chart, the breakdown and the payload prices all come from the same
+// file and cannot disagree with each other.
+function cleanHist(card) {
+  if (!card || !Array.isArray(card.hist)) return [];
+  const pts = card.hist
+    .filter((p) => Array.isArray(p) && DAY_SHAPE.test(String(p[0] || "")) && Number(p[1]) > 0)
+    .map((p) => [String(p[0]), Math.round(Number(p[1]) * 100) / 100])
+    .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+  const out = [];
+  for (const p of pts) {
+    if (out.length && out[out.length - 1][0] === p[0]) out[out.length - 1] = p;
+    else out.push(p);
+  }
+  return out;
+}
+
+// Total collection value by day. Each holding contributes its quantity times
+// its last price on or before the day, starting on the first day its own
+// history starts. The series starts where the data starts; it never draws a
+// line through days no holding has a price for.
+export async function collectionSeries(rows, fetchImpl = fetch) {
+  const list = (Array.isArray(rows) ? rows : []).map(normalizeHolding).filter(Boolean).slice(0, 200);
+  if (!list.length) return { points: [], from: "", to: "", priced: 0 };
+  const buckets = await bucketRowsKvFirst(list.map((row) => row.id), fetchImpl).catch(() => new Map());
+  const legs = [];
+  for (const row of list) {
+    const hist = cleanHist(buckets && typeof buckets.get === "function" ? buckets.get(row.id) : null);
+    if (hist.length) legs.push({ qty: row.qty > 0 ? row.qty : 1, hist });
+  }
+  if (!legs.length) return { points: [], from: "", to: "", priced: 0 };
+  const days = new Set();
+  for (const leg of legs) for (const p of leg.hist) days.add(p[0]);
+  const sorted = [...days].sort();
+  const cursor = legs.map(() => 0);
+  const current = legs.map(() => 0);
+  const points = [];
+  for (const day of sorted) {
+    let total = 0;
+    let live = 0;
+    legs.forEach((leg, i) => {
+      while (cursor[i] < leg.hist.length && leg.hist[cursor[i]][0] <= day) {
+        current[i] = leg.hist[cursor[i]][1];
+        cursor[i] += 1;
+      }
+      if (current[i] > 0) {
+        total += current[i] * leg.qty;
+        live += 1;
+      }
+    });
+    if (live) points.push([day, Math.round(total * 100) / 100]);
+  }
+  let thinned = points;
+  if (points.length > 400) {
+    const stride = Math.ceil(points.length / 400);
+    thinned = points.filter((_, i) => i % stride === 0 || i === points.length - 1);
+  }
+  return { points: thinned, from: points[0][0], to: points[points.length - 1][0], priced: legs.length };
+}
+
+// The per-item breakdown numbers: the item's own price history, its high and
+// low and window moves from that history, and its listings counted when the
+// listings file carries the item. One computation, reused by the Collection
+// item view; the item page keeps the deeper read.
+export async function collectionItemDetail(id, fetchImpl = fetch) {
+  const clean = /^tcgcsv-\d+$/.test(String(id || "")) ? String(id) : "";
+  if (!clean) return null;
+  const [buckets, listingsDoc, counts] = await Promise.all([
+    bucketRowsKvFirst([clean], fetchImpl).catch(() => new Map()),
+    loadJson("listings-counted.json", fetchImpl).catch(() => null),
+    loadJson("counts.json", fetchImpl).catch(() => null),
+  ]);
+  const card = buckets && typeof buckets.get === "function" ? buckets.get(clean) : null;
+  const hist = cleanHist(card);
+  const facts = hist.length >= 2 ? seriesFacts(hist, dayOf(card?.asOf) || hist[hist.length - 1][0]) : null;
+  let listings = null;
+  let listingsAsOf = "";
+  const listingRows = listingsDoc && Array.isArray(listingsDoc.products) ? listingsDoc.products : [];
+  for (const product of listingRows) {
+    if (String(product?.id || "") !== clean) continue;
+    const n = Number(product?.listingsCounted);
+    if (Number.isFinite(n) && n >= 0) {
+      listings = Math.round(n);
+      listingsAsOf = dayOf(listingsDoc?.asOf) || dayOf(counts?.asOf);
+    }
+  }
+  let shown = hist;
+  if (hist.length > 260) {
+    const stride = Math.ceil(hist.length / 260);
+    shown = hist.filter((_, i) => i % stride === 0 || i === hist.length - 1);
+  }
+  return {
+    id: clean,
+    hist: shown,
+    points: hist.length,
+    from: hist.length ? hist[0][0] : "",
+    to: hist.length ? hist[hist.length - 1][0] : "",
+    facts: facts
+      ? {
+          change7: facts.change7,
+          change30: facts.change30,
+          change90: facts.change90,
+          high: facts.high,
+          highOn: facts.highOn,
+          low: facts.low,
+          lowOn: facts.lowOn,
+          daysSinceHigh: facts.daysSinceHigh,
+        }
+      : null,
+    listings,
+    listingsAsOf,
+  };
+}
+
+export async function handleCollectionSeries(request, fetchImpl = fetch) {
+  if (request.method !== "POST") return json({ ok: false, error: "Use POST." }, 405);
+  let body = {};
+  try { body = await request.json(); } catch { return json({ ok: false, error: "Bad series request." }, 400); }
+  const series = await collectionSeries(Array.isArray(body.rows) ? body.rows : [], fetchImpl);
+  return json({ ok: true, ...series });
+}
+
+export async function handleCollectionItem(request, fetchImpl = fetch) {
+  if (request.method !== "GET") return json({ ok: false, error: "Use GET." }, 405);
+  const id = new URL(request.url).searchParams.get("id") || "";
+  const detail = await collectionItemDetail(id, fetchImpl);
+  if (!detail) return json({ ok: false, error: "That item is not on file." }, 404);
+  return json({ ok: true, ...detail });
 }
 
 function prefsOf(raw) {
@@ -491,6 +626,67 @@ const CSS = `
 .mem .toast[hidden]{display:none!important}
 .mem #import>summary{min-height:44px;display:flex;align-items:center}
 .mem .your-import{margin:8px 0 0;padding:10px 12px;border-radius:14px;background:#f6f1e7;color:#16140f;border:1px solid #16140f;font:500 14px/1.4 var(--sans,sans-serif)}
+.mem:has(> .colpage){max-width:1040px}
+.colpage{display:flex;flex-direction:column;gap:22px}
+.colpage h2{font:700 22px/1.2 var(--display);letter-spacing:-.01em;margin:0}
+.col-head{display:flex;flex-direction:column;gap:8px;padding:10px 0 2px}
+.col-eyebrow{font:800 12px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--ink);background:var(--brand);border:2px solid var(--ink);border-radius:999px;padding:5px 10px;width:fit-content}
+.col-head h1{font:800 clamp(34px,7vw,46px)/1.05 var(--display);letter-spacing:-.02em;margin:0}
+.col-lede{font:500 16px/1.5 var(--sans);color:var(--dim);max-width:56ch}
+.mem #sign-picks{font:500 14px/1.45 var(--sans);color:var(--dim)}
+.mem #sign-picks a.tap{display:inline;min-height:0;padding:0;background:none;border:0;border-radius:0;color:var(--ink);font:600 14px/1.45 var(--sans);text-decoration:underline;text-underline-offset:2px;width:auto}
+.ovw{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow)}
+.ovw-total{font:800 clamp(40px,9vw,58px)/1.02 var(--display);letter-spacing:-.025em;color:var(--ink)}
+.ovw-note{font:500 14px/1.45 var(--sans);color:var(--dim)}
+.win-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mem .win{display:inline-flex;align-items:center;min-height:30px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--paper);font:700 13px/1 var(--sans);color:var(--ink)}
+.mem .win.up{color:var(--up);border-color:var(--up)}
+.mem .win.down{color:var(--down);border-color:var(--down)}
+.sample-banner{border:2px solid var(--ink);border-radius:16px;background:var(--brand);color:var(--ink);padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.sample-banner p{font:500 15px/1.45 var(--sans)}
+.sample-banner .sb-actions{display:flex;flex-wrap:wrap;gap:8px}
+.sample-banner a.tap,.sample-banner button{background:var(--ink);color:var(--brand)}
+.sample-banner button.quiet{background:transparent;color:var(--ink);border:1px solid var(--ink)}
+.chart-box{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:14px}
+.chart-head{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;justify-content:space-between}
+.chart-head h3{font:700 17px/1.25 var(--display);margin:0}
+.chart-change{font:700 15px/1.3 var(--sans)}
+.chart-change.up{color:var(--up)}
+.chart-change.down{color:var(--down)}
+#chart-svg{width:100%;height:auto;display:block}
+.chart-ranges{display:flex;width:fit-content;max-width:100%;border:1px solid var(--ink);border-radius:999px;overflow:hidden}
+.chart-ranges button{flex:0 0 auto;min-height:40px;border:0;border-radius:0;background:transparent;color:var(--ink);padding:0 16px;font:700 14px/1 var(--sans)}
+.chart-ranges button[aria-pressed="true"]{background:var(--brand);color:var(--ink)}
+.add-search input#q{font-size:18px;min-height:56px;border:2px solid var(--ink);border-radius:14px}
+.add-more summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font:600 15px/1.3 var(--sans);color:var(--ink)}
+#saved.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+#saved.list{display:flex;flex-direction:column;gap:10px}
+.saved-row{display:grid;gap:10px;background:var(--surface)}
+#saved.list .saved-row{grid-template-columns:64px minmax(0,1fr);grid-template-areas:"art main" "art foot"}
+#saved.grid .saved-row{grid-template-columns:1fr;grid-template-areas:"art" "main" "foot";padding:12px}
+.card-art{grid-area:art}
+.card-main{grid-area:main;display:flex;flex-direction:column;gap:5px;min-width:0}
+.card-foot{grid-area:foot;display:flex;flex-direction:column;gap:8px}
+#saved.list .card-art .hit-art,#saved.list .card-art .hit-ph{width:56px;height:78px}
+#saved.grid .card-art .hit-art,#saved.grid .card-art .hit-ph{width:100%;height:auto;aspect-ratio:5/7;border-radius:12px}
+#saved.grid .card-art .hit-art img{width:100%;height:100%;object-fit:contain}
+#saved.grid .card-art .hit-ph{display:grid;place-items:center;width:100%}
+.card-main h3{font:700 16px/1.3 var(--sans);margin:0;overflow-wrap:anywhere}
+.card-main h3 a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
+.card-foot .foot-row{display:flex;flex-wrap:wrap;gap:8px}
+.card-foot button{min-height:40px}
+.item-detail{border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:7px}
+.item-detail p{font:500 14px/1.45 var(--sans)}
+.item-detail .spark{width:100%;height:auto;display:block}
+.qty-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.qty-row .qbtn{min-width:44px;min-height:44px;padding:0 10px}
+.qty-row .qnum{font:800 17px/1 var(--sans);min-width:28px;text-align:center}
+.thin-line{color:var(--dim);font:600 13px/1.35 var(--sans)}
+.saved-count{font:500 14px/1.4 var(--sans);color:var(--dim)}
+.movers-grid{display:flex;flex-direction:column;gap:10px}
+.mover-card{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:start}
+.mover-card h3{font:700 16px/1.3 var(--sans);margin:0}
+@media(min-width:760px){#saved.grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}}
 `;
 
 function shell(title, active, body, stamp) {
@@ -522,9 +718,13 @@ export function renderCollection(stamp, opts = {}) {
   const signPicks = opts.accounts === true
     ? `<p id="sign-picks"><a class="tap sign-line" href="/signin">Sign in</a> with email or Discord. Saves stay on the account and stay private.</p>`
     : `<p id="sign-picks"><a class="tap sign-line" href="/auth/discord?next=/collection">Sign in with Discord to save your picks. Free.</a></p>`;
-  const body = `<h1>My collection</h1>
+  const body = `<div class="colpage">
+<header class="col-head">
+<p class="col-eyebrow">Collection assistance</p>
+<h1>My collection</h1>
+<p class="col-lede">Cards and sealed, tracked together in one place. Every price shows its source and its date, and listings are counted as listings, not sales.</p>
 ${signPicks}
-<p class="muted">Pick one goal. Your score and Morning Brief follow it. Singles keep a condition. Sealed items do not. Totals use TCGplayer market price and the date on each line.</p>
+</header>
 ${priceLedgerPublicHtml(opts.priceLedgerItem || null, { rules: opts.priceLedgerRules || null, asOf: opts.asOf || "" })}
 ${check}
 <section id="onboard" class="onboard" aria-labelledby="onboard-h" data-onboard="1" hidden>
@@ -544,40 +744,95 @@ ${check}
 <p id="onboard-note" class="muted" role="status" aria-live="polite"></p>
 </section>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-<section class="rowcard" aria-labelledby="goal-h">
-<h2 id="goal-h">Collection goal</h2>
-<p class="muted">One choice. Change it any time.</p>
-<div class="goal-row" role="group" aria-label="Collection goal">
-<button type="button" data-goal="collecting" aria-pressed="false">Collecting</button>
-<button type="button" data-goal="selling" aria-pressed="false">Selling</button>
-<button type="button" data-goal="growth" aria-pressed="false">Growth</button>
+<section class="ovw" aria-labelledby="ovw-h">
+<h2 id="ovw-h">Overview</h2>
+<div id="skel" class="skel" aria-hidden="true"></div>
+<div id="sample-banner" class="sample-banner" hidden>
+<p><strong>Sample collection.</strong> These items show what this page does: a live total, a value chart, movers, and a full breakdown on every item. Add one of your own and the sample steps aside.</p>
+<p class="sb-actions"><a class="tap" href="#add-form">Add your first item</a> <button type="button" class="quiet" id="sample-hide">Hide sample</button></p>
 </div>
-<p id="goal-note" class="muted"></p>
-<p id="score-line"><span class="muted">Collection Score</span> <span id="score" aria-live="polite">Score lands with your Morning Brief</span> <span id="brief-streak" class="streak" hidden></span></p>
+<p id="total" class="ovw-total" aria-live="polite"></p>
+<p id="total-note" class="ovw-note"></p>
+<div id="windows" class="win-row"></div>
+<p id="windows-note" class="ovw-note"></p>
+<div id="chart-box" class="chart-box" hidden>
+<div class="chart-head"><h3>Value over time</h3><p id="chart-change" class="chart-change" aria-live="polite"></p></div>
+<svg id="chart-svg" viewBox="0 0 600 180" role="img" aria-label="Collection value over time"></svg>
+<div class="chart-ranges" role="group" aria-label="Chart range">
+<button type="button" data-range="30" aria-pressed="false">30D</button>
+<button type="button" data-range="90" aria-pressed="true">90D</button>
+<button type="button" data-range="365" aria-pressed="false">1Y</button>
+<button type="button" data-range="all" aria-pressed="false">All</button>
+</div>
+<p id="chart-note" class="ovw-note"></p>
+</div>
 </section>
-<form id="add-form" class="rowcard" aria-labelledby="add-h">
+<form id="add-form" class="rowcard add-search" aria-labelledby="add-h">
 <h2 id="add-h">Add something</h2>
-<p class="muted" id="add-steps">Search, tap a hit, choose a condition for a single, set the quantity, then Add.</p>
+<p class="muted" id="add-steps">Search, tap a hit, choose a condition for a single, set the quantity, then Add. Singles keep a condition. Sealed items do not.</p>
 <label for="q">Find a card or sealed item<input id="q" name="q" autocomplete="off" placeholder="Name, set, number, or product id" aria-autocomplete="list" aria-controls="hits"></label>
 <div class="seg" role="group" aria-label="Filter results">
 <button type="button" id="show-all" data-show="all" aria-pressed="true">All</button>
 <button type="button" id="show-single" data-show="single" aria-pressed="false">Singles</button>
 <button type="button" id="show-sealed" data-show="sealed" aria-pressed="false">Sealed</button>
 </div>
-<label for="hit-set">Set<select id="hit-set" name="of"><option value="">All sets</option></select></label>
+<details class="add-more"><summary>Set filter</summary><label for="hit-set">Set<select id="hit-set" name="of"><option value="">All sets</option></select></label></details>
 <p id="hit-count" class="muted" role="status"></p>
 <div id="hits" role="listbox" aria-label="Search hits"></div>
 <button type="button" id="hit-more" hidden>Show more</button>
 <div id="picked" class="picked" hidden></div>
+<div id="add-controls" hidden>
 <div class="grid2">
 <label for="kind">Kind<select id="kind" name="kind"><option value="single">Single</option><option value="sealed">Sealed</option></select></label>
 <label id="cond-label" for="cond">Condition<select id="cond" name="condition"><option>NM</option><option>LP</option><option>MP</option><option>HP</option><option>DMG</option></select></label>
 <label for="qty">Quantity<input id="qty" name="qty" inputmode="numeric" value="1"></label>
 </div>
 <button type="submit">Add</button>
+</div>
 <p id="add-note" class="muted" role="status"></p>
 <p class="empty-cta"><button type="button" class="tap" id="empty-sample">Try a sample collection</button> <a class="tap quiet" href="/sets">Browse sets</a> <a class="tap quiet" href="/search">Search the catalogue</a></p>
 </form>
+
+<div id="celebrate" class="celebrate" role="status" aria-live="polite"></div>
+<section aria-labelledby="movers-h">
+<h2 id="movers-h">Top movers</h2>
+<div id="movers" class="movers-grid"></div>
+</section>
+<section aria-labelledby="saved-h">
+<h2 id="saved-h">Your collection</h2>
+<div class="saved-tools">
+<span hidden data-po-slot data-po-id="collection" data-kind="single"></span>
+<div class="seg" role="group" aria-label="Filter your collection">
+<button type="button" id="filter-all" data-kfilter="all" aria-pressed="true">All</button>
+<button type="button" id="filter-sealed" data-kfilter="sealed" aria-pressed="false">Sealed</button>
+<button type="button" id="filter-single" data-kfilter="single" aria-pressed="false">Singles</button>
+</div>
+<div class="seg" role="group" aria-label="Saved layout">
+<button type="button" id="saved-list" aria-pressed="false">List</button>
+<button type="button" id="saved-grid" aria-pressed="true">Grid</button>
+</div>
+<label for="saved-sort">Sort<select id="saved-sort">
+<option value="name">Name</option>
+<option value="value">Value</option>
+<option value="price">Price</option>
+<option value="move-d">Move in dollars</option>
+<option value="move-p">Move in percent</option>
+<option value="qty">Quantity</option>
+</select></label>
+</div>
+<section id="empty-cta" class="empty-cta" hidden>
+<h2>Nothing saved yet</h2>
+<p class="muted">Try a sample, search for a card or sealed product you own, or import a CSV. Your Morning Brief stays empty until the first save.</p>
+<p>
+<button type="button" class="tap" id="empty-sample">Try a sample collection</button>
+<a class="tap quiet" href="/sets">Browse sets</a>
+</p>
+</section>
+<p id="saved-count" class="saved-count" role="status"></p>
+<div id="saved"></div>
+</section>
+
+
 <section id="brief" class="rowcard" aria-labelledby="brief-h">
 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><h2 id="brief-h" style="margin:0">Morning Brief</h2></div>
 <p class="muted">What changed for your goal. Pin or hide a section. Source and date stay on each number.</p>
@@ -605,6 +860,17 @@ ${check}
 <h2 id="panel-h">For your goal</h2>
 <div id="panel-body"><p class="muted">Your collecting, selling, or growth view lands here once you add items.</p><p class="empty-cta"><a class="tap quiet" href="#add-form">Add a card or sealed product</a></p></div>
 </section>
+<section class="rowcard" aria-labelledby="goal-h">
+<h2 id="goal-h">Collection goal</h2>
+<p class="muted">One choice. Change it any time.</p>
+<div class="goal-row" role="group" aria-label="Collection goal">
+<button type="button" data-goal="collecting" aria-pressed="false">Collecting</button>
+<button type="button" data-goal="selling" aria-pressed="false">Selling</button>
+<button type="button" data-goal="growth" aria-pressed="false">Growth</button>
+</div>
+<p id="goal-note" class="muted"></p>
+<p id="score-line"><span class="muted">Collection Score</span> <span id="score" aria-live="polite">Score lands with your Morning Brief</span> <span id="brief-streak" class="streak" hidden></span></p>
+</section>
 <details id="brief-email" class="rowcard brief-email">
 <summary>Email digest</summary>
 <p class="muted">Get the Morning Brief by email. Digests are not sending yet. Save your address and we will use it when they go live.</p>
@@ -624,37 +890,8 @@ ${check}
 <div id="csv-preview-box"></div>
 <button type="button" id="csv-confirm" hidden>Save previewed rows</button>
 </details>
-<div id="skel" class="skel" aria-hidden="true"></div>
-<p id="total" aria-live="polite"></p>
-<p id="windows"></p>
-<section id="empty-cta" class="empty-cta" hidden>
-<h2>Nothing saved yet</h2>
-<p class="muted">Try a sample, search for a card or sealed product you own, or import a CSV. Your Morning Brief stays empty until the first save.</p>
-<p>
-<button type="button" class="tap" id="empty-sample">Try a sample collection</button>
-<a class="tap quiet" href="/sets">Browse sets</a>
-</p>
-</section>
-<div id="celebrate" class="celebrate" role="status" aria-live="polite"></div>
-<h2>Top movers</h2>
-<div id="movers"></div>
-<h2>Saved</h2>
-<div class="saved-tools">
-<span hidden data-po-slot data-po-id="collection" data-kind="single"></span>
-<div class="seg" role="group" aria-label="Saved layout">
-<button type="button" id="saved-list" aria-pressed="true">List</button>
-<button type="button" id="saved-grid" aria-pressed="false">Grid</button>
+
 </div>
-<label for="saved-sort">Sort<select id="saved-sort">
-<option value="name">Name</option>
-<option value="value">Value</option>
-<option value="price">Price</option>
-<option value="move-d">Move in dollars</option>
-<option value="move-p">Move in percent</option>
-<option value="qty">Quantity</option>
-</select></label>
-</div>
-<div id="saved"></div>
 <script>
 ${CLIENT}
 </script>`;
@@ -1157,21 +1394,187 @@ function liveFace(row){
   var idm=id.match(/tcgcsv-(\\d+)/);
   return idm?"/api/card-img?pid="+idm[1]:"";
 }
+var previewRows=null;
+var kindFilter="all";
+var shownRows=[];
+var shownSummary=null;
+var seriesPoints=[];
+var seriesRange=90;
+var seriesSeq=0;
+var detailCache={};
+function winChip(label, block){
+  var chip=document.createElement("span");
+  if(!block || !block.n || !(block.base>0)){
+    chip.className="win";
+    chip.textContent=label+": not on file";
+    return chip;
+  }
+  var pct=block.delta/block.base*100;
+  chip.className="win"+(pct>0?" up":(pct<0?" down":""));
+  chip.textContent=label+" "+(pct>0?"+":"")+pct.toFixed(1)+"%";
+  return chip;
+}
+function drawChart(){
+  var box=document.getElementById("chart-box");
+  var svg=document.getElementById("chart-svg");
+  var change=document.getElementById("chart-change");
+  var note=document.getElementById("chart-note");
+  if(!box||!svg) return;
+  var pts=seriesPoints||[];
+  if(pts.length<2){ box.hidden=true; return; }
+  var lastDay=pts[pts.length-1][0];
+  var cutoff="";
+  if(seriesRange!=="all"){
+    var d=new Date(lastDay+"T12:00:00Z");
+    d.setUTCDate(d.getUTCDate()-seriesRange);
+    cutoff=d.toISOString().slice(0,10);
+  }
+  var win=pts.filter(function(p){ return !cutoff || p[0]>=cutoff; });
+  if(win.length<2) win=pts.slice(-2);
+  var min=Infinity, max=-Infinity;
+  win.forEach(function(p){ if(p[1]<min) min=p[1]; if(p[1]>max) max=p[1]; });
+  if(!(max>min)){ max=min+1; }
+  var W=600, H=180, PAD=8;
+  var step=(W-2*PAD)/Math.max(1, win.length-1);
+  var coords=win.map(function(p, i){
+    var x=PAD+i*step;
+    var y=PAD+(1-(p[1]-min)/(max-min))*(H-2*PAD);
+    return [Math.round(x*10)/10, Math.round(y*10)/10];
+  });
+  var line=coords.map(function(c, i){ return (i?"L":"M")+c[0]+" "+c[1]; }).join(" ");
+  var area=line+" L"+coords[coords.length-1][0]+" "+H+" L"+coords[0][0]+" "+H+" Z";
+  svg.setAttribute("viewBox", "0 0 "+W+" "+H);
+  svg.innerHTML="<path d=\\""+area+"\\" fill=\\"#FFD23F\\" fill-opacity=\\"0.28\\"></path><path d=\\""+line+"\\" fill=\\"none\\" stroke=\\"#161616\\" stroke-width=\\"2.5\\" stroke-linejoin=\\"round\\" stroke-linecap=\\"round\\"></path>";
+  var first=win[0], last=win[win.length-1];
+  var delta=last[1]-first[1];
+  var pct=first[1]>0?delta/first[1]*100:0;
+  if(change){
+    change.className="chart-change"+(delta>0?" up":(delta<0?" down":""));
+    change.textContent=(delta>0?"+":(delta<0?"-":""))+money(Math.abs(delta))+" ("+(pct>0?"+":"")+pct.toFixed(1)+"%) since "+dayLabel(first[0]);
+    if(!money(Math.abs(delta))) change.textContent="";
+  }
+  if(note) note.textContent="Daily totals from the price history on file for the items above, "+dayLabel(pts[0][0])+" to "+dayLabel(lastDay)+".";
+  box.hidden=false;
+}
+function paintSeries(rows){
+  var seq=++seriesSeq;
+  var box=document.getElementById("chart-box");
+  if(!rows || !rows.length){ seriesPoints=[]; if(box) box.hidden=true; return; }
+  var slim=rows.map(function(r){ return { id:r.id, qty:r.qty }; });
+  fetch("/api/collection/series",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({rows:slim})})
+    .then(function(r){ return r.json(); })
+    .then(function(j){
+      if(seq!==seriesSeq) return;
+      seriesPoints=(j&&j.ok&&Array.isArray(j.points))?j.points:[];
+      drawChart();
+    })
+    .catch(function(){ if(seq===seriesSeq){ seriesPoints=[]; var b=document.getElementById("chart-box"); if(b) b.hidden=true; } });
+}
+function pctText(v){
+  if(typeof v!=="number" || !Number.isFinite(v)) return "";
+  return (v>0?"+":"")+v.toFixed(1)+"%";
+}
+function toggleDetail(card, row, btn){
+  var box=card.querySelector(".item-detail");
+  if(!box) return;
+  if(!box.hidden){ box.hidden=true; btn.textContent="Details"; btn.setAttribute("aria-expanded","false"); return; }
+  box.hidden=false;
+  btn.textContent="Hide details";
+  btn.setAttribute("aria-expanded","true");
+  if(box.getAttribute("data-done")==="1") return;
+  box.innerHTML="<p class=\\"muted\\">Loading the breakdown.</p>";
+  var id=String(row.id||"");
+  var render=function(d){
+    if(!d || !d.ok){ box.innerHTML="<p class=\\"muted\\">The breakdown is not on file for this item yet.</p>"; return; }
+    var html="";
+    if(d.hist && d.hist.length>=2){
+      var min=Infinity, max=-Infinity;
+      d.hist.forEach(function(p){ if(p[1]<min) min=p[1]; if(p[1]>max) max=p[1]; });
+      if(!(max>min)) max=min+1;
+      var W=600, H=90, PAD=6;
+      var step=(W-2*PAD)/Math.max(1, d.hist.length-1);
+      var line=d.hist.map(function(p, i){
+        var x=PAD+i*step;
+        var y=PAD+(1-(p[1]-min)/(max-min))*(H-2*PAD);
+        return (i?"L":"M")+(Math.round(x*10)/10)+" "+(Math.round(y*10)/10);
+      }).join(" ");
+      html+="<svg class=\\"spark\\" viewBox=\\"0 0 "+W+" "+H+"\\" role=\\"img\\" aria-label=\\"Price history chart\\"><path d=\\""+line+"\\" fill=\\"none\\" stroke=\\"#161616\\" stroke-width=\\"2.5\\" stroke-linejoin=\\"round\\" stroke-linecap=\\"round\\"></path></svg>";
+      html+="<p class=\\"muted\\">Price history, "+esc(dayLabel(d.from))+" to "+esc(dayLabel(d.to))+", "+d.points+" days on file.</p>";
+    } else if(d.points===1){
+      html+="<p class=\\"muted\\">Price history is thin: one day on file so far.</p>";
+    } else {
+      html+="<p class=\\"muted\\">Price history is not on file for this item yet.</p>";
+    }
+    if(d.facts){
+      var f=d.facts;
+      var moves=[["7 days", f.change7], ["30 days", f.change30], ["90 days", f.change90]].filter(function(pair){ return pctText(pair[1]); }).map(function(pair){ return esc(pair[0])+" "+esc(pctText(pair[1])); });
+      if(moves.length) html+="<p>Moves: "+moves.join(". ")+".</p>";
+      if(f.high!=null) html+="<p>High "+esc(money(f.high))+(f.highOn?", "+esc(dayLabel(f.highOn)):"")+". Low "+esc(money(f.low))+(f.lowOn?", "+esc(dayLabel(f.lowOn)):"")+".</p>";
+    }
+    if(d.points>0 && d.points<10) html+="<p class=\\"thin-line\\">Thin history: "+d.points+" day"+(d.points===1?"":"s")+" of prices on file, so moves can jump around.</p>";
+    if(d.listings!=null) html+="<p>Listings counted "+d.listings+(d.listingsAsOf?", "+esc(dayLabel(d.listingsAsOf)):"")+".</p>";
+    else if(row.kind==="sealed") html+="<p>Listings counted: not on file.</p>";
+    html+="<p><a href=\\""+esc(row.href||"#")+"\\">Full item page</a></p>";
+    box.innerHTML=html;
+    box.setAttribute("data-done","1");
+  };
+  if(detailCache[id]){ render(detailCache[id]); return; }
+  fetch("/api/collection/item?id="+encodeURIComponent(id)).then(function(r){ return r.json(); }).then(function(j){
+    detailCache[id]=j;
+    render(j);
+  }).catch(function(){ render(null); });
+}
+function changeQty(row, delta){
+  var next=(Number(row.qty)>0?Number(row.qty):1)+delta;
+  if(next<=0){ remove(row.id); return; }
+  var updated={};
+  Object.keys(row).forEach(function(k){ updated[k]=row[k]; });
+  updated.qty=next;
+  updated.sku=row.sku||row.id;
+  saveHolding(updated);
+}
+function startPreview(){
+  ensureLive().then(function(){
+    var tries=0;
+    var go=function(){
+      var rows=sampleHoldings();
+      if(rows.length){ previewRows=rows; paint(rows, summarise(rows)); return; }
+      if(tries++<10){ setTimeout(go, 300); return; }
+      paint([], summarise([]));
+    };
+    go();
+  });
+}
 function paint(rows, summary){
   rows = applyImports(rows||[]);
+  var isPreview=!!(previewRows && rows===previewRows);
+  if(!isPreview && previewRows && rows.length) previewRows=null;
+  shownRows=rows; shownSummary=summary;
   document.getElementById("skel").hidden=true;
+  var banner=document.getElementById("sample-banner");
+  if(banner) banner.hidden=!isPreview;
   var total=document.getElementById("total");
   var value=summary && summary.value>0 ? money(summary.value) : "not on file";
   var pricedN=summary && typeof summary.priced==="number" ? summary.priced : rows.filter(function(r){ return Number(r&&r.price)>0; }).length;
   var totalN=summary && typeof summary.n==="number" ? summary.n : rows.length;
-  var totalLine="Total "+value+" across "+pricedN+" priced item"+(pricedN===1?"":"s")+".";
-  if(totalN>pricedN){
-    var missing=totalN-pricedN;
-    totalLine+=" "+missing+" of "+totalN+" items "+(missing===1?"has":"have")+" no price on file and "+(missing===1?"is":"are")+" not in the total.";
+  total.textContent=value;
+  var totalNote=document.getElementById("total-note");
+  if(totalNote){
+    var noteLine="Across "+pricedN+" priced item"+(pricedN===1?"":"s")+".";
+    if(totalN>pricedN){
+      var missing=totalN-pricedN;
+      noteLine+=" "+missing+" of "+totalN+" items "+(missing===1?"has":"have")+" no price on file and "+(missing===1?"is":"are")+" not in the total.";
+    }
+    totalNote.textContent=rows.length?noteLine:"";
   }
-  total.textContent=totalLine;
   var w=summary&&summary.windows||{};
-  document.getElementById("windows").textContent=[windowLine("7D", w.d7), windowLine("30D", w.d30), windowLine("90D", w.d90)].join(". ")+".";
+  var winBox=document.getElementById("windows");
+  winBox.innerHTML="";
+  winBox.appendChild(winChip("7D", w.d7));
+  winBox.appendChild(winChip("30D", w.d30));
+  winBox.appendChild(winChip("90D", w.d90));
+  var winNote=document.getElementById("windows-note");
+  if(winNote) winNote.textContent=rows.length?"Each window covers the priced items that have that window on file.":"";
   var movers=document.getElementById("movers");
   movers.innerHTML="";
   var waiting=false;
@@ -1181,8 +1584,10 @@ function paint(rows, summary){
     if(!pct){ waiting=true; return; }
     shownMovers++;
     var card=document.createElement("article");
-    card.className="rowcard";
-    card.innerHTML="<h3>"+esc(row.name)+"</h3><p>7D "+esc(pct)+". "+esc(money(row.price))+"</p><p class=\\"muted\\">"+esc(sourceLine(row))+"</p>";
+    card.className="rowcard mover-card";
+    var faceSrc=liveFace(row);
+    var shape={ kind:row.kind==="sealed"?"sealed":"single", image:faceSrc, placeholder:!faceSrc };
+    card.innerHTML=artHtml(shape)+"<div><h3>"+esc(row.name)+"</h3><p>7D "+esc(pct)+". "+esc(money(row.price))+"</p><p class=\\"muted\\">"+esc(sourceLine(row))+"</p></div>";
     movers.appendChild(card);
   });
   if(waiting){
@@ -1199,27 +1604,47 @@ function paint(rows, summary){
   if(empty) empty.hidden=!!rows.length;
   syncOnboard(rows);
   if(!rows.length) box.innerHTML="<p class=\\"muted\\">Nothing saved yet. Use the guide above or add one card or sealed product.</p>";
+  var shownCount=0;
   sortSaved(rows).forEach(function(row){
+    var kind=row.kind==="sealed"?"sealed":"single";
+    if(kindFilter!=="all" && kind!==kindFilter) return;
+    shownCount++;
     var card=document.createElement("article");
     card.className="rowcard saved-row";
-    var kind=row.kind==="sealed"?"sealed":"single";
     var cond=kind==="sealed"?"":(" "+(row.condition||"NM"));
     var listed=kind==="sealed" ? (row.listings!=null && row.listingsAsOf ? "Listings counted "+row.listings+", "+dayLabel(row.listingsAsOf)+"." : "Listings counted: not on file.") : "";
     var imp=row.importLine ? "<p class=\\"your-import\\">"+esc(row.importLine)+"</p>" : "";
-    var idm=String(row.id||row.sku||"").match(/tcgcsv-(\\d+)/);
     var faceSrc=liveFace(row);
     var shape={ kind:kind, image:faceSrc, placeholder:!faceSrc };
     var priceBit=money(row.price)||"Price not on file";
     var savedTitle=[row.name, row.num].map(function(bit){ return String(bit||"").trim(); }).filter(Boolean).join(" · ");
     var srcHtml=Number(row.price)>0?"<p class=\\"muted hit-src\\">"+esc(sourceLine(row))+"</p>":"";
-    card.innerHTML="<div class=\\"saved-top\\">"+artHtml(shape)+"<div class=\\"saved-copy\\"><h3><a href=\\""+esc(row.href||"#")+"\\" data-view=\\""+esc(row.id)+"\\">"+esc(savedTitle||row.name)+"</a></h3><span hidden data-po-slot data-po-id=\\""+esc(row.id)+"\\" data-kind=\\""+kind+"\\" data-po-overflow=\\"1\\"></span><p><span class=\\"hit-tag\\">"+(kind==="sealed"?"Sealed":"Single")+"</span></p><p class=\\"hit-price\\">"+esc(priceBit)+" x "+esc(row.qty)+esc(cond)+"</p><p class=\\"hit-set\\">"+esc(row.set||"")+"</p>"+srcHtml+""+(listed?"<p class=\\"muted\\">"+esc(listed)+"</p>":"")+imp+"<button type=\\"button\\" class=\\"quiet\\" data-id=\\""+esc(row.id)+"\\">Remove</button></div></div>";
-    card.querySelector("button").onclick=function(){ remove(row.id); };
+    var thinHtml=(typeof row.histPoints==="number" && row.histPoints>0 && row.histPoints<10)?"<p class=\\"thin-line\\">Thin history: "+row.histPoints+" day"+(row.histPoints===1?"":"s")+" of prices on file.</p>":"";
+    var qty=Number(row.qty)>0?Number(row.qty):1;
+    card.innerHTML="<div class=\\"card-art\\">"+artHtml(shape)+"</div><div class=\\"card-main\\"><h3><a href=\\""+esc(row.href||"#")+"\\" data-view=\\""+esc(row.id)+"\\">"+esc(savedTitle||row.name)+"</a></h3><span hidden data-po-slot data-po-id=\\""+esc(row.id)+"\\" data-kind=\\""+kind+"\\" data-po-overflow=\\"1\\"></span><p><span class=\\"hit-tag\\">"+(kind==="sealed"?"Sealed":"Single")+"</span></p><p class=\\"hit-price\\">"+esc(priceBit)+" x "+qty+esc(cond)+"</p><p class=\\"hit-set\\">"+esc(row.set||"")+"</p>"+srcHtml+(listed?"<p class=\\"muted\\">"+esc(listed)+"</p>":"")+thinHtml+imp+"</div><div class=\\"card-foot\\"><div class=\\"qty-row\\"><span class=\\"muted\\">Qty</span><button type=\\"button\\" class=\\"quiet qbtn\\" data-act=\\"qminus\\" aria-label=\\"One less\\">&minus;</button><span class=\\"qnum\\">"+qty+"</span><button type=\\"button\\" class=\\"quiet qbtn\\" data-act=\\"qplus\\" aria-label=\\"One more\\">+</button></div><div class=\\"foot-row\\"><button type=\\"button\\" class=\\"quiet\\" data-act=\\"details\\" aria-expanded=\\"false\\">Details</button><button type=\\"button\\" class=\\"quiet\\" data-act=\\"remove\\">Remove</button></div><div class=\\"item-detail\\" hidden></div></div>";
+    card.querySelector("[data-act=\\"remove\\"]").onclick=function(){ remove(row.id); };
+    card.querySelector("[data-act=\\"qminus\\"]").onclick=function(){ changeQty(row, -1); };
+    card.querySelector("[data-act=\\"qplus\\"]").onclick=function(){ changeQty(row, 1); };
+    var detailBtn=card.querySelector("[data-act=\\"details\\"]");
+    detailBtn.onclick=function(){ toggleDetail(card, row, detailBtn); };
     card.querySelector("[data-view]").addEventListener("click", function(){ bumpView(row.id); });
     box.appendChild(card);
   });
+  var countEl=document.getElementById("saved-count");
+  if(countEl){
+    if(!rows.length) countEl.textContent="";
+    else if(kindFilter!=="all") countEl.textContent="Showing "+shownCount+" of "+rows.length+" items.";
+    else countEl.textContent=rows.length+" item"+(rows.length===1?"":"s")+" in your collection.";
+  }
   bindHitPhotos(box);
+  bindHitPhotos(movers);
+  if(isPreview){
+    paintSeries(rows);
+    return;
+  }
   refreshSmart(rows, summary);
   saveSnap(rows);
+  paintSeries(rows);
   if(!paint.faces){
     paint.faces=1;
     // Images only. Prices come from the one server payload and never change
@@ -1476,7 +1901,7 @@ function hitDate(iso){
   return month?month+" "+Number(m[3])+", "+m[1]:"";
 }
 function savedSortKey(){ try { return localStorage.getItem("catchem-saved-sort")||"name"; } catch(err){ return "name"; } }
-function savedLayout(){ try { return localStorage.getItem("catchem-saved-layout")==="grid"?"grid":"list"; } catch(err){ return "list"; } }
+function savedLayout(){ try { return localStorage.getItem("catchem-saved-layout")==="list"?"list":"grid"; } catch(err){ return "grid"; } }
 function sortSaved(rows){
   var key=savedSortKey();
   var copy=(rows||[]).slice();
@@ -1583,6 +2008,8 @@ function chooseHit(row){
   q.dataset.name=row.name||"";
   q.value=row.name||"";
   state.picked=row;
+  var controls=document.getElementById("add-controls");
+  if(controls) controls.hidden=false;
   document.getElementById("kind").value=row.kind==="sealed"?"sealed":"single";
   document.getElementById("kind").onchange();
   paintPicked(row);
@@ -1671,6 +2098,8 @@ document.getElementById("q").oninput=function(){
     q.dataset.sku="";
     state.picked=null;
     paintPicked(null);
+    var controls=document.getElementById("add-controls");
+    if(controls) controls.hidden=true;
   }
   if(searchTimer) clearTimeout(searchTimer);
   searchTimer=setTimeout(function(){ runSearch(1, false); }, 180);
@@ -2019,6 +2448,29 @@ var savedGrid=document.getElementById("saved-grid");
 if(savedList) savedList.onclick=function(){ applySavedLayout("list"); };
 if(savedGrid) savedGrid.onclick=function(){ applySavedLayout("grid"); };
 applySavedLayout(savedLayout());
+document.querySelectorAll("[data-kfilter]").forEach(function(btn){
+  btn.onclick=function(){
+    kindFilter=btn.getAttribute("data-kfilter")||"all";
+    document.querySelectorAll("[data-kfilter]").forEach(function(b){ b.setAttribute("aria-pressed", b===btn?"true":"false"); });
+    var rows=shownRows.length?shownRows:(previewRows||localRows());
+    paint(rows, shownSummary||summarise(rows));
+  };
+});
+document.querySelectorAll("[data-range]").forEach(function(btn){
+  btn.onclick=function(){
+    var v=btn.getAttribute("data-range");
+    seriesRange=v==="all"?"all":(Number(v)||90);
+    document.querySelectorAll("[data-range]").forEach(function(b){ b.setAttribute("aria-pressed", b===btn?"true":"false"); });
+    drawChart();
+  };
+});
+var sampleHide=document.getElementById("sample-hide");
+if(sampleHide) sampleHide.onclick=function(){
+  previewRows=null;
+  var banner=document.getElementById("sample-banner");
+  if(banner) banner.hidden=true;
+  paint([], summarise([]));
+};
 var sampleBtn=document.getElementById("sample-load");
 if(sampleBtn) sampleBtn.onclick=function(){ loadSample(); };
 var emptySample=document.getElementById("empty-sample");
@@ -2035,12 +2487,15 @@ signedIn().then(function(view){
     start.then(function(r){ return r.json(); }).then(function(j){
       if(j && j.prefs && j.prefs.goal){ state.goal=j.prefs.goal; saveGoal(j.prefs.goal); }
       if(j && j.prefs){ saveBriefPrefs({ pinned:j.prefs.briefPinned||[], hidden:j.prefs.briefHidden||[] }); }
-      if(j && j.collection){ try { localStorage.setItem("catchem-collection","[]"); } catch(err) {} paint(j.collection, j.summary||summarise(j.collection)); }
+      if(j && j.collection && j.collection.length){ try { localStorage.setItem("catchem-collection","[]"); } catch(err) {} paint(j.collection, j.summary||summarise(j.collection)); }
+      else if(j && j.collection){ startPreview(); }
       else document.getElementById("skel").hidden=true;
     }).catch(function(){ document.getElementById("skel").hidden=true; });
     return;
   }
-  var rows=localRows(); paint(rows, summarise(rows));
+  var rows=localRows();
+  if(rows.length) paint(rows, summarise(rows));
+  else startPreview();
 });
 `;
 
