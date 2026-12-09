@@ -45,7 +45,7 @@ const livePage = brandPageFromDoc({
   }],
 });
 const banned = ["qh-", "On file as", "Version ", "Registered ", "tcgsv-daily", "archived-market", "mirrored third-party", "me1-bb"];
-t("heatmap copy drops internal ids", banned.every((bit) => !livePage.includes(bit)) && !/\d+ of \d+ on file/.test(livePage) && livePage.includes("Outside price file") && livePage.includes("Nightly price file") && MIRROR_NOTE.includes("outside price file"));
+t("heatmap copy drops internal ids", banned.every((bit) => !livePage.includes(bit)) && !/\d+ of \d+ on file/.test(livePage) && livePage.includes("Archived TCGplayer market") && livePage.includes("TCGplayer market, read Dec 7, 2026") && !livePage.includes("Outside price file") && !livePage.includes("Nightly price file") && !livePage.includes("price file") && MIRROR_NOTE.includes("archived TCGplayer market"));
 
 t("a product id chip shows the catalogue name", recentChipLabel("me1-bb", [["me1-bb", "Mega Evolution Booster Box", "Mega Evolution"]]) === "Mega Evolution Booster Box" && recentChipLabel("Lugia", []) === "Lugia");
 const search = renderSearch({});

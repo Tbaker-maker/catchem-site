@@ -28,6 +28,8 @@ import {
   sealedShareCard,
   rowsFromPulseDoc,
   brandPageFromDoc,
+  monthInProgress,
+  marketHeading,
   adjustMedian,
   MIRROR_NOTE, SITE_FOOTER,
   releaseForSet,
@@ -100,7 +102,7 @@ export function runBrandVisualTests() {
   t("down months get a red wash", heat.includes("bv-cell bv-down") && /bv-down" style="--wash:0\.[4-8]/.test(heat));
   t("no em or en dash, no advice, no sold", !DASH.test(text) && !guard.test(text) && !SOLD.test(text));
   t("sealed share has no NM", sealed.sealed === true && pulse.sealed === true && !NM.test(sealedSvg) && !NM.test(pulseSvg) && !NM.test(visible(heat)));
-  t("share cards use the same mark", pulseSvg.includes(BRAND.gold) && pulseSvg.includes(BRAND.paper) && pulseSvg.includes("catch'em") && pulseSvg.includes("catchemtcg.com/sealed-pulse") && pulseSvg.includes(pulse.source) && pulseSvg.includes(pulse.date) && pulseSvg.includes('font-size="156"'));
+  t("share cards use the same mark", pulseSvg.includes(BRAND.gold) && pulseSvg.includes(BRAND.paper) && pulseSvg.includes("catch'em") && pulseSvg.includes("catchemtcg.com/heatmap") && !pulseSvg.includes("sealed-pulse") && pulseSvg.includes(pulse.source) && pulseSvg.includes(pulse.date) && pulseSvg.includes('font-size="156"'));
   const longTitle = brandShareSvg({ ...sealedShareCard(), title: "Celebrations Elite Trainer Box" });
   const titleYs = [...longTitle.matchAll(/<tspan x="72" y="(\d+)"/g)].map((m) => Number(m[1]));
   t("a long share title starts below the wordmark", titleYs.length >= 1 && titleYs.every((y) => y >= 200) && longTitle.includes('id="share-brand"') && longTitle.includes("Celebrations") && longTitle.includes("Trainer Box") && !longTitle.includes('y="172"') && pulseSvg.includes("Sealed market median") && !pulseSvg.includes('y="172"'));
@@ -207,13 +209,13 @@ export function runBrandVisualTests() {
   t("live doc keeps Sep 30 archive month end", liveRows[0].cells[0].price === 2296.51 && liveRows[0].cells[0].priceDate === "2026-09-30" && liveRows[0].cells[0].priceSource === "archived-market");
   t("live doc Oct is own print", liveRows[0].cells[1].price === 2178.94 && liveRows[0].cells[1].priceDate === "2026-10-27");
   const livePage = brandPageFromDoc(liveDoc);
-  t("live page names the mirror note and sealed-pulse URL", livePage.includes(MIRROR_NOTE) && livePage.includes("sealed-pulse") && livePage.includes("-6.4%") && livePage.includes("-5.1%"));
+  t("live page names the mirror note and the heatmap URL", livePage.includes(MIRROR_NOTE) && livePage.includes("catchemtcg.com/heatmap") && !livePage.includes("sealed-pulse") && livePage.includes("-6.4%") && livePage.includes("-5.1%"));
 
-  t("mirror note names Oct 14 cutoff", MIRROR_NOTE.includes("Oct 14, 2026") && MIRROR_NOTE.includes("outside price file") && !MIRROR_NOTE.includes("mirrored third-party"));
+  t("mirror note names Oct 14 cutoff", MIRROR_NOTE.includes("Oct 14, 2026") && MIRROR_NOTE.includes("archived TCGplayer market prices") && !MIRROR_NOTE.includes("outside price file") && !MIRROR_NOTE.includes("mirrored third-party"));
   t("site footer is informational", SITE_FOOTER.includes("informational") && SITE_FOOTER.includes("source and date"));
   t("brand page shows mirror note and footer", page.includes(MIRROR_NOTE) && page.includes(SITE_FOOTER) && livePage.includes(SITE_FOOTER));
   t("footer has no sold wording", !/\bsold\b/i.test(SITE_FOOTER) && !/[\u2013\u2014]/.test(SITE_FOOTER + MIRROR_NOTE));
-  t("mirrored cell names source and read date in plain words", livePage.includes("Outside price file") && livePage.includes("Nightly price file") && !livePage.includes("mirrored third-party") && !livePage.includes("archived-market") && !livePage.includes("tcgsv-daily") && !livePage.includes("tcgcsv-daily"));
+  t("mirrored cell names source and read date in plain words", livePage.includes("Archived TCGplayer market, read Sep 30, 2026") && livePage.includes("TCGplayer market, read Oct 27, 2026") && !livePage.includes("Outside price file") && !livePage.includes("Nightly price file") && !livePage.includes("price file") && !livePage.includes("mirrored third-party") && !livePage.includes("archived-market") && !livePage.includes("tcgsv-daily") && !livePage.includes("tcgcsv-daily"));
   t("color scale legend is on the page", page.includes("bv-legend") && page.includes("Month change") && page.includes("bv-swatch-up") && page.includes("aria-label=\"Color scale for month change\""));
   t("cell tip carries a price when present", livePage.includes("$2,178.94") && livePage.includes('title="') && /title="[^"]*\$2,178\.94 -5\.1%/.test(livePage));
   t("near-zero prints as 0.0%", pctLabel(-0.04) === "0.0%" && pctLabel(0) === "0.0%" && pctLabel(-0.2) === "-0.2%");
@@ -335,6 +337,49 @@ export function runBrandVisualTests() {
   t("a real December change still shows", frozenPage.includes("-1.9%"));
   t("the December median leaves the repeated price out", adjustMedian(frozenDoc.rows, { ym: "2026-12", pct: 0 }).pct === -1.88 && frozenPage.includes("-1.9%"));
   t("no new prices publishes no median", adjustMedian([{ cells: [{ month: "2026-11", price: 10, priceDate: "2026-11-30" }, { month: "2026-12", pct: 0, price: 10, priceDate: "2026-12-03", prevPrice: 10, prevDate: "2026-11-30" }] }], { ym: "2026-12", pct: 0 }).pct == null);
+
+  // Dec 9 audit: a month that has not ended must not be labelled month end.
+  t("a month is in progress only inside itself, before its last day",
+    monthInProgress("2026-12", "2026-12-09") === true
+    && monthInProgress("2026-12", "2026-12-31") === false
+    && monthInProgress("2026-12", "2027-01-01") === false
+    && monthInProgress("2026-11", "2026-12-07") === false
+    && monthInProgress("2026-02", "2026-02-27") === true
+    && monthInProgress("2026-02", "2026-02-28") === false
+    && monthInProgress("2026-12", "") === false);
+  t("the heading names a running month as so far",
+    marketHeading("2026-12", "2026-12-09") === "December so far."
+    && marketHeading("2026-12", "2026-12-31") === "Month end market."
+    && marketHeading("2026-11", "2026-12-07") === "Month end market.");
+  const runningPage = brandPageFromDoc({
+    asOf: "2026-12-09",
+    source: "TCGplayer market",
+    marketMedian: { "2026-11": -0.9, "2026-12": 1.2 },
+    rows: [{
+      id: "run-box", name: "Running Box", set: "Running", type: "booster-box",
+      cells: [
+        { month: "2026-11", pct: -1, price: 100, priceDate: "2026-11-30", priceSource: "archived-market" },
+        { month: "2026-12", pct: 2, price: 102, priceDate: "2026-12-09", priceSource: "tcgcsv-daily" },
+      ],
+    }],
+  });
+  t("a running month heads the page as so far, never month end",
+    runningPage.includes("<h1>December so far.</h1>") && !runningPage.includes("Month end market.")
+    && runningPage.includes("Dec 2026 so far, sealed market median +1.2%. TCGplayer market, Dec 9, 2026."));
+  const closedPage = brandPageFromDoc({
+    asOf: "2026-11-30",
+    source: "TCGplayer market",
+    marketMedian: { "2026-11": -0.9 },
+    rows: [{
+      id: "run-box", name: "Running Box", set: "Running", type: "booster-box",
+      cells: [{ month: "2026-11", pct: -1, price: 100, priceDate: "2026-11-30", priceSource: "archived-market" }],
+    }],
+  });
+  t("a finished month keeps the month end heading",
+    closedPage.includes("<h1>Month end market.</h1>") && closedPage.includes("Nov 2026 sealed market median -0.9%."));
+  const wrappedTitle = brandShareSvg({ ...sealedShareCard(), title: "Celebrations Elite Trainer Box" });
+  const wrappedText = [...wrappedTitle.matchAll(/<tspan x="72" y="\d+">([^<]*)<\/tspan>/g)].map((m) => m[1]).join("");
+  t("a wrapped share title keeps its words apart as plain text", wrappedText === "Celebrations Elite Trainer Box");
   return fail;
 }
 
