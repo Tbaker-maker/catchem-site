@@ -8,6 +8,7 @@ import { WATCH_CAP } from "./watch-cap.mjs";
 import { pushWatches } from "./feed-api.mjs";
 import { buildSmartPayload, defaultGoal, normalizeBriefPrefs, normalizeGoal } from "./smart-collection.mjs";
 import { previewImport, holdingsFromPreview, stripImportFields } from "./collection-import.mjs";
+import { collectrImportPanel, collectrImportClient } from "./collectr-import.mjs";
 import { searchCollectionCatalogue } from "./collection-search.mjs";
 import { morningBriefEmailArmed, readBriefEmailPrefs, saveBriefEmailPrefs, normalizeBriefEmailPrefs } from "./morning-brief-email.mjs";
 import { normalizePicks } from "./picks.mjs";
@@ -902,10 +903,13 @@ ${check}
 <div id="csv-preview-box"></div>
 <button type="button" id="csv-confirm" hidden>Save previewed rows</button>
 </details>
-
+${collectrImportPanel()}
 </div>
 <script>
 ${CLIENT}
+</script>
+<script>
+${collectrImportClient()}
 </script>`;
   return shell("My collection", "My collection", body, stamp);
 }
