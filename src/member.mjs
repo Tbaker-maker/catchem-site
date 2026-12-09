@@ -13,6 +13,8 @@ import { searchCollectionCatalogue } from "./collection-search.mjs";
 import { morningBriefEmailArmed, readBriefEmailPrefs, saveBriefEmailPrefs, normalizeBriefEmailPrefs } from "./morning-brief-email.mjs";
 import { normalizePicks } from "./picks.mjs";
 import { priceLedgerPublicHtml } from "./price-check.mjs";
+import { tagReads } from "./feed-rows.mjs";
+import { factCard, newsCard, patternCard, readCard, FEED_VIEW_STYLE } from "./feed-views.mjs";
 import { accountsOn, mergeHoldings, sameSiteRequest } from "./accounts.mjs";
 
 const CONDITIONS = ["NM", "LP", "MP", "HP", "DMG"];
@@ -357,6 +359,95 @@ export async function handleCollectionItem(request, fetchImpl = fetch) {
   const detail = await collectionItemDetail(id, fetchImpl);
   if (!detail) return json({ ok: false, error: "That item is not on file." }, 404);
   return json({ ok: true, ...detail });
+}
+
+// Your reads: the published reads, cut to the items in this collection.
+// The nightly publish stamps every kept read with its productId and its
+// five-kinds readType (Catchem-data read-views.mjs), so this is a filter,
+// never a recompute: same rows, same numbers, same cards as the Feed. For
+// a file a night behind (no stamps yet), the same identity and type
+// tables are applied here, the approach feed-rows takes with viewOf, so
+// the cut is never empty only because a file is old.
+const READ_TYPE_LABELS = { markets: "Markets", prices: "Prices", liquidity: "Liquidity", demand: "Demand", grading: "Grading" };
+const READ_TYPE_ORDER = ["markets", "prices", "liquidity", "demand", "grading", ""];
+const READ_BY_KIND = {
+  mktmove: "markets", setheat: "markets",
+  turned: "prices", plain: "prices", single: "prices", sealed: "prices", streak: "prices", mixed: "prices",
+  high: "prices", backto: "prices", "year-ago": "prices", season: "prices", "year-range": "prices", sealedchase: "prices",
+  listings: "liquidity", "listings-vs-price": "liquidity",
+  breadth: "demand", set: "demand", climb: "demand",
+  grading: "grading",
+};
+const READ_PRICE_DEEP = new Set(["bigyear", "chase", "set", "tiers", "irlife", "recovery", "slump", "card", "steady", "era"]);
+const READ_DEMAND_DEEP = new Set(["market"]);
+
+// Same rule as productIdOf in Catchem-data read-views.mjs: the stamped
+// productId wins; a stamp of "" means the read is about a set or the
+// whole market and belongs to no collection.
+function readProductId(row) {
+  if (typeof row?.productId === "string") return row.productId;
+  const sku = String(row?.sku || "").trim();
+  if (sku) return sku;
+  const href = String(row?.href || "");
+  const m = href.match(/^\/(?:c|p)\/([A-Za-z0-9-]+)/);
+  if (m) return m[1];
+  const t = String(row?.id || "").match(/(tcgcsv-\d+)/);
+  return t ? t[1] : "";
+}
+
+function readTypeFor(row) {
+  if (typeof row?.readType === "string") return READ_TYPE_LABELS[row.readType] ? row.readType : "";
+  const kind = String(row?.kind || row?.readKind || "");
+  const deep = String(row?.deep || "");
+  if (kind === "deep" || row?.readKind === "deep") {
+    if (READ_PRICE_DEEP.has(deep)) return "prices";
+    if (READ_DEMAND_DEEP.has(deep)) return "demand";
+    return "";
+  }
+  return READ_BY_KIND[kind] || "";
+}
+
+function yourReadCard(row) {
+  if (row.view === "facts") return factCard(row);
+  if (row.view === "patterns") return patternCard(row);
+  if (row.view === "news") return newsCard(row);
+  return readCard(row);
+}
+
+export function collectionReads(doc, ids) {
+  const owned = new Set((Array.isArray(ids) ? ids : []).map((id) => String(id || "")).filter((id) => /^tcgcsv-\d+$/.test(id)));
+  const asOf = dayOf(doc?.asOf);
+  if (!owned.size) return { asOf, count: 0, groups: [], html: "" };
+  const buckets = new Map(READ_TYPE_ORDER.map((type) => [type, []]));
+  for (const row of tagReads(Array.isArray(doc?.reads) ? doc.reads : [])) {
+    const pid = readProductId(row);
+    if (!pid || !owned.has(pid)) continue;
+    buckets.get(readTypeFor(row)).push(row);
+  }
+  const parts = [];
+  const groups = [];
+  let count = 0;
+  for (const type of READ_TYPE_ORDER) {
+    const cards = buckets.get(type).map(yourReadCard).filter(Boolean);
+    if (!cards.length) continue;
+    count += cards.length;
+    const label = type ? READ_TYPE_LABELS[type] : "More reads";
+    groups.push({ type: type || "more", label, count: cards.length });
+    parts.push(`<section class="yr-group" data-read-type="${type || "more"}"><h3>${label}</h3><div class="fv-list">${cards.join("")}</div></section>`);
+  }
+  return { asOf, count, groups, html: count ? FEED_VIEW_STYLE + parts.join("") : "" };
+}
+
+export async function handleCollectionReads(request, fetchImpl = fetch) {
+  if (request.method !== "POST") return json({ ok: false, error: "Use POST." }, 405);
+  let body = {};
+  try { body = await request.json(); } catch { return json({ ok: false, error: "Bad reads request." }, 400); }
+  const rawIds = Array.isArray(body?.ids) ? body.ids : (Array.isArray(body?.rows) ? body.rows.map((row) => row && (row.id || row.sku)) : []);
+  const ids = [...new Set(rawIds.map((id) => String(id || "")).filter((id) => /^tcgcsv-\d+$/.test(id)))].slice(0, 200);
+  if (!ids.length) return json({ ok: true, asOf: "", count: 0, groups: [], html: "" });
+  const doc = await loadJson("reads.json", fetchImpl).catch(() => null);
+  if (!doc) return json({ ok: false, error: "Reads are not on file yet." }, 503);
+  return json({ ok: true, ...collectionReads(doc, ids) });
 }
 
 function prefsOf(raw) {
@@ -846,6 +937,11 @@ ${check}
 </section>
 
 
+<section aria-labelledby="your-reads-h">
+<h2 id="your-reads-h">Your reads</h2>
+<p class="muted">The same reads as the Feed, cut to the cards and sealed products in your collection. Open one for the full read and its level switch.</p>
+<div id="your-reads-body"><p class="muted">Your reads load with your collection.</p></div>
+</section>
 <section id="brief" class="rowcard" aria-labelledby="brief-h">
 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><h2 id="brief-h" style="margin:0">Morning Brief</h2></div>
 <p class="muted">What changed for your goal. Pin or hide a section. Source and date stay on each number.</p>
@@ -1561,6 +1657,31 @@ function startPreview(){
     go();
   });
 }
+var yourReadsSig="";
+function yourReadsNote(body, text){
+  body.innerHTML="";
+  var p=document.createElement("p");
+  p.className="muted";
+  p.textContent=text;
+  body.appendChild(p);
+}
+function loadYourReads(rows){
+  var body=document.getElementById("your-reads-body");
+  if(!body) return;
+  var ids=(rows||[]).map(function(r){ return r&&r.id?String(r.id):""; }).filter(function(id){ return /^tcgcsv-\d+$/.test(id); });
+  var sig=ids.slice().sort().join(",");
+  if(sig===yourReadsSig) return;
+  yourReadsSig=sig;
+  if(!ids.length){ yourReadsNote(body, "Add an item and the reads about it land here."); return; }
+  fetch("/api/collection/reads",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({ids:ids})})
+    .then(function(r){ return r.json(); })
+    .then(function(j){
+      if(sig!==yourReadsSig) return;
+      if(j&&j.ok&&j.count>0&&j.html) body.innerHTML=j.html;
+      else yourReadsNote(body, "No reads about your items tonight. New reads land every morning.");
+    })
+    .catch(function(){ if(sig===yourReadsSig) yourReadsNote(body, "Your reads could not load just now."); });
+}
 function paint(rows, summary){
   rows = applyImports(rows||[]);
   var isPreview=!!(previewRows && rows===previewRows);
@@ -1654,6 +1775,7 @@ function paint(rows, summary){
   }
   bindHitPhotos(box);
   bindHitPhotos(movers);
+  loadYourReads(rows);
   if(isPreview){
     paintSeries(rows);
     return;
