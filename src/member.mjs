@@ -563,7 +563,7 @@ const CSS = `
 .mem button.quiet,.mem a.quiet{background:transparent;color:inherit;border:1px solid var(--line)}
 .mem input,.mem select{background:var(--surface);color:inherit;border:1px solid var(--line);padding:0 12px;width:100%}
 .mem .rowcard{border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px}
-.skel{height:88px;border-radius:16px;background:var(--paper)}
+.skel{height:88px;border-radius:16px;background:var(--paper);border:1px solid var(--line);animation:skel-pulse 1.6s ease-in-out infinite}@keyframes skel-pulse{0%,100%{opacity:1}50%{opacity:.55}}@media (prefers-reduced-motion:reduce){.skel{animation:none}}
 .switch{display:flex;align-items:center;gap:12px;min-height:44px}
 .switch input{width:44px;height:44px;flex:0 0 44px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -638,7 +638,7 @@ const CSS = `
 .mem .toast.is-on{display:flex}
 .mem .toast[hidden]{display:none!important}
 .mem #import>summary{min-height:44px;display:flex;align-items:center}
-.mem .your-import{margin:8px 0 0;padding:10px 12px;border-radius:14px;background:#f6f1e7;color:#16140f;border:1px solid #16140f;font:500 14px/1.4 var(--sans,sans-serif)}
+.mem .your-import{margin:8px 0 0;padding:10px 12px;border-radius:14px;background:var(--paper);color:var(--ink);border:1px solid var(--ink);font:500 14px/1.4 var(--sans,sans-serif)}
 .mem:has(> .colpage){max-width:1040px}
 .colpage{display:flex;flex-direction:column;gap:22px}
 .colpage h2{font:700 22px/1.2 var(--display);letter-spacing:-.01em;margin:0}
@@ -837,7 +837,7 @@ ${check}
 <h2>Nothing saved yet</h2>
 <p class="muted">Try a sample, search for a card or sealed product you own, or import a CSV. Your Morning Brief stays empty until the first save.</p>
 <p>
-<button type="button" class="tap" id="empty-sample">Try a sample collection</button>
+<button type="button" class="tap" id="empty-sample-panel">Try a sample collection</button>
 <a class="tap quiet" href="/sets">Browse sets</a>
 </p>
 </section>
@@ -2489,8 +2489,7 @@ if(sampleHide) sampleHide.onclick=function(){
 };
 var sampleBtn=document.getElementById("sample-load");
 if(sampleBtn) sampleBtn.onclick=function(){ loadSample(); };
-var emptySample=document.getElementById("empty-sample");
-if(emptySample) emptySample.onclick=function(){ loadSample(); };
+["empty-sample","empty-sample-panel"].forEach(function(id){ var b=document.getElementById(id); if(b) b.onclick=function(){ loadSample(); }; });
 var skipBtn=document.getElementById("onboard-skip");
 if(skipBtn) skipBtn.onclick=function(){ setOnboardDone(); syncOnboard(state.rows||[]); var note=document.getElementById("onboard-note"); if(note) note.textContent="Guide hidden. Add a card or sealed product any time."; };
 syncOnboard([]);
