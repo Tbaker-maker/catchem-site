@@ -14,8 +14,10 @@ assert.ok(set.includes("function artType"), "art type is computed on the page");
 assert.equal((set.match(/id="art-chips"/g) || []).length, 1);
 
 const search = renderSearch({});
-assert.ok(search.includes('id="art-chips"'), "search has art chips");
-assert.ok(search.includes("or an art type"), "search can start from an art type");
+assert.ok(!search.includes('id="art-chips"'), "search has one filter system, no art chips row");
+assert.ok(search.includes('aria-label="Variant or art type"'), "search filter covers variants and art types in one select");
+assert.ok(search.includes('<option value="Textured or Etched">') && search.includes('<option value="Regular">'), "art types are options in the one search filter");
+assert.ok(search.includes("or pick a variant or art type"), "search can start from an art type");
 
 const single = renderCard({ id: "tcgcsv-1", name: "Pikachu", kind: "single", rarity: "Illustration Rare", num: "170/165", printing: "Holofoil", set: "Test", price: 12, asOf: "2026-10-17", hist: [["2026-10-01", 10], ["2026-10-17", 12]] }, "stamp", {});
 assert.ok(single.includes('class="artchip"') && single.includes("Illustration Rare"), "item page shows the art chip");
