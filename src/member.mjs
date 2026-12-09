@@ -1,7 +1,8 @@
 import { ROOT_CSS } from "./design.mjs";
 // Account pages. Discord sign-in is live. FEED_KV holds the rows when it is bound.
 import { FOLLOWS_KEY, removeFollow } from "./reads-pipe.mjs";
-import { pageChrome as chrome } from "./ui.mjs";
+import { pageChrome as chrome, seriesFacts } from "./ui.mjs";
+import { bucketRowsKvFirst, loadJson } from "./data.mjs";
 import { readUser, avatarUrl } from "./quota.mjs";
 import { WATCH_CAP } from "./watch-cap.mjs";
 import { pushWatches } from "./feed-api.mjs";
@@ -100,6 +101,7 @@ function byMove(a, b) {
 export function collectionSummary(rows) {
   const items = Array.isArray(rows) ? rows.filter(Boolean) : [];
   let value = 0;
+  let priced = 0;
   const windows = {
     d7: { base: 0, delta: 0, n: 0 },
     d30: { base: 0, delta: 0, n: 0 },
@@ -107,6 +109,7 @@ export function collectionSummary(rows) {
   };
   for (const row of items) {
     if (!(row.price > 0) || !(row.qty > 0)) continue;
+    priced += 1;
     const line = row.price * row.qty;
     value += line;
     for (const [key, field] of [["d7", "change7"], ["d30", "change30"], ["d90", "change90"]]) {
@@ -124,9 +127,88 @@ export function collectionSummary(rows) {
   return {
     value: Math.round(value * 100) / 100,
     n: items.length,
+    priced,
     windows,
     top,
   };
+}
+
+const DAY_SHAPE = /^\d{4}-\d{2}-\d{2}$/;
+
+function dayOf(value) {
+  const day = String(value || "").slice(0, 10);
+  return DAY_SHAPE.test(day) ? day : "";
+}
+
+// One current source for every price on the Collection page. Stored holdings
+// keep the price from the day they were added; that snapshot is never a
+// display source again. Each read joins the holding against the published
+// price file (search-lite first, the same fill Explore uses, then the price
+// buckets for history) and returns current price, current 7/30/90 moves and
+// one shared asOf. A holding the price file cannot price comes back with a
+// null price and no date, so the page shows Price not on file and leaves it
+// out of the total instead of showing a stale number.
+export async function repriceHoldings(rows, fetchImpl = fetch) {
+  const list = (Array.isArray(rows) ? rows : []).map(normalizeHolding).filter(Boolean);
+  if (!list.length) return { rows: list, asOf: "" };
+  const [counts, lite, listingsDoc, buckets] = await Promise.all([
+    loadJson("counts.json", fetchImpl).catch(() => null),
+    loadJson("search-lite.json", fetchImpl).catch(() => null),
+    loadJson("listings-counted.json", fetchImpl).catch(() => null),
+    bucketRowsKvFirst(list.map((row) => row.id), fetchImpl).catch(() => new Map()),
+  ]);
+  const day = dayOf(counts?.asOf);
+  const liteById = new Map();
+  if (Array.isArray(lite)) {
+    for (const row of lite) {
+      if (!Array.isArray(row) || !row[0]) continue;
+      const price = Number(row[6]);
+      if (price > 0) liteById.set(String(row[0]), price);
+    }
+  }
+  const listingsById = new Map();
+  const listingRows = listingsDoc && Array.isArray(listingsDoc.products) ? listingsDoc.products : [];
+  for (const product of listingRows) {
+    const n = Number(product?.listingsCounted);
+    if (product?.id && Number.isFinite(n) && n >= 0) listingsById.set(String(product.id), Math.round(n));
+  }
+  const listingsDay = dayOf(listingsDoc?.asOf) || day;
+  const out = list.map((row) => {
+    const card = buckets && typeof buckets.get === "function" ? buckets.get(row.id) : null;
+    let price = null;
+    let asOf = "";
+    let change7 = null;
+    let change30 = null;
+    let change90 = null;
+    if (liteById.has(row.id)) {
+      price = Math.round(liteById.get(row.id) * 100) / 100;
+      asOf = day;
+    } else if (card && Number(card.price) > 0) {
+      price = Math.round(Number(card.price) * 100) / 100;
+      asOf = day || dayOf(card.asOf);
+    }
+    if (price != null && card && Array.isArray(card.hist)) {
+      const hist = card.hist.slice().sort((a, b) => (String(a?.[0]) < String(b?.[0]) ? -1 : 1));
+      const facts = seriesFacts(hist, dayOf(card.asOf) || day);
+      if (facts) {
+        change7 = facts.change7;
+        change30 = facts.change30;
+        change90 = facts.change90;
+      }
+    }
+    const next = { ...row, price, asOf, change7, change30, change90 };
+    if (row.kind === "sealed") {
+      if (listingsById.has(row.id)) {
+        next.listings = listingsById.get(row.id);
+        next.listingsAsOf = listingsDay;
+      } else {
+        next.listings = null;
+        next.listingsAsOf = "";
+      }
+    }
+    return next;
+  });
+  return { rows: out, asOf: day };
 }
 
 function prefsOf(raw) {
@@ -232,12 +314,14 @@ export async function handleMe(request, env) {
   }
   if (request.method === "GET") {
     const bundle = await accountBundle(store, user);
+    const priced = await repriceHoldings(bundle.holdings);
     return json({
       ok: true,
       cap: WATCH_CAP,
       user: { name: user.name || "", premium: user.premium === true, avatar: avatarUrl(user) },
-      collection: bundle.holdings,
-      summary: collectionSummary(bundle.holdings),
+      collection: priced.rows,
+      summary: collectionSummary(priced.rows),
+      asOf: priced.asOf,
       alerts: bundle.alerts,
       prefs: bundle.prefs,
       ...(accountsOn(env) ? { private: true } : {}),
@@ -269,7 +353,8 @@ export async function handleMe(request, env) {
     const id = String(body.id || "");
     const list = (await readList(store, `collection:${user.sub}`)).filter((row) => row && row.id !== id);
     await store.put(`collection:${user.sub}`, JSON.stringify(list));
-    return json({ ok: true, collection: list, summary: collectionSummary(list) });
+    const priced = await repriceHoldings(list);
+    return json({ ok: true, collection: priced.rows, summary: collectionSummary(priced.rows), asOf: priced.asOf });
   }
   if (body.action === "holding" || body.action === "merge") {
     const incoming = body.action === "merge" ? (Array.isArray(body.rows) ? body.rows : []) : [body];
@@ -283,7 +368,8 @@ export async function handleMe(request, env) {
       }
       const list = mergeHoldings(current, device).slice(0, 200);
       await store.put(`collection:${user.sub}`, JSON.stringify(list));
-      return json({ ok: true, collection: list, summary: collectionSummary(list), private: true });
+      const priced = await repriceHoldings(list);
+      return json({ ok: true, collection: priced.rows, summary: collectionSummary(priced.rows), asOf: priced.asOf, private: true });
     }
     let list = await readList(store, `collection:${user.sub}`);
     for (const raw of incoming) {
@@ -294,7 +380,8 @@ export async function handleMe(request, env) {
     }
     list = list.slice(0, 200);
     await store.put(`collection:${user.sub}`, JSON.stringify(list));
-    return json({ ok: true, collection: list, summary: collectionSummary(list) });
+    const priced = await repriceHoldings(list);
+    return json({ ok: true, collection: priced.rows, summary: collectionSummary(priced.rows), asOf: priced.asOf });
   }
   return json({ ok: false, error: "Bad account request." }, 400);
 }
@@ -466,7 +553,7 @@ ${check}
 <button type="button" data-goal="growth" aria-pressed="false">Growth</button>
 </div>
 <p id="goal-note" class="muted"></p>
-<p id="score-line"><span class="muted">Collection Score</span> <span id="score" aria-live="polite"></span> <span id="brief-streak" class="streak" hidden></span></p>
+<p id="score-line"><span class="muted">Collection Score</span> <span id="score" aria-live="polite">Score lands with your Morning Brief</span> <span id="brief-streak" class="streak" hidden></span></p>
 </section>
 <form id="add-form" class="rowcard" aria-labelledby="add-h">
 <h2 id="add-h">Add something</h2>
@@ -628,23 +715,6 @@ form.onsubmit=function(ev){
 }
 
 const CLIENT = `
-function withLivePrices(rows, liteById, asOf){
-  var list=Array.isArray(rows)?rows:[];
-  var map=liteById && typeof liteById==="object"?liteById:null;
-  if(!map) return list;
-  var day=/^\\d{4}-\\d{2}-\\d{2}$/.test(String(asOf||"").slice(0,10))?String(asOf).slice(0,10):"";
-  return list.map(function(row){
-    if(!row || typeof row!=="object") return row;
-    var live=map[String(row.id||"")];
-    var price=Array.isArray(live)?Number(live[6]):Number(live&&live.price);
-    if(!(price>0)) return row;
-    var next={};
-    Object.keys(row).forEach(function(k){ next[k]=row[k]; });
-    next.price=price;
-    if(day) next.asOf=day;
-    return next;
-  });
-}
 function moveText(n){
   if(typeof n!=="number" || !Number.isFinite(n)) return "";
   return (n>0?"+":"")+n+"%";
@@ -658,7 +728,7 @@ function paintScore(n){
     return;
   }
   el.className="";
-  el.textContent="";
+  el.textContent="Score lands with your Morning Brief";
 }
 var MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 function dayLabel(iso){ var m=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(iso||"")); if(!m) return ""; return MONTHS[Number(m[2])-1]+" "+Number(m[3]); }
@@ -980,9 +1050,10 @@ function clearFocus(){
   refreshSmart(state.rows||[], state.summary||summarise(state.rows||[]));
 }
 function summarise(rows){
-  var value=0, windows={d7:{base:0,delta:0,n:0},d30:{base:0,delta:0,n:0},d90:{base:0,delta:0,n:0}};
+  var value=0, priced=0, windows={d7:{base:0,delta:0,n:0},d30:{base:0,delta:0,n:0},d90:{base:0,delta:0,n:0}};
   rows.forEach(function(row){
     if(!(Number(row.price)>0)||!(Number(row.qty)>0)) return;
+    priced+=1;
     var line=Number(row.price)*Number(row.qty); value+=line;
     [["d7","change7"],["d30","change30"],["d90","change90"]].forEach(function(pair){
       var pct=Number(row[pair[1]]);
@@ -996,7 +1067,7 @@ function summarise(rows){
     if(af!==bf) return af?-1:1;
     return Math.abs(bf?b.change7:0)-Math.abs(af?a.change7:0);
   }).slice(0,5);
-  return { value:Math.round(value*100)/100, n:rows.length, windows:windows, top:top };
+  return { value:Math.round(value*100)/100, n:rows.length, priced:priced, windows:windows, top:top };
 }
 function uniqueSlugs(rows){
   var out=[], seen={};
@@ -1066,20 +1137,11 @@ function refreshSmart(rows, summary){
   }).catch(function(){ if(focusWait) clearTimeout(focusWait); if(state.focusSet) paintFocusMiss(); });
 }
 
-var liveById=null;
-var liveDay="";
 var liveImages=null;
 function ensureLive(){
   if(ensureLive.p) return ensureLive.p;
-  ensureLive.p=Promise.all([
-    fetch("/data/search-lite.json").then(function(r){ return r.ok?r.json():[]; }).catch(function(){ return []; }),
-    fetch("/data/counts.json").then(function(r){ return r.ok?r.json():{}; }).catch(function(){ return {}; }),
-    fetch("/data/catalogue-images.json").then(function(r){ return r.ok?r.json():{}; }).catch(function(){ return {}; })
-  ]).then(function(parts){
-    liveById={};
-    (Array.isArray(parts[0])?parts[0]:[]).forEach(function(r){ if(r&&r[0]) liveById[String(r[0])]=r; });
-    liveDay=String((parts[1]&&parts[1].asOf)||"").slice(0,10);
-    liveImages=(parts[2]&&parts[2].images)||{};
+  ensureLive.p=fetch("/data/catalogue-images.json").then(function(r){ return r.ok?r.json():{}; }).catch(function(){ return {}; }).then(function(doc){
+    liveImages=(doc&&doc.images)||{};
   });
   return ensureLive.p;
 }
@@ -1097,14 +1159,17 @@ function liveFace(row){
 }
 function paint(rows, summary){
   rows = applyImports(rows||[]);
-  if(liveById){
-    rows = withLivePrices(rows, liveById, liveDay);
-    summary = summarise(rows);
-  }
   document.getElementById("skel").hidden=true;
   var total=document.getElementById("total");
   var value=summary && summary.value>0 ? money(summary.value) : "not on file";
-  total.textContent="Total "+value+" across "+((summary&&summary.n)||rows.length)+" items.";
+  var pricedN=summary && typeof summary.priced==="number" ? summary.priced : rows.filter(function(r){ return Number(r&&r.price)>0; }).length;
+  var totalN=summary && typeof summary.n==="number" ? summary.n : rows.length;
+  var totalLine="Total "+value+" across "+pricedN+" priced item"+(pricedN===1?"":"s")+".";
+  if(totalN>pricedN){
+    var missing=totalN-pricedN;
+    totalLine+=" "+missing+" of "+totalN+" items "+(missing===1?"has":"have")+" no price on file and "+(missing===1?"is":"are")+" not in the total.";
+  }
+  total.textContent=totalLine;
   var w=summary&&summary.windows||{};
   document.getElementById("windows").textContent=[windowLine("7D", w.d7), windowLine("30D", w.d30), windowLine("90D", w.d90)].join(". ")+".";
   var movers=document.getElementById("movers");
@@ -1146,8 +1211,8 @@ function paint(rows, summary){
     var shape={ kind:kind, image:faceSrc, placeholder:!faceSrc };
     var priceBit=money(row.price)||"Price not on file";
     var savedTitle=[row.name, row.num].map(function(bit){ return String(bit||"").trim(); }).filter(Boolean).join(" · ");
-    var shown=row;
-    card.innerHTML="<div class=\\"saved-top\\">"+artHtml(shape)+"<div class=\\"saved-copy\\"><h3><a href=\\""+esc(row.href||"#")+"\\" data-view=\\""+esc(row.id)+"\\">"+esc(savedTitle||row.name)+"</a></h3><span hidden data-po-slot data-po-id=\\""+esc(row.id)+"\\" data-kind=\\""+kind+"\\" data-po-overflow=\\"1\\"></span><p><span class=\\"hit-tag\\">"+(kind==="sealed"?"Sealed":"Single")+"</span></p><p class=\\"hit-price\\">"+esc(priceBit)+" x "+esc(row.qty)+esc(cond)+"</p><p class=\\"hit-set\\">"+esc(row.set||"")+"</p><p class=\\"muted hit-src\\">"+esc(sourceLine(shown))+"</p>"+(listed?"<p class=\\"muted\\">"+esc(listed)+"</p>":"")+imp+"<button type=\\"button\\" class=\\"quiet\\" data-id=\\""+esc(row.id)+"\\">Remove</button></div></div>";
+    var srcHtml=Number(row.price)>0?"<p class=\\"muted hit-src\\">"+esc(sourceLine(row))+"</p>":"";
+    card.innerHTML="<div class=\\"saved-top\\">"+artHtml(shape)+"<div class=\\"saved-copy\\"><h3><a href=\\""+esc(row.href||"#")+"\\" data-view=\\""+esc(row.id)+"\\">"+esc(savedTitle||row.name)+"</a></h3><span hidden data-po-slot data-po-id=\\""+esc(row.id)+"\\" data-kind=\\""+kind+"\\" data-po-overflow=\\"1\\"></span><p><span class=\\"hit-tag\\">"+(kind==="sealed"?"Sealed":"Single")+"</span></p><p class=\\"hit-price\\">"+esc(priceBit)+" x "+esc(row.qty)+esc(cond)+"</p><p class=\\"hit-set\\">"+esc(row.set||"")+"</p>"+srcHtml+""+(listed?"<p class=\\"muted\\">"+esc(listed)+"</p>":"")+imp+"<button type=\\"button\\" class=\\"quiet\\" data-id=\\""+esc(row.id)+"\\">Remove</button></div></div>";
     card.querySelector("button").onclick=function(){ remove(row.id); };
     card.querySelector("[data-view]").addEventListener("click", function(){ bumpView(row.id); });
     box.appendChild(card);
@@ -1155,8 +1220,11 @@ function paint(rows, summary){
   bindHitPhotos(box);
   refreshSmart(rows, summary);
   saveSnap(rows);
-  if(!paint.asked){
-    paint.asked=1;
+  if(!paint.faces){
+    paint.faces=1;
+    // Images only. Prices come from the one server payload and never change
+    // in this repaint; it only upgrades saved thumbnails once the image
+    // index lands.
     ensureLive().then(function(){ paint(rows, summary); });
   }
 }
@@ -1778,16 +1846,10 @@ var POPULAR_SKUS=["tcgcsv-42402","tcgcsv-250320","tcgcsv-250332","tcgcsv-223073"
 function sampleHoldings(){
   var bySku={};
   catalogue.forEach(function(row){ if(row&&row.sku) bySku[row.sku]=row; });
-  var fallback=[
-    {sku:"tcgcsv-42402",name:"Pikachu",kind:"single",set:"Base Set",setSlug:"base-set",price:12.5,asOf:"2026-10-28",change7:16.7},
-    {sku:"tcgcsv-250320",name:"Charizard",kind:"single",set:"Celebrations: Classic Collection",setSlug:"celebrations-classic-collection",price:129.63,asOf:"2026-10-28",change7:-8.8},
-    {sku:"tcgcsv-250332",name:"Umbreon Star",kind:"single",set:"Celebrations: Classic Collection",setSlug:"celebrations-classic-collection",price:73.89,asOf:"2026-10-28",change7:-3.1},
-    {sku:"tcgcsv-223073",name:"Charizard VMAX (Secret)",kind:"single",set:"Champion's Path",setSlug:"champion-s-path",price:188.13,asOf:"2026-10-28",change7:-6.1}
-  ];
-  return SAMPLE_SKUS.map(function(sku,i){
-    var hit=bySku[sku]||fallback[i];
+  return SAMPLE_SKUS.map(function(sku){
+    var hit=bySku[sku];
     if(!hit) return null;
-    return holdingFromCat(hit)||holdingFromCat(Object.assign({sku:sku}, hit));
+    return holdingFromCat(hit);
   }).filter(Boolean);
 }
 function guidedSuggest(q){
