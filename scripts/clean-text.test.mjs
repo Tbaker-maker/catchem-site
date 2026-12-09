@@ -40,7 +40,7 @@ console.log("clean-text ok");
   const nav = readFileSync(new URL("../src/site-nav.mjs", import.meta.url), "utf8");
   const said = (txt) => [...new Set((txt.match(/Prices labeled TCGplayer market come [^.<]*\./g) || []))];
   const all = [...new Set([...said(home), ...said(ui), ...said(nav)])];
-  assert.deepEqual(all, ["Prices labeled TCGplayer market come from TCGplayer, published the day before the date shown."]);
+  assert.deepEqual(all, ["Prices labeled TCGplayer market come from TCGplayer, as of the date shown."]);
 }
 
 // Live sweep 2, Nov 25: copy fact printed "catchemtcg.com/p/TCGplayer-279606", a dead link.

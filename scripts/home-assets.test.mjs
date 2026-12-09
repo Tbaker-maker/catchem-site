@@ -11,8 +11,9 @@ const t = (name, cond) => { if (cond) console.log("  ok ", name); else { fail++;
 
 const html = readFileSync(join(ROOT, "index.html"), "utf8");
 const local = [...new Set([...html.matchAll(/(?:src|srcset|poster)="(\/img\/[^"\s?]+)/g)].map((m) => m[1]))];
-const homeShots = ["/img/home/explore.jpg", "/img/home/rip.jpg", "/img/home/heatmap.jpg", "/img/home/collection.jpg"];
-t("home page names its remaining tool screenshots under /img/home/", homeShots.every((p) => local.includes(p)) && local.every((p) => p.startsWith("/img/home/")) && html.includes('class="feed-preview"') && !html.includes("/img/home/feed.jpg"));
+// Dec 9 audit: the four remaining tool screenshots carried baked Dec 3 dates, so
+// every tool preview is live HTML now and the home page names no local screenshots.
+t("home page names no dated screenshots; every tool preview is live HTML", local.length === 0 && !html.includes("/img/home/") && html.includes('class="feed-preview"'));
 
 // Stand-in for the built site-public: serves what the repo's img/ folder holds, like build.mjs copies it.
 const ASSETS = { fetch: async (req) => {

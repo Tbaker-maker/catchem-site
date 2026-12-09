@@ -1,7 +1,7 @@
 import { pageKind, renderPath } from "../src/index.mjs";
 import entry from "../src/site-entry.mjs";
 import { resetJsonCache } from "../src/data.mjs";
-import { catalogRows, renderExplore, PAGE_SIZE } from "../src/explorer.mjs";
+import { catalogRows, renderExplore, loadExploreRows, PAGE_SIZE } from "../src/explorer.mjs";
 
 let fail = 0;
 let pass = 0;
@@ -33,7 +33,7 @@ const found = articles(all);
 t("a row missing a date or source is omitted", !all.includes("No Date Card") && !all.includes("No Source Card") && !all.includes("Unlabeled Date") && found.length === 7);
 t("every rendered row includes its source and a labeled date", found.every((row) => row.includes("data-source=") && row.includes("data-date=") && (row.includes("Released ") || row.includes("Prices as of ")) && !/Date: \d{4}/.test(row)));
 const base = found.find((row) => row.includes("Base Set"));
-t("a set release is not labeled as the price date", !!base && base.includes("Released 1999-01-09") && base.includes("Source: TCGplayer market. Prices as of 2026-11-01.") && !base.includes("Date: 1999-01-09"));
+t("a set release is not labeled as the price date, and a set card carries no orphan price source line", !!base && base.includes("Released 1999-01-09") && !base.includes("Prices as of") && !base.includes("Source:") && !base.includes("Date: 1999-01-09"));
 t("a product date is the price file date", found.filter((row) => row.includes('data-date-kind="prices"')).every((row) => /Prices as of \d{4}-\d{2}-\d{2}/.test(row) && row.includes("Source: TCGplayer market")));
 
 const searched = renderExplore(rows, { q: "pika" });
@@ -137,7 +137,7 @@ const fetchImpl = async (url) => {
   return { ok: false, status: 404, json: async () => null, text: async () => "" };
 };
 const live = await (await renderPath("/explore", fetchImpl, {})).text();
-t("the route labels the set release and the price file date", live.includes("Base Set") && live.includes("Released Jan 9, 1999") && live.includes('data-date="1999-01-09"') && live.includes("Prices as of Nov 1") && live.includes("Source: TCGplayer market") && !/Date:/.test(live) && live.includes('action="/explore"') && !live.includes("No Release"));
+t("the route labels the set release and set cards carry no orphan price source line", live.includes("Base Set") && live.includes("Released Jan 9, 1999") && live.includes('data-date="1999-01-09"') && !live.includes("Prices as of Nov 1") && !/Date:/.test(live) && live.includes('action="/explore"') && !live.includes("No Release"));
 resetJsonCache();
 
 const env = {
@@ -158,6 +158,32 @@ t("a sealed search uses the price file date and a product link", sealedSearch.st
 const productHit = await renderPath("/p/tcgcsv-242436", fetchImpl, {});
 t("a product link is the product route", pageKind("/p/tcgcsv-242436") === "product" && productHit.status === 404);
 resetJsonCache();
+
+// Kind browsing with no query: Single and Sealed list the catalogue the way
+// Sets do, instead of stopping at "Type a name." (Dec 9 audit, item 14).
+const browseFiles = {
+  "counts.json": { asOf: "2026-11-01", source: "TCGplayer market" },
+  "listings-counted.json": { products: [] },
+  "feed/search/manifest.json": { shards: {} },
+  "search-lite.json": [
+    ["tcgcsv-11", "Abra", "Base Set", "43/102", "", "single", 1.5, "base-set", ""],
+    ["tcgcsv-12", "Kadabra", "Base Set", "32/102", "", "single", 3.25, "base-set", ""],
+    ["tcgcsv-13", "Base Set Booster Pack", "Base Set", "", "", "sealed", 400, "base-set", ""],
+  ],
+};
+const browseFetch = async (url) => {
+  const rel = (String(url).split("/public/")[1] || "").split("?")[0];
+  if (browseFiles[rel]) return { ok: true, status: 200, json: async () => browseFiles[rel], text: async () => JSON.stringify(browseFiles[rel]) };
+  return { ok: false, status: 404, json: async () => null, text: async () => "" };
+};
+const browsedSingles = await loadExploreRows(browseFetch, { kind: "single" });
+t("kind single browses the catalogue with no query", browsedSingles.length === 2 && browsedSingles.every((row) => row.kind === "single"));
+resetJsonCache();
+const browsedSealed = await loadExploreRows(browseFetch, { kind: "sealed" });
+t("kind sealed browses the catalogue with no query", browsedSealed.length === 1 && browsedSealed[0].kind === "sealed");
+resetJsonCache();
+const emptySingle = renderExplore([], { kind: "single" });
+t("an empty kind result no longer says Type a name", !emptySingle.includes("Type a name") && emptySingle.includes("No rows match."));
 
 if (fail) {
   console.log(`explorer: ${pass} passed, ${fail} failed`);

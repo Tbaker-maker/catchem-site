@@ -4439,6 +4439,35 @@ export function recentChipLabel(query, list) {
     const row = rows[i];
     if (row && String(row[0]) === q && row[1]) return String(row[1]);
   }
+  // A saved code like me1-bb is a product id from the rip and redirects files,
+  // not a catalogue id. Resolve it against the rows: the first token is the set
+  // code (me01 in the set slug), the rest names the product type in that set.
+  const raw = q.trim().toLowerCase();
+  if (/^[a-z0-9]+-[a-z0-9-]+$/.test(raw)) {
+    const parts = raw.split("-");
+    const codeOf = (s) => String(s || "").replace(/([a-z])0+(?=\d)/g, "$1");
+    const setCode = codeOf(parts[0]);
+    const TYPE_WORDS = { bb: ["booster", "bundle"], etb: ["elite", "trainer", "box"], upc: ["ultra", "premium", "collection"], pack: ["booster", "pack"], bundle: ["booster", "bundle"], box: ["booster", "box"], tin: ["tin"] };
+    const words = [];
+    parts.slice(1).forEach((p, i) => {
+      if (i === 0 && TYPE_WORDS[p]) words.push(...TYPE_WORDS[p]);
+      else words.push(p);
+    });
+    const wordsOf = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").split(" ").filter(Boolean);
+    let best = "";
+    let bestExtra = Infinity;
+    for (const row of rows) {
+      if (!row) continue;
+      const slugCode = codeOf(String(row[7] || "").split("-")[0]);
+      if (!slugCode || slugCode !== setCode) continue;
+      const nameWords = wordsOf(row[1]);
+      if (!words.every((w) => nameWords.includes(w))) continue;
+      const setWords = wordsOf(row[2]);
+      const extra = nameWords.filter((w) => !words.includes(w) && !setWords.includes(w)).length;
+      if (extra < bestExtra) { bestExtra = extra; best = String(row[1] || ""); }
+    }
+    if (best) return best;
+  }
   return q;
 }
 
@@ -4534,7 +4563,7 @@ function rowHtml(r){
   if(r[5]!=="sealed"&&typeof artType==="function"){var artName=artType({kind:"single",name:r[1],num:r[3],rarity:r[8],tags:vt}); if(artName) chips+=' <span class="artchip">'+html(artName)+'</span>';}
   var price=stored(r);
   var checking=r[5]!=="sealed" && !!(holdIds[r[0]] || isOdd(r));
-  var cash=checking?"Price being checked":(price==null?"":"$"+price.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}));
+  var cash=checking?"Price being checked":(price==null?"Price not on file":"$"+price.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}));
   var bag=sparkBags[bucketOf(r[0])]||{};
   var spark=window.catchemSpark?catchemSpark(bag[r[0]]||"", sparkAsOf):"";
   return '<div class="row srow" data-quick="'+html(r[0])+'">'+face+logo+'<a href="'+href+'" data-quick="'+html(r[0])+'"><b>'+html(r[1])+'</b><br><span class="muted">'+html(r[2]||"")+' '+html(r[3]||"")+'</span> '+chips+'</a>'+storeLinks(r)+spark+'<b>'+html(cash)+'</b></div>';
@@ -4603,7 +4632,7 @@ function paintFinder(hits){
     var price=stored(r);
     var cash=price==null?"":("$"+price.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}));
     var on=i===finderActive;
-    return '<a class="finder-opt" role="option" id="finder-opt-'+i+'" href="'+href+'" aria-selected="'+(on?"true":"false")+'">'+img+'<span class="finder-copy"><b>'+html(r[1])+'</b><span>'+html(r[2]||"")+(r[3]?" "+html(r[3]):"")+'</span></span><span class="finder-type">'+html(cash||typeLabel(r))+'</span></a>';
+    return '<a class="finder-opt" role="option" id="finder-opt-'+i+'" href="'+href+'" aria-selected="'+(on?"true":"false")+'">'+img+'<span class="finder-copy"><b>'+html(r[1])+'</b><span>'+html(r[2]||"")+(r[3]?" "+html(r[3]):"")+(r[5]==="sealed"?" · "+html(typeLabel(r)):"")+'</span></span><span class="finder-type">'+html(cash||"Price not on file")+'</span></a>';
   }).join("");
 }
 async function draw(opts){
@@ -4800,7 +4829,7 @@ export const DEFINITIONS = [
   ["Cooling", "A momentum word meaning the price has been falling over the recent weeks and the latest nightly closes do not show it turning back up. It describes the recent past and says nothing about what comes next."],
   ["Data on file bars", "Bars out of 5 that show how much history we hold for a product. The count is the lower of two scores, how long the product has been on file and how many prices we have. More bars mean more data behind the read."],
   ["Fees gross and net", "Gross is the move in price before any costs. Net is the move after an assumed 13% selling fee taken from the sale price. The fee is an example: real fees depend on where and how a card is sold."],
-  ["TCGplayer market price dates", "TCGplayer market prices are published the day before the date shown, so a price dated Dec 2 reflects the data published on Dec 1."],
+  ["TCGplayer market price dates", "A TCGplayer market price carries the date of the price file it came from, so a price dated Dec 2 is the price in the file published on Dec 2."],
   ["Community poll", "The Where's it heading? buttons are a reader poll. The count shown next to it is the number of votes cast. A poll shows what readers think, not what will happen."],
 ];
 

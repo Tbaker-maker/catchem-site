@@ -352,9 +352,9 @@ function rowHtml(row, ctx, index) {
   const priced = row.dateKind === "prices";
   if (!released && !priced) return "";
   const dateLine = released ? `Released ${row.date}` : `Prices as of ${row.date}`;
-  const sourceLine = released
-    ? (row.priceAsOf && row.source ? `Source: ${row.source}. Prices as of ${row.priceAsOf}.` : "")
-    : `Source: ${row.source}`;
+  // A set card shows no price (a set is not one product), so it carries no
+  // price source line either. The release date stands on its own.
+  const sourceLine = released ? "" : `Source: ${row.source}`;
   const sourceHtml = sourceLine ? `<p class="ex-src">${esc(sourceLine)}</p>` : "";
   const priceText = Number(row.price) > 0
     ? "$" + Number(row.price).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -419,11 +419,9 @@ export function renderExplore(rows, query = {}, ctx = {}) {
     : "";
   const empty = view.total
     ? ""
-    : (view.kind === "sealed" || view.kind === "single") && view.q.length < 2
-      ? `<p class="ex-empty">Type a name.</p>`
-      : view.kind === "set" && view.q
-        ? `<p class="ex-empty">Set search matches set names. No set name matches.</p>`
-        : `<p class="ex-empty">No rows match.</p>`;
+    : view.kind === "set" && view.q
+      ? `<p class="ex-empty">Set search matches set names. No set name matches.</p>`
+      : `<p class="ex-empty">No rows match.</p>`;
   const pages = view.pages > 1
     ? `<nav class="ex-pages" aria-label="Pages">${view.page > 1 ? `<a href="${esc(pageHref(view, view.page - 1))}">Previous</a>` : ""}<span>Page ${view.page} of ${view.pages}</span>${view.page < view.pages ? `<a href="${esc(pageHref(view, view.page + 1))}">Next</a>` : ""}</nav>`
     : "";
@@ -532,7 +530,9 @@ async function loadShardProducts(fetchImpl, q, kind) {
       });
     }
   }
-  await fillProductPrices(products, fetchImpl);
+  // The bucket fill is for a query's short list. A no-query browse loads the
+  // whole kind, and filling every missing price would fetch every bucket.
+  if (words.length) await fillProductPrices(products, fetchImpl);
   return { products, listings };
 }
 
@@ -563,7 +563,7 @@ export async function loadExploreRows(fetchImpl, query = {}) {
     : await loadJson("sets.json", fetchImpl).catch(() => null);
   let products = [];
   let listings = null;
-  if (q.replace(/[^a-z0-9]+/gi, "").length >= 2 && kind !== "set") {
+  if ((q.replace(/[^a-z0-9]+/gi, "").length >= 2 || kind === "single" || kind === "sealed") && kind !== "set") {
     const loaded = await loadShardProducts(fetchImpl, q, kind);
     products = loaded.products;
     listings = loaded.listings;
