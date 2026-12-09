@@ -3955,7 +3955,7 @@ document.getElementById("share-card").addEventListener("click", function(){
   link.href=canvas.toDataURL("image/png");
   link.download="catchem-today.png";
   link.click();
-  document.getElementById("share-note").textContent="Card saved on this device.";
+  document.getElementById("share-note").textContent="Card saved.";
 });
 </script>
 </main>`;
@@ -6565,7 +6565,7 @@ function cardEl(card, facts){
       cur=cur.filter(function(row){return (row.sku||row.id)!==id && row.id!==body.id});
       cur.unshift(body);
       localStorage.setItem(key, JSON.stringify(cur.slice(0,25)));
-      note.textContent="Saved on this device.";
+      note.textContent="Saved.";
     } catch (err) {
       note.textContent="This browser did not store the save.";
     }
@@ -8320,7 +8320,7 @@ boot();
 
 export function renderWatch(stamp, opts = {}) {
   return chrome("Watch", watchDocument(), "Watch", stamp, "", feedNav(opts), {
-    description: "Products you watch on this device. Changes use the dated TCGplayer market price.",
+    description: "Products you watch. Changes use the dated TCGplayer market price.",
     url: "https://catchemtcg.com/watch",
   });
 }
@@ -8335,7 +8335,7 @@ export function renderMine(stamp, opts = {}) {
   const body = `<style>${css}</style><main id="main" tabindex="-1" class="wrap">
 <p><a href="/feed">Back</a></p>
 <h1>Tracked</h1>
-<p class="muted" id="mine-note">Nothing saved on this device yet.</p>
+<p class="muted" id="mine-note">Nothing saved yet.</p>
 <label class="mine-sort">Sort
   <select id="mine-sort" aria-label="Sort tracked reads">
     <option value="custom">Your order</option>
@@ -8428,7 +8428,7 @@ function draw(){
     };
     list.appendChild(li);
   });
-  document.getElementById("mine-note").textContent=rows.length ? rows.length+" saved on this device." : "Nothing saved on this device yet.";
+  document.getElementById("mine-note").textContent=rows.length ? rows.length+" saved." : "Nothing saved yet.";
 }
 function move(index, dir){
   const next=index+dir;
@@ -8594,7 +8594,7 @@ function binder(){
   keys.sort(function(a,c){return (b[c].price||0)-(b[a].price||0);});
   var ds=Object.keys(dates).sort(),when=ds.length?(ds.length===1?day(ds[0]):day(ds[0])+" to "+day(ds[ds.length-1])):"";
   var el=$("pp-binder");el.hidden=false;$("pp-stage").innerHTML="";$("pp-out").innerHTML="";
-  el.innerHTML='<h2>My practice binder</h2><p>'+n+' cards, '+keys.length+' different. Total value <b>'+cash(total)+'</b>'+(when?' <span class="muted">TCGplayer market, '+h(when)+' (the date each card was pulled)</span>':'')+'.</p><p class="muted">Saved on this device only. No account needed.</p><div class="pp-actions"><button type="button" class="pp-btn pp-primary" id="pp-b-open">Open another pack</button>'+(keys.length?'<button type="button" class="pp-quiet" id="pp-b-clear">Clear binder</button>':'')+'</div><ol class="pp-grid">'+keys.map(function(k){var e=b[k];return '<li class="pp-card">'+pic(e.src,e.alts,e.name,"card")+'<a href="/c/'+encodeURIComponent(e.id)+'"><b>'+h(e.name)+'</b></a><span class="muted">'+h(e.set)+' · '+h(e.rarity)+(e.rh?" · Reverse Holo":"")+'</span><span>x'+e.n+' · '+priceLine(e)+'</span></li>';}).join("")+'</ol>';
+  el.innerHTML='<h2>My practice binder</h2><p>'+n+' cards, '+keys.length+' different. Total value <b>'+cash(total)+'</b>'+(when?' <span class="muted">TCGplayer market, '+h(when)+' (the date each card was pulled)</span>':'')+'.</p><p class="muted">Saved in this browser only. No account needed.</p><div class="pp-actions"><button type="button" class="pp-btn pp-primary" id="pp-b-open">Open another pack</button>'+(keys.length?'<button type="button" class="pp-quiet" id="pp-b-clear">Clear binder</button>':'')+'</div><ol class="pp-grid">'+keys.map(function(k){var e=b[k];return '<li class="pp-card">'+pic(e.src,e.alts,e.name,"card")+'<a href="/c/'+encodeURIComponent(e.id)+'"><b>'+h(e.name)+'</b></a><span class="muted">'+h(e.set)+' · '+h(e.rarity)+(e.rh?" · Reverse Holo":"")+'</span><span>x'+e.n+' · '+priceLine(e)+'</span></li>';}).join("")+'</ol>';
   $("pp-b-open").addEventListener("click",fresh);
   var cl=$("pp-b-clear");if(cl)cl.addEventListener("click",function(){if(confirm("Clear your practice binder?")){save({});binder();}});
 }
