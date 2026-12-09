@@ -100,11 +100,13 @@ export function periodLabel(days) {
 export function moveFace(row) {
   if (!row) return null;
   const m = readMove(row);
-  const pctN = Number(row.changePct);
-  const down = (m.from > 0 && m.to > 0 && m.to < m.from) || (Number.isFinite(pctN) && pctN < 0);
-  const up = (m.from > 0 && m.to > 0 && m.to > m.from) || (Number.isFinite(pctN) && pctN > 0);
-  let pct = m.pct > 0 ? m.pct : 0;
-  if (!(pct > 0) && Number.isFinite(pctN)) pct = Math.abs(pctN);
+  // The face shows the percent computed from the two prices on the row, and
+  // the direction those prices give. A stored changePct from another window
+  // never sets the arrow or the number.
+  if (!(m.from > 0) || !(m.to > 0) || m.from === m.to) return null;
+  const down = m.to < m.from;
+  const up = m.to > m.from;
+  const pct = m.pct;
   const days = windowDaysOf(row);
   if (!(pct >= 0.05) || !days || (!up && !down)) return null;
   const shown = (Math.round(pct * 10) / 10).toFixed(1);
