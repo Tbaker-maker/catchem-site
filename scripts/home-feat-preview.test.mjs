@@ -1,7 +1,8 @@
 // Home tools: all five .home-feat sections have a preview.
 // Regression: Biz #036 (#579) made the home Feed preview live HTML instead of /img/home/feed.jpg (that screenshot
 // had a baked date). Live smoke still counted ".home-feat img" and failed with 4 of 5 on every device.
-// The Feed preview counts as a preview. The other four sections must still hold their screenshot.
+// Dec 9 audit: the other four screenshots also carried baked dates (Dec 3, "Data date 2026-12-03") inside a page
+// stamped with the current update date, so all five previews are live HTML now. No dated screenshots remain.
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -45,8 +46,8 @@ const html = readFileSync(join(ROOT, "index.html"), "utf8");
 const live = checkHomeFeat(html);
 t("home has the five tool sections", live.sections === 5, JSON.stringify(live));
 t("every home tool section has a preview (screenshot or live Feed preview)", live.problems.length === 0, live.problems.join("; "));
-t("the Feed preview is live HTML and the other four are screenshots",
-  live.kinds.join(",") === "tool-feed:feed-preview,tool-explore:img,tool-rip:img,tool-heatmap:img,tool-collection:img", live.kinds.join(","));
+t("every tool preview is live HTML, no dated screenshots",
+  live.kinds.join(",") === "tool-feed:feed-preview,tool-explore:feed-preview,tool-rip:feed-preview,tool-heatmap:feed-preview,tool-collection:feed-preview", live.kinds.join(","));
 
 // Negative cases: the check must still fail when a preview is really missing.
 const feedShot = html.match(/<div class="shot"><div class="feed-preview">[\s\S]*?<\/div><\/div>/);
@@ -55,8 +56,8 @@ if (feedShot) {
   const noFeed = html.replace(feedShot[0], '<div class="shot"></div>');
   t("an empty Feed preview box fails", checkHomeFeat(noFeed).problems.some((p) => p.includes("tool-feed")));
 }
-const noExplore = html.replace(/<img src="\/img\/home\/explore\.jpg"[^>]*>/, "");
-t("a missing Explore screenshot fails", checkHomeFeat(noExplore).problems.some((p) => p.includes("tool-explore")));
+const noExplore = html.replace(/<div class="shot"><div class="feed-preview"><p class="fp-k">Explore<\/p><p>[^<]*<\/p><\/div><\/div>/, '<div class="shot"></div>');
+t("a missing Explore preview fails", checkHomeFeat(noExplore).problems.some((p) => p.includes("tool-explore")));
 const noCollectionSection = html.replace(/<section class="home-feat" id="tool-collection">[\s\S]*?<\/section>/, "");
 t("a missing tool section fails", checkHomeFeat(noCollectionSection).problems.some((p) => p.includes("tool-collection")));
 

@@ -135,15 +135,22 @@ export function ripBody(doc, ctx = {}) {
   const copy = /Public label is Rip value|\bme1-bb\b/i.test(copyRaw)
     ? "Rip value and the percents are estimates from past prices."
     : copyRaw;
+  // One filter option per era, even when the sets file spells the same era two
+  // ways (Scarlet & Violet beside Scarlet and Violet). The first spelling seen
+  // is the label, and every row of that era carries it in data-era.
+  const eraKey = (name) => String(name || "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim();
+  const eraLabel = new Map();
+  for (const row of rows) {
+    const rawEra = String(eras[row.setSlug] || "");
+    if (rawEra && !eraLabel.has(eraKey(rawEra))) eraLabel.set(eraKey(rawEra), rawEra);
+  }
   const painted = rows.map((row, rowIndex) => {
-    const era = String(eras[row.setSlug] || "");
+    const era = eraLabel.get(eraKey(String(eras[row.setSlug] || ""))) || "";
     const type = TYPE_LABEL[row.subtype] || "";
     const price = cash(row.price);
     const pull = cash(row.contentsEV);
     const roi = pct(row.roiPct);
     const beat = beatOddsText(row.beatChance, row.sims);
-    const beatSrc = [String(row.priceSource || "").trim(), shortDate(row.priceAsOf)].filter(Boolean).join(", ");
-    const beatLine = beat && (Number(row.beatChance) <= 0 || Number(row.beatChance) >= 100) && beatSrc ? `${beat}. ${beatSrc}` : beat;
     const typical = cash(row.median);
     const whenBits = [];
     const priceDay = shortDate(row.priceAsOf);
@@ -157,7 +164,7 @@ export function ripBody(doc, ctx = {}) {
     ].join("");
     const more = [
       stat("ROI", roi, "rip-more"),
-      stat("Chance an opening beats the price", beatLine, "rip-more"),
+      stat("Chance an opening beats the price", beat, "rip-more"),
       stat("Typical opening", typical, "rip-more"),
     ].join("");
     const nums = `${lead ? `<div class="rip-line rip-line-lead">${lead}</div>` : ""}${more ? `<div class="rip-line rip-line-more">${more}</div>` : ""}`;
@@ -178,7 +185,7 @@ export function ripBody(doc, ctx = {}) {
     const id = href ? `<a class="rip-id" href="${esc(href)}">${inner}</a>` : `<div class="rip-id">${inner}</div>`;
     return `<article class="rip-row" data-era="${esc(era)}" data-type="${esc(type ? row.subtype : "")}" data-band="${esc(bandOf(row.price))}" data-set="${esc(setKey(row))}">${poSlot(poId, "sealed", { overflow: true })}${id}${nums ? `<dl class="rip-nums">${nums}</dl>` : ""}${whenBits.length ? `<p class="rip-when muted">${esc(whenBits.join(". "))}</p>` : ""}</article>`;
   }).join("");
-  const eraNames = [...new Set(rows.map((row) => eras[row.setSlug]).filter(Boolean))];
+  const eraNames = [...eraLabel.values()];
   const types = [...new Set(rows.map((row) => row.subtype).filter((key) => TYPE_LABEL[key]))];
   const bands = BANDS.filter((band) => rows.some((row) => bandOf(row.price) === band[0]));
   const setSeen = new Map();

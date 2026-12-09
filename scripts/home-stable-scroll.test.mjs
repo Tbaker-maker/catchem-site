@@ -1,6 +1,8 @@
 // Scrolling back to the top must not stall. In WebKit, smooth scrolling on <html> stops
 // part way when the page height changes mid-scroll (a lazy image above the fold finishing or failing).
-// So: no smooth scrolling on the root, and every home screenshot reserves its space up front.
+// So: no smooth scrolling on the root, and every home preview reserves its space up front.
+// Dec 9 audit: the dated tool screenshots became live HTML previews, which reserve
+// their box with a min-height and cannot shift the page by loading late.
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,7 +13,7 @@ const t = (name, cond) => { if (cond) console.log("  ok ", name); else { fail++;
 
 t("no smooth scrolling on the page", !/scroll-behavior\s*:\s*smooth/.test(html));
 const imgs = [...html.matchAll(/<img\b[^>]*src="\/img\/home\/[^"]+"[^>]*>/g)].map((m) => m[0]);
-t("four home screenshots, and the feed preview reserves its box without an image", imgs.length === 4 && !html.includes('src="/img/home/feed.jpg"') && html.includes('class="feed-preview"') && /\.home-feat \.feed-preview\{[^}]*min-height:148px/.test(html));
+t("no home screenshots remain, and every live preview reserves its box without an image", imgs.length === 0 && !html.includes("/img/home/") && (html.match(/class="feed-preview"/g) || []).length === 5 && /\.home-feat \.feed-preview\{[^}]*min-height:148px/.test(html));
 for (const tag of imgs) {
   const w = tag.match(/\swidth="(\d+)"/), h = tag.match(/\sheight="(\d+)"/), ar = tag.match(/style="aspect-ratio:(\d+)\/(\d+)"/);
   const name = tag.match(/src="([^"]+)"/)[1];

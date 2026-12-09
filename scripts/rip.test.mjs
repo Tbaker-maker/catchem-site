@@ -94,6 +94,21 @@ t("a saturated model prints the sim count and the source, not 100%", (() => {
   return visibleRow.includes("10,000 of 10,000 simulated openings") && visibleRow.includes("TCGplayer market, Nov 25, 2026") && !/\b100%/.test(visibleRow);
 })());
 
+// Era names the sets file spells two ways still make one filter option, and a
+// zero chance shows the count alone: the source stays in the row's own line.
+{
+  const variant = ripBody({
+    asOf: "2026-10-13",
+    rows: [
+      { id: "a", name: "Alpha Box", set: "Alpha", setSlug: "a1", subtype: "booster-box", price: 10, beatChance: 0, sims: 10000, priceAsOf: "2026-10-13", priceSource: "TCGplayer market" },
+      { id: "b", name: "Beta Box", set: "Beta", setSlug: "b1", subtype: "booster-box", price: 20, beatChance: 5, sims: 10000, priceAsOf: "2026-10-13", priceSource: "TCGplayer market" },
+    ],
+  }, { eras: { a1: "Scarlet & Violet", b1: "Scarlet and Violet" } });
+  t("era variants make one filter option and one row label", (variant.match(/<option value="Scarlet/g) || []).length === 1 && variant.includes('<option value="Scarlet &amp; Violet">Scarlet &amp; Violet</option>') && (variant.match(/data-era="Scarlet &amp; Violet"/g) || []).length === 2);
+  const alphaRow = variant.slice(variant.lastIndexOf('<article class="rip-row"', variant.indexOf("Alpha Box")), variant.indexOf("Beta Box"));
+  t("a zero chance value carries no source text", alphaRow.includes("0 of 10,000 simulated openings") && !alphaRow.includes("simulated openings. TCGplayer") && !alphaRow.includes("simulated openings TCGplayer"));
+}
+
 resetJsonCache();
 const res = await renderPath("/rip", fetchImpl, {});
 const html = await res.text();
