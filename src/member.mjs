@@ -140,6 +140,17 @@ function dayOf(value) {
   return DAY_SHAPE.test(day) ? day : "";
 }
 
+// listings-counted.json carries an object per product ({ n, date, prev }),
+// the same shape features.mjs reads for the product page. Reading it as a
+// bare number parses to NaN and the count is lost. A bare number is still
+// accepted here if one ever appears.
+function listingsCountOf(product) {
+  const lc = product?.listingsCounted;
+  const n = Number(lc && typeof lc === "object" ? lc.n : lc);
+  if (!Number.isFinite(n) || n < 0) return null;
+  return { n: Math.round(n), day: dayOf(lc?.date) };
+}
+
 // One current source for every price on the Collection page. Stored holdings
 // keep the price from the day they were added; that snapshot is never a
 // display source again. Each read joins the holding against the published
@@ -169,8 +180,8 @@ export async function repriceHoldings(rows, fetchImpl = fetch) {
   const listingsById = new Map();
   const listingRows = listingsDoc && Array.isArray(listingsDoc.products) ? listingsDoc.products : [];
   for (const product of listingRows) {
-    const n = Number(product?.listingsCounted);
-    if (product?.id && Number.isFinite(n) && n >= 0) listingsById.set(String(product.id), Math.round(n));
+    const counted = listingsCountOf(product);
+    if (product?.id && counted) listingsById.set(String(product.id), counted);
   }
   const listingsDay = dayOf(listingsDoc?.asOf) || day;
   const out = list.map((row) => {
@@ -202,9 +213,10 @@ export async function repriceHoldings(rows, fetchImpl = fetch) {
     }
     const next = { ...row, price, asOf, change7, change30, change90, histPoints };
     if (row.kind === "sealed") {
-      if (listingsById.has(row.id)) {
-        next.listings = listingsById.get(row.id);
-        next.listingsAsOf = listingsDay;
+      const counted = listingsById.get(row.id);
+      if (counted) {
+        next.listings = counted.n;
+        next.listingsAsOf = counted.day || listingsDay;
       } else {
         next.listings = null;
         next.listingsAsOf = "";
@@ -296,10 +308,10 @@ export async function collectionItemDetail(id, fetchImpl = fetch) {
   const listingRows = listingsDoc && Array.isArray(listingsDoc.products) ? listingsDoc.products : [];
   for (const product of listingRows) {
     if (String(product?.id || "") !== clean) continue;
-    const n = Number(product?.listingsCounted);
-    if (Number.isFinite(n) && n >= 0) {
-      listings = Math.round(n);
-      listingsAsOf = dayOf(listingsDoc?.asOf) || dayOf(counts?.asOf);
+    const counted = listingsCountOf(product);
+    if (counted) {
+      listings = counted.n;
+      listingsAsOf = counted.day || dayOf(listingsDoc?.asOf) || dayOf(counts?.asOf);
     }
   }
   let shown = hist;
