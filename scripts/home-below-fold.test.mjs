@@ -29,9 +29,8 @@ t("each tool has one heading, one benefit line, one preview and one button",
   tools.includes('href="/rip">Open Rip value') &&
   tools.includes('href="/heatmap">Open the heatmap') &&
   tools.includes('href="/collection">Open Collection') &&
-  ["/img/home/explore.jpg","/img/home/rip.jpg","/img/home/heatmap.jpg","/img/home/collection.jpg"].every((src) => tools.includes(src)) &&
-  tools.includes('class="feed-preview"') &&
-  !tools.includes("/img/home/feed.jpg") &&
+  !tools.includes("/img/home/") &&
+  (tools.match(/class="feed-preview"/g) || []).length === 5 &&
   !tools.includes("Make a post") &&
   !/Updated\s+\w+\s+\d/.test(tools.slice(tools.indexOf('id="tool-feed"'), tools.indexOf('id="tool-explore"'))));
 
