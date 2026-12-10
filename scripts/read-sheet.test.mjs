@@ -58,7 +58,7 @@ t("a thin read draws nothing", readSheet({ id: "x" }) === "");
 t("sheet copy stays clean", !/[\u2014\u2013]/.test(html) && !BANNED.test(html.replace(/<[^>]+>/g, " ")) && !/No data/i.test(html));
 
 const page = renderFeed({ reads: [read, ...peers] }, read.id, "", { feed: true, page: "read", readYear: { id: read.id, html: "", meta: { artist: "Ken Sugimori", rarity: "Holo Rare", num: "001/017" } } });
-t("the read page keeps Back, Track, and the sheet", page.includes(">Back<") && page.includes(">Track<") && page.includes('id="read-sheet"') && page.includes("$35.00, TCGplayer market, Oct 13, 2026"));
+t("the read page keeps Back and Track, with the shaped read instead of the sheet", page.includes(">Back<") && page.includes(">Track<") && page.includes('id="read-shape"') && !page.includes('id="read-sheet"') && page.includes("$35.00 on Oct 13, 2026"));
 const chart = readFileSync(new URL("../src/history-chart.mjs", import.meta.url), "utf8");
 t("backfill is a soft line and own days stay solid", chart.includes('p[2]==="f"') && chart.includes("stroke-opacity=\"'+op+'\"") && chart.includes('snap==="real"') && !/stroke-opacity="\.22"|Faded stretches|Missing days show as gaps/.test(chart));
 try { new vm.Script(chart.match(/export const HISTORY_JS = `([\s\S]*)`;/)[1]); t("chart script parses", true); }

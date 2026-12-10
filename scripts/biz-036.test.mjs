@@ -73,7 +73,7 @@ const read = { id: "deep-market-sample", name: "Deep market", headline: "A read.
 const page = renderFeed({ reads: [read] }, read.id, "Updated", { page: "read" });
 const figAt = page.indexOf('<figure class="em-guide">');
 const shapeAt = page.indexOf('id="read-shape"');
-t("one paper Em sits outside the read shape", (page.match(/<img[^>]+em-cutout-face/g) || []).length === 1 && figAt >= 0 && shapeAt > figAt && !page.slice(shapeAt).includes('<figure class="em-guide">') && page.includes('id="read-sheet"') && page.includes("background:#F7F5F0") && !/\.em-guide\{[^}]*(#fff\b|#ffffff|background:\s*white|var\(--surface\))/i.test(page));
+t("one paper Em sits outside the read shape", (page.match(/<img[^>]+em-cutout-face/g) || []).length === 1 && figAt >= 0 && shapeAt > figAt && !page.slice(shapeAt).includes('<figure class="em-guide">') && !page.includes('id="read-sheet"') && page.includes("background:#F7F5F0") && !/\.em-guide\{[^}]*(#fff\b|#ffffff|background:\s*white|var\(--surface\))/i.test(page));
 
 if (fail) { console.log("biz 036: " + fail + " failed"); process.exit(1); }
 console.log("biz 036 ok");
