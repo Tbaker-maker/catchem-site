@@ -82,8 +82,9 @@ t("the email digest section is off the page", !shell.includes('id="brief-email"'
 const importAt = shell.indexOf('<summary id="import-h">Import</summary>');
 const csvAt = shell.indexOf("<h3>Import a CSV</h3>");
 const collectrAt = shell.indexOf('id="collectr-import"');
-const importEnd = shell.indexOf("</details>", collectrAt);
-t("csv and collectr sit inside one import disclosure", importAt > 0 && csvAt > importAt && collectrAt > csvAt && importEnd > collectrAt);
+const savedAt = shell.indexOf('id="saved"');
+const importEnd = shell.indexOf("</details>", csvAt);
+t("collectr import sits near the top, above the saved items; csv stays in the import disclosure", collectrAt > 0 && savedAt > collectrAt && importAt > collectrAt && csvAt > importAt && importEnd > csvAt);
 
 // 13. Search polish.
 t("short typing gets a hint, not silence", source.includes('count.textContent=q.length?"Keep typing to search.":""'));

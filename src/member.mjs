@@ -907,7 +907,8 @@ const CSS = `
 .mem #saved.grid{display:grid;grid-template-columns:1fr;gap:8px}
 .mem .picked{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:14px;background:var(--paper)}
 .mem .picked .hit-art,.mem .picked .hit-ph{width:72px;height:100px}
-@media(min-width:760px){.mem #saved.grid{grid-template-columns:1fr 1fr}}
+@media(min-width:760px){.mem #saved.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1000px){.mem #saved.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .mem .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:40;max-width:min(92vw,420px);padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--surface);box-shadow:0 8px 28px rgba(0,0,0,.35);display:none;gap:10px;align-items:center;flex-wrap:wrap}
 .mem .toast.is-on{display:flex}
 .mem .toast[hidden]{display:none!important}
@@ -974,7 +975,6 @@ const CSS = `
 .movers-grid{display:flex;flex-direction:column;gap:10px}
 .mover-card{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:start}
 .mover-card h3{font:700 16px/1.3 var(--sans);margin:0}
-@media(min-width:760px){#saved.grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}}
 `;
 
 function shell(title, active, body, stamp) {
@@ -1036,6 +1036,7 @@ export function renderCollection(stamp, opts = {}) {
 <button type="button" class="quiet" id="chart-retry" hidden>Retry</button>
 </div>
 </section>
+${collectrImportPanel()}
 ${signPicks}
 ${opts.priceLedgerItem ? priceLedgerPublicHtml(opts.priceLedgerItem, { rules: opts.priceLedgerRules || null, asOf: opts.asOf || "", quiet: true }) : ""}
 ${check}
@@ -1187,7 +1188,6 @@ ${check}
 <p id="csv-note" class="muted"></p>
 <div id="csv-preview-box"></div>
 <button type="button" id="csv-confirm" hidden>Save previewed rows</button>
-${collectrImportPanel()}
 </details>
 </div>
 <script>
