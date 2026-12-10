@@ -42,7 +42,7 @@ export const SIGNAL_CSS = `
 .sig-dots i.on{background:currentColor}
 .sig-blurb{margin:0;max-width:100%;font:400 15px/1.4 var(--sans,var(--sans));color:var(--dim,var(--dim));overflow-wrap:anywhere}
 .is-fast .sig-blurb,.is-fast .print-run{display:none}
-.feed-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;max-width:100%;margin:0 0 8px}
+.feed-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:100%;margin:0}
 .fast-toggle{min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;border:1px solid var(--line,var(--dim));background:var(--surface);color:var(--txt,var(--ink));font:600 14px/1 var(--sans,var(--sans));cursor:pointer}
 .fast-toggle[aria-pressed="true"]{background:var(--gold,var(--brand));color:var(--brand-ink);border-color:transparent}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:100%;min-width:0;margin:4px 0 2px}
