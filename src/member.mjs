@@ -829,6 +829,12 @@ const CSS = `
 .mem input,.mem select{background:var(--surface);color:inherit;border:1px solid var(--line);padding:0 12px;width:100%}
 .mem .rowcard{border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px}
 .skel{height:88px;border-radius:16px;background:var(--paper);border:1px solid var(--line);animation:skel-pulse 1.6s ease-in-out infinite}@keyframes skel-pulse{0%,100%{opacity:1}50%{opacity:.55}}@media (prefers-reduced-motion:reduce){.skel{animation:none}}
+.boot{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.boot p{font:500 15px/1.45 var(--sans);color:var(--dim)}
+.save-note{font:600 14px/1.4 var(--sans);color:var(--ink)}
+.mover-card h3 a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
+.card-art{cursor:pointer}
+.mem button[disabled]{opacity:.55}
 .switch{display:flex;align-items:center;gap:12px;min-height:44px}
 .switch input{width:44px;height:44px;flex:0 0 44px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -873,8 +879,7 @@ const CSS = `
 }
 .mem .guided-progress{display:flex;flex-direction:column;gap:8px}
 .mem .guided-progress .count{font:600 15px/1.3 var(--sans)}
-.mem #guided-hits{display:flex;flex-direction:column;gap:8px}
-.mem #guided-hits button.hit,.mem #hits button.hit{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:center;width:100%;height:auto;min-height:88px;padding:8px;text-align:left;white-space:normal;line-height:1.3;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px}
+.mem #hits button.hit{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:center;width:100%;height:auto;min-height:88px;padding:8px;text-align:left;white-space:normal;line-height:1.3;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px}
 .mem .hit-name{display:block;font:800 16px/1.25 var(--sans);overflow-wrap:anywhere}
 .mem .hit-set,.mem .hit-src{display:block;font:500 13px/1.3 var(--sans);color:var(--dim);overflow-wrap:anywhere}
 .mem .hit-price{display:block;font:800 22px/1.1 var(--sans);margin-top:2px}
@@ -1006,19 +1011,18 @@ export function renderCollection(stamp, opts = {}) {
 <p class="col-eyebrow">Collection assistance</p>
 <h1>My collection</h1>
 <p class="col-lede">Know exactly what your collection is doing.</p>
-${signPicks}
 </header>
 <section class="ovw" aria-labelledby="ovw-h">
 <h2 id="ovw-h">Overview</h2>
 <div id="skel" class="skel" aria-hidden="true"></div>
+<div id="boot" class="boot" role="status"><p>Loading your collection.</p></div>
 <div id="sample-banner" class="sample-banner" hidden>
-<p><strong>Sample collection.</strong> These items show what this page does: a live total, a value chart, movers, and a full breakdown on every item. Add one of your own and the sample steps aside.</p>
+<p><strong>Sample collection.</strong></p>
 <p class="sb-actions"><a class="tap" href="#add-form">Add your first item</a> <button type="button" class="quiet" id="sample-hide">Hide sample</button></p>
 </div>
 <p id="total" class="ovw-total" aria-live="polite"></p>
 <p id="total-note" class="ovw-note"></p>
 <div id="windows" class="win-row"></div>
-<p id="windows-note" class="ovw-note"></p>
 <div id="chart-box" class="chart-box" hidden>
 <div class="chart-head"><h3>Value over time</h3><p id="chart-change" class="chart-change" aria-live="polite"></p></div>
 <svg id="chart-svg" viewBox="0 0 600 180" role="img" aria-label="Collection value over time"></svg>
@@ -1029,9 +1033,11 @@ ${signPicks}
 <button type="button" data-range="all" aria-pressed="false">All</button>
 </div>
 <p id="chart-note" class="ovw-note"></p>
+<button type="button" class="quiet" id="chart-retry" hidden>Retry</button>
 </div>
 </section>
-${priceLedgerPublicHtml(opts.priceLedgerItem || null, { rules: opts.priceLedgerRules || null, asOf: opts.asOf || "", quiet: true })}
+${signPicks}
+${opts.priceLedgerItem ? priceLedgerPublicHtml(opts.priceLedgerItem, { rules: opts.priceLedgerRules || null, asOf: opts.asOf || "", quiet: true }) : ""}
 ${check}
 <section id="onboard" class="onboard" aria-labelledby="onboard-h" data-onboard="1" hidden>
 <h2 id="onboard-h">Add 3 cards or sealed products you own</h2>
@@ -1040,9 +1046,8 @@ ${check}
 <p id="guided-count" class="count" role="status" aria-live="polite">0 of 3</p>
 <div class="progress-rail" aria-hidden="true"><div id="guided-fill" class="progress-fill" style="width:0%"></div></div>
 </div>
-<label for="guided-q">Find a card or sealed product you own<input id="guided-q" name="guided-q" autocomplete="off" placeholder="Search by name" aria-autocomplete="list" aria-controls="guided-hits" aria-describedby="guided-hint"></label>
-<p id="guided-hint" class="muted">Suggestions use popular cards and ones you opened recently.</p>
-<div id="guided-hits" role="listbox" aria-label="Card suggestions"></div>
+<p class="muted">Use the one search in Add something below. It covers cards and sealed products.</p>
+<p><a class="tap" href="#add-form" id="guide-to-search">Go to the search</a></p>
 <p>
 <button type="button" class="tap" id="sample-load">Try a sample collection</button>
 <button type="button" class="quiet" id="onboard-skip">Skip guide</button>
@@ -1052,12 +1057,11 @@ ${check}
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <form id="add-form" class="rowcard add-search" aria-labelledby="add-h">
 <h2 id="add-h">Add something</h2>
-<p class="muted" id="add-steps">Search, tap a hit, choose a condition for a single, set the quantity, then Add. Singles keep a condition. Sealed items do not.</p>
 <label for="q">Find a card or sealed item<input id="q" name="q" autocomplete="off" placeholder="Name, set, number, or product id" aria-autocomplete="list" aria-controls="hits"></label>
 <div class="seg" role="group" aria-label="Filter results">
 <button type="button" id="show-all" data-show="all" aria-pressed="true">All</button>
-<button type="button" id="show-single" data-show="single" aria-pressed="false">Singles</button>
 <button type="button" id="show-sealed" data-show="sealed" aria-pressed="false">Sealed</button>
+<button type="button" id="show-single" data-show="single" aria-pressed="false">Singles</button>
 </div>
 <details class="add-more"><summary>Set filter</summary><label for="hit-set">Set<select id="hit-set" name="of"><option value="">All sets</option></select></label></details>
 <p id="hit-count" class="muted" role="status"></p>
@@ -1124,6 +1128,7 @@ ${check}
 </p>
 </section>
 <p id="saved-count" class="saved-count" role="status"></p>
+<p id="save-note" class="save-note" role="status" aria-live="polite"></p>
 <div id="saved"></div>
 </section>
 
@@ -1171,16 +1176,9 @@ ${check}
 <p id="goal-note" class="muted"></p>
 <p id="score-line"><span class="muted">Collection Score</span> <span id="score" aria-live="polite">Score lands with your Morning Brief</span> <span id="brief-streak" class="streak" hidden></span></p>
 </section>
-<details id="brief-email" class="rowcard brief-email">
-<summary>Email digest</summary>
-<p class="muted">Get the Morning Brief by email. Digests are not sending yet. Save your address and we will use it when they go live.</p>
-<label class="switch"><input id="brief-email-on" type="checkbox"> Email me the Morning Brief</label>
-<label>Email<input id="brief-email-addr" type="email" autocomplete="email" maxlength="120" placeholder="you@email.com"></label>
-<button type="button" id="brief-email-save">Save email preference</button>
-<p id="brief-email-note" class="muted"></p>
-</details>
 <details id="import" class="rowcard" aria-labelledby="import-h">
-<summary id="import-h">Import a CSV</summary>
+<summary id="import-h">Import</summary>
+<h3>Import a CSV</h3>
 <p class="muted">Paste your own rows, or upload a CSV. Nothing is read from another site. A value column is your import. It stays in this browser, on your collection only. It is not a public price.</p>
 <p><button type="button" class="quiet" id="csv-template">Download CSV template</button></p>
 <label>CSV file<input id="csv-file" type="file" accept=".csv,text/csv"></label>
@@ -1189,8 +1187,8 @@ ${check}
 <p id="csv-note" class="muted"></p>
 <div id="csv-preview-box"></div>
 <button type="button" id="csv-confirm" hidden>Save previewed rows</button>
-</details>
 ${collectrImportPanel()}
+</details>
 </div>
 <script>
 ${CLIENT}
@@ -1274,7 +1272,10 @@ var MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","D
 function dayLabel(iso){ var m=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(iso||"")); if(!m) return ""; return MONTHS[Number(m[2])-1]+" "+Number(m[3]); }
 function money(n){ return !(Number(n)>0)?"":"$"+Number(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ if(c==="&") return "&"+"amp;"; if(c==="<") return "&"+"lt;"; if(c===">") return "&"+"gt;"; if(c==='"') return "&"+"quot;"; return "&"+"#39;"; }); }
-function signedIn(){ return fetch("/api/session").then(function(r){ return r.json(); }).catch(function(){ return {signedIn:false}; }); }
+function signedIn(){ if(signedIn.p) return signedIn.p; signedIn.p=fetch("/api/session").then(function(r){ return r.json(); }).catch(function(){ return {signedIn:false}; }); return signedIn.p; }
+function saveFailed(){ var el=document.getElementById("save-note"); if(el) el.textContent="That did not save. Check your connection and try again."; }
+function saveOk(){ var el=document.getElementById("save-note"); if(el) el.textContent=""; }
+function scoreFailed(){ var el=document.getElementById("score"); if(el && !el.classList.contains("score-pill")) el.textContent="Score could not load just now."; }
 function localRows(){ try { var cur=JSON.parse(localStorage.getItem("catchem-collection")||"[]"); return Array.isArray(cur)?cur:[]; } catch(err){ return []; } }
 function saveLocal(rows){ try { localStorage.setItem("catchem-collection", JSON.stringify(rows)); } catch(err) {} }
 function loadImportMap(){ try { var m=JSON.parse(localStorage.getItem("catchem-import-values")||"{}"); return m&&typeof m==="object"?m:{}; } catch(err){ return {}; } }
@@ -1409,7 +1410,12 @@ function paintBrief(brief){
       var prefs=loadBriefPrefs();
       if(prefs.pinned.indexOf(id)>=0) prefs.pinned=prefs.pinned.filter(function(x){ return x!==id; });
       else { prefs.pinned=prefs.pinned.filter(function(x){ return x!==id; }); prefs.pinned.unshift(id); prefs.hidden=prefs.hidden.filter(function(x){ return x!==id; }); }
-      saveBriefPrefs(prefs); refreshSmart(state.rows, state.summary);
+      saveBriefPrefs(prefs);
+      var nowPinned=prefs.pinned.indexOf(id)>=0;
+      btn.textContent=nowPinned?"Unpin":"Pin";
+      var card=btn.closest("article");
+      if(card && nowPinned && card.parentNode) card.parentNode.insertBefore(card, card.parentNode.firstChild);
+      refreshSmart(state.rows, state.summary);
     };
   });
   box.querySelectorAll("[data-hide]").forEach(function(btn){
@@ -1418,7 +1424,10 @@ function paintBrief(brief){
       var prefs=loadBriefPrefs();
       if(prefs.hidden.indexOf(id)<0) prefs.hidden.push(id);
       prefs.pinned=prefs.pinned.filter(function(x){ return x!==id; });
-      saveBriefPrefs(prefs); refreshSmart(state.rows, state.summary);
+      saveBriefPrefs(prefs);
+      var card=btn.closest("article");
+      if(card) card.remove();
+      refreshSmart(state.rows, state.summary);
     };
   });
   box.querySelectorAll("[data-view]").forEach(function(a){ a.addEventListener("click", function(){ bumpView(a.getAttribute("data-view")); }); });
@@ -1640,6 +1649,7 @@ function refreshSmart(rows, summary){
   state.rows=rows; state.summary=summary;
   var goal=state.goal||"collecting";
   setGoalButtons(goal);
+  var seq=++refreshSmart.seq;
   var focusWait=null;
   if(state.focusSet){
     focusWait=setTimeout(function(){
@@ -1647,8 +1657,20 @@ function refreshSmart(rows, summary){
       if(body && /Loading set gaps/.test(body.textContent||"")) paintFocusMiss();
     }, 8000);
   }
-  loadSetDocs(rows).then(function(setDocs){
-    var prefs=loadBriefPrefs();
+  var applySmart=function(smart, finalPass){
+    if(seq!==refreshSmart.seq) return;
+    if(finalPass && focusWait) clearTimeout(focusWait);
+    if(!smart||!smart.ok){ if(state.focusSet && finalPass) paintFocusMiss(); scoreFailed(); return; }
+    state.goal=smart.goal||goal;
+    setGoalButtons(state.goal);
+    document.getElementById("score") && paintScore(smart.score && typeof smart.score.score==="number" ? smart.score.score : null);
+    paintBrief(smart.brief);
+    paintPanel(state.goal, smart.panels);
+    var focus=smart.focusSet||(smart.panels&&smart.panels.collecting&&smart.panels.collecting.focus)||null;
+    if(state.focusSet && !focus){ if(finalPass) paintFocusMiss(); else paintFocus(null); }
+    else paintFocus(focus);
+  };
+  var post=function(setDocs){
     return fetch("/api/collection/smart",{
       method:"POST",
       headers:{"content-type":"application/json"},
@@ -1659,23 +1681,27 @@ function refreshSmart(rows, summary){
         reads:state.catalogueReads,
         views:loadViews(),
         goal:goal,
-        briefPrefs:prefs,
+        briefPrefs:loadBriefPrefs(),
         focusSet:state.focusSet||""
       })
     }).then(function(r){ return r.json(); });
-  }).then(function(smart){
-    if(focusWait) clearTimeout(focusWait);
-    if(!smart||!smart.ok){ if(state.focusSet) paintFocusMiss(); return; }
-    state.goal=smart.goal||goal;
-    setGoalButtons(state.goal);
-    document.getElementById("score") && paintScore(smart.score && typeof smart.score.score==="number" ? smart.score.score : null);
-    paintBrief(smart.brief);
-    paintPanel(state.goal, smart.panels);
-    var focus=smart.focusSet||(smart.panels&&smart.panels.collecting&&smart.panels.collecting.focus)||null;
-    if(state.focusSet && !focus) paintFocusMiss();
-    else paintFocus(focus);
-  }).catch(function(){ if(focusWait) clearTimeout(focusWait); if(state.focusSet) paintFocusMiss(); });
+  };
+  // The Brief paints first, without waiting on the set files. Set docs only
+  // feed the closest-set lines and the focus panel, so they load behind the
+  // first paint and a second pass fills those in when they land.
+  post([]).then(function(smart){
+    if(seq!==refreshSmart.seq) return;
+    var needDocs=uniqueSlugs(rows).length>0 || !!state.focusSet;
+    applySmart(smart, !needDocs);
+    if(!needDocs) return;
+    loadSetDocs(rows).then(function(setDocs){
+      if(seq!==refreshSmart.seq) return;
+      if(!setDocs.length){ applySmart(smart, true); return; }
+      post(setDocs).then(function(full){ applySmart(full, true); }).catch(function(){ applySmart(smart, true); });
+    }).catch(function(){ applySmart(smart, true); });
+  }).catch(function(){ if(focusWait) clearTimeout(focusWait); if(state.focusSet) paintFocusMiss(); scoreFailed(); });
 }
+refreshSmart.seq=0;
 
 var liveImages=null;
 function ensureLive(){
@@ -1757,7 +1783,27 @@ function drawChart(){
     if(!money(Math.abs(delta))) change.textContent="";
   }
   if(note) note.textContent="Daily totals from the price history on file for the items above, "+dayLabel(pts[0][0])+" to "+dayLabel(lastDay)+".";
+  svg.style.display="";
+  var rangesEl=box.querySelector(".chart-ranges");
+  if(rangesEl) rangesEl.style.display="";
+  var retryEl=document.getElementById("chart-retry");
+  if(retryEl) retryEl.hidden=true;
   box.hidden=false;
+}
+function chartFail(){
+  var box=document.getElementById("chart-box");
+  if(!box) return;
+  var svg=document.getElementById("chart-svg");
+  var ranges=box.querySelector(".chart-ranges");
+  var note=document.getElementById("chart-note");
+  var change=document.getElementById("chart-change");
+  box.hidden=false;
+  if(svg) svg.style.display="none";
+  if(ranges) ranges.style.display="none";
+  if(change) change.textContent="";
+  if(note) note.textContent="The value chart could not load. Your total above is current.";
+  var retry=document.getElementById("chart-retry");
+  if(retry) retry.hidden=false;
 }
 function paintSeries(rows){
   var seq=++seriesSeq;
@@ -1771,7 +1817,7 @@ function paintSeries(rows){
       seriesPoints=(j&&j.ok&&Array.isArray(j.points))?j.points:[];
       drawChart();
     })
-    .catch(function(){ if(seq===seriesSeq){ seriesPoints=[]; var b=document.getElementById("chart-box"); if(b) b.hidden=true; } });
+    .catch(function(){ if(seq===seriesSeq){ seriesPoints=[]; chartFail(); } });
 }
 function pctText(v){
   if(typeof v!=="number" || !Number.isFinite(v)) return "";
@@ -1822,10 +1868,18 @@ function toggleDetail(card, row, btn){
     box.setAttribute("data-done","1");
   };
   if(detailCache[id]){ render(detailCache[id]); return; }
+  var settled=false;
+  var slowTimer=setTimeout(function(){
+    if(!settled) box.innerHTML="<p class=\\"muted\\">This is taking a while. Check your connection and tap Details again.</p>";
+  }, 8000);
   fetch("/api/collection/item?id="+encodeURIComponent(id)).then(function(r){ return r.json(); }).then(function(j){
+    settled=true; clearTimeout(slowTimer);
     detailCache[id]=j;
     render(j);
-  }).catch(function(){ render(null); });
+  }).catch(function(){
+    settled=true; clearTimeout(slowTimer);
+    box.innerHTML="<p class=\\"muted\\">The breakdown could not load. Check your connection and tap Details again.</p>";
+  });
 }
 function changeQty(row, delta){
   var next=(Number(row.qty)>0?Number(row.qty):1)+delta;
@@ -1877,6 +1931,11 @@ var wallets=[];
 var activeWallet="";
 var allRows=[];
 var allSummary=null;
+function currentRows(){
+  if(allRows && allRows.length) return allRows;
+  if(state.rows && state.rows.length) return state.rows;
+  return localRows();
+}
 function localWallets(){ try { var cur=JSON.parse(localStorage.getItem("catchem-wallets")||"[]"); return Array.isArray(cur)?cur:[]; } catch(err){ return []; } }
 function saveLocalWallets(){ try { localStorage.setItem("catchem-wallets", JSON.stringify(wallets)); } catch(err){} }
 function setWallets(list){
@@ -2019,6 +2078,8 @@ function paint(rows, summary){
   if(!isPreview && previewRows && rows.length) previewRows=null;
   shownRows=rows; shownSummary=summary;
   document.getElementById("skel").hidden=true;
+  var bootEl=document.getElementById("boot");
+  if(bootEl) bootEl.hidden=true;
   paintWalletBar();
   var banner=document.getElementById("sample-banner");
   if(banner) banner.hidden=!isPreview;
@@ -2042,8 +2103,6 @@ function paint(rows, summary){
   winBox.appendChild(winChip("7D", w.d7));
   winBox.appendChild(winChip("30D", w.d30));
   winBox.appendChild(winChip("90D", w.d90));
-  var winNote=document.getElementById("windows-note");
-  if(winNote) winNote.textContent=rows.length?"Each window covers the priced items that have that window on file.":"";
   var movers=document.getElementById("movers");
   movers.innerHTML="";
   var waiting=false;
@@ -2056,7 +2115,9 @@ function paint(rows, summary){
     card.className="rowcard mover-card";
     var faceSrc=liveFace(row);
     var shape={ kind:row.kind==="sealed"?"sealed":"single", image:faceSrc, placeholder:!faceSrc };
-    card.innerHTML=artHtml(shape)+"<div><h3>"+esc(row.name)+"</h3><p>7D "+esc(pct)+". "+esc(money(row.price))+"</p><p class=\\"muted\\">"+esc(sourceLine(row))+"</p></div>";
+    card.innerHTML=artHtml(shape)+"<div><h3><a href=\\""+esc(row.href||"#")+"\\" data-view=\\""+esc(row.id)+"\\">"+esc(row.name)+"</a></h3><p>7D "+esc(pct)+". "+esc(money(row.price))+"</p><p class=\\"muted\\">"+esc(sourceLine(row))+"</p></div>";
+    var mlink=card.querySelector("[data-view]");
+    if(mlink) mlink.addEventListener("click", function(){ bumpView(row.id); });
     movers.appendChild(card);
   });
   if(waiting){
@@ -2098,6 +2159,8 @@ function paint(rows, summary){
     if(moveSel) moveSel.onchange=function(){ moveItem(row, moveSel.value); };
     var detailBtn=card.querySelector("[data-act=\\"details\\"]");
     detailBtn.onclick=function(){ toggleDetail(card, row, detailBtn); };
+    var artEl=card.querySelector(".card-art");
+    if(artEl) artEl.addEventListener("click", function(){ detailBtn.click(); });
     card.querySelector("[data-view]").addEventListener("click", function(){ bumpView(row.id); });
     box.appendChild(card);
   });
@@ -2129,9 +2192,16 @@ function remove(id){
   forgetImport(id);
   signedIn().then(function(view){
     if(view && view.signedIn){
+      var prev=currentRows();
+      var next=prev.filter(function(row){ return row.id!==id; });
+      paint(next, summarise(next));
       fetch("/api/me",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:"remove",id:id})})
         .then(function(r){ return r.json(); })
-        .then(function(j){ if(j&&j.collection) paint(j.collection, j.summary); });
+        .then(function(j){
+          if(j&&j.collection){ saveOk(); paint(j.collection, j.summary); }
+          else { paint(prev, summarise(prev)); saveFailed(); }
+        })
+        .catch(function(){ paint(prev, summarise(prev)); saveFailed(); });
       return;
     }
     var rows=localRows().filter(function(row){ return row.id!==id; });
@@ -2140,6 +2210,8 @@ function remove(id){
 }
 function persistGoal(goal){
   state.goal=goal; saveGoal(goal); setGoalButtons(goal);
+  var panelH=document.getElementById("panel-h");
+  if(panelH) panelH.textContent=goal==="selling"?"Selling view":(goal==="growth"?"Growth view":"Collecting view");
   signedIn().then(function(view){
     if(!(view&&view.signedIn)) return;
     var prefs=loadBriefPrefs();
@@ -2277,39 +2349,6 @@ document.getElementById("csv-confirm").onclick=function(){
     });
   }).catch(function(){ document.getElementById("csv-note").textContent="Save failed."; });
 };
-function loadBriefEmailLocal(){
-  try { return JSON.parse(localStorage.getItem("catchem-brief-email")||"{}"); } catch(err){ return {}; }
-}
-function saveBriefEmailLocal(p){ try { localStorage.setItem("catchem-brief-email", JSON.stringify(p||{})); } catch(err) {} }
-function paintBriefEmailForm(prefs, armed){
-  var on=document.getElementById("brief-email-on");
-  var addr=document.getElementById("brief-email-addr");
-  var note=document.getElementById("brief-email-note");
-  if(!on||!addr) return;
-  on.checked=!!(prefs&&prefs.optIn);
-  if(prefs&&prefs.email) addr.value=prefs.email;
-  note.textContent=armed?"Digests can send when you are opted in.":"Digests are not sending yet. Your preference is saved for when they go live.";
-}
-document.getElementById("brief-email-save").onclick=function(){
-  var prefs={ optIn:document.getElementById("brief-email-on").checked, email:document.getElementById("brief-email-addr").value, goal:state.goal||"" };
-  saveBriefEmailLocal(prefs);
-  signedIn().then(function(view){
-    if(!(view&&view.signedIn)){
-      document.getElementById("brief-email-note").textContent="Saved. Sign in to keep it on the account.";
-      return;
-    }
-    fetch("/api/me",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:"brief-email",optIn:prefs.optIn,email:prefs.email,goal:prefs.goal})})
-      .then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); })
-      .then(function(res){ document.getElementById("brief-email-note").textContent=res.ok?"Email preference saved on the account.":(res.j.error||"Not saved."); })
-      .catch(function(){ document.getElementById("brief-email-note").textContent="Not saved."; });
-  });
-};
-paintBriefEmailForm(loadBriefEmailLocal(), false);
-fetch("/api/collection/brief-email").then(function(r){ return r.ok?r.json():null; }).then(function(j){
-  if(!j) return;
-  if(j.prefs) paintBriefEmailForm(j.prefs, !!j.armed);
-  else paintBriefEmailForm(loadBriefEmailLocal(), !!j.armed);
-}).catch(function(){});
 
 var catalogue=[];
 fetch("/data/feed/catalogue.json").then(function(r){ return r.ok?r.json():null; }).then(function(doc){
@@ -2322,7 +2361,6 @@ fetch("/data/feed/catalogue.json").then(function(r){ return r.ok?r.json():null; 
   state.catalogueReads=catalogue.filter(function(row){ return row && row.headline; }).map(function(row){
     return { id:row.sku, name:row.name, headline:row.headline, asOf:row.asOf||(doc&&doc.asOf)||"", source:"Catch'em read", href:row.kind==="sealed"?("/p/"+row.sku):("/c/"+row.sku) };
   });
-  paintGuidedHits("");
 }).catch(function(){});
 fetch("/data/sets.json").then(function(r){ return r.ok?r.json():null; }).then(function(doc){
   state.setIndex=Array.isArray(doc&&doc.sets)?doc.sets:[];
@@ -2504,7 +2542,7 @@ function runSearch(page, append){
   var gen=++searchGen;
   if(q.replace(/[^a-z0-9]+/gi,"").length<2){
     box.innerHTML="";
-    if(count) count.textContent="";
+    if(count) count.textContent=q.length?"Keep typing to search.":"";
     if(more) more.hidden=true;
     syncSearchUrl();
     return;
@@ -2512,6 +2550,9 @@ function runSearch(page, append){
   if(!append){
     box.innerHTML=skeletonHtml(3);
     if(count) count.textContent="Searching.";
+  } else if(more){
+    more.disabled=true;
+    more.textContent="Loading more.";
   }
   var ofEl=document.getElementById("hit-set");
   var of=ofEl&&ofEl.value||"";
@@ -2523,6 +2564,7 @@ function runSearch(page, append){
   fetch("/api/collection/search?"+params.toString()).then(function(r){ return r.json(); }).then(function(doc){
     if(gen!==searchGen) return;
     if(!doc||doc.ok===false){
+      if(more){ more.textContent="Show more"; more.disabled=false; }
       if(!append) box.innerHTML="<p class=\\"muted\\">Search is not available. Try again.</p>";
       if(count) count.textContent="";
       return;
@@ -2543,9 +2585,11 @@ function runSearch(page, append){
     var total=Number(doc.total)||0;
     if(count) count.textContent=total===1?"1 result":(total+" results");
     syncMore(doc);
+    if(more){ more.textContent="Show more"; more.disabled=false; }
     syncSearchUrl();
   }).catch(function(){
     if(gen!==searchGen) return;
+    if(more){ more.textContent="Show more"; more.disabled=false; }
     if(!append) box.innerHTML="<p class=\\"muted\\">Search is not available. Try again.</p>";
   });
 }
@@ -2608,13 +2652,38 @@ document.getElementById("add-form").onsubmit=function(ev){
     set:found?(found.set||""):(q.dataset.set||""), setSlug:found?(found.setSlug||""):(q.dataset.setSlug||""),
     num:found?(found.num||""):(q.dataset.num||""),
     listings:found&&found.listings!=null?found.listings:null, listingsAsOf:found&&found.listingsAsOf?found.listingsAsOf:"",
+    href:(kind==="sealed"?"/p/":"/c/")+sku,
     wallet:activeWallet
   };
+  var submitBtn=ev.target.querySelector("button[type=submit]");
   signedIn().then(function(view){
     if(view && view.signedIn){
+      var prev=currentRows();
+      var merged=prev.filter(function(item){ return item.id!==sku; });
+      merged.unshift(row);
+      paint(merged, summarise(merged));
+      if(submitBtn) submitBtn.disabled=true;
+      document.getElementById("add-note").textContent="Saving.";
       fetch("/api/me",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(Object.assign({action:"holding"}, row))})
         .then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); })
-        .then(function(res){ document.getElementById("add-note").textContent=res.ok?"Saved to the account.":(res.j.error||"Not saved."); if(res.ok) paint(res.j.collection, res.j.summary); });
+        .then(function(res){
+          if(submitBtn) submitBtn.disabled=false;
+          if(res.ok){
+            document.getElementById("add-note").textContent="Saved to the account.";
+            saveOk();
+            if(res.j.collection) paint(res.j.collection, res.j.summary);
+          } else {
+            paint(prev, summarise(prev));
+            saveFailed();
+            document.getElementById("add-note").textContent=(res.j&&res.j.error)||"That did not save. Check your connection and try again.";
+          }
+        })
+        .catch(function(){
+          if(submitBtn) submitBtn.disabled=false;
+          paint(prev, summarise(prev));
+          saveFailed();
+          document.getElementById("add-note").textContent="That did not save. Check your connection and try again.";
+        });
       return;
     }
     var rows=localRows().filter(function(item){ return item.id!==sku; });
@@ -2660,6 +2729,7 @@ if(walletFormEl) walletFormEl.onsubmit=function(ev){
 };
 function onboardDismissed(){ try { return localStorage.getItem("catchem-onboard")==="done"; } catch(err){ return false; } }
 function setOnboardDone(){ try { localStorage.setItem("catchem-onboard","done"); } catch(err){} }
+var guideSeen=false;
 function syncOnboard(rows){
   var box=document.getElementById("onboard");
   if(!box) return;
@@ -2667,8 +2737,13 @@ function syncOnboard(rows){
   var show=!onboardDismissed() && n<3;
   box.hidden=!show;
   paintGuidedProgress(n);
-  if(show) paintGuidedHits((document.getElementById("guided-q")||{}).value||"");
+  if(show) guideSeen=true;
+  else if(guideSeen && n>=3 && !onboardDismissed()) finishGuided(rows);
 }
+var guideSearchLink=document.getElementById("guide-to-search");
+if(guideSearchLink) guideSearchLink.addEventListener("click", function(){
+  setTimeout(function(){ var q=document.getElementById("q"); if(q) q.focus(); }, 60);
+});
 function paintGuidedProgress(n){
   var count=document.getElementById("guided-count");
   var fill=document.getElementById("guided-fill");
@@ -2694,12 +2769,18 @@ function saveHolding(row, opts){
   if(!row||!row.sku) return Promise.resolve(null);
   return signedIn().then(function(view){
     if(view && view.signedIn){
+      var prev=currentRows();
+      var merged=prev.filter(function(item){ return item.id!==row.sku; });
+      merged.unshift(row);
+      paint(merged, summarise(merged));
       return fetch("/api/me",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(Object.assign({action:"holding"}, row))})
         .then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); })
         .then(function(res){
-          if(res.ok && res.j && res.j.collection) paint(res.j.collection, res.j.summary||summarise(res.j.collection));
+          if(res.ok && res.j && res.j.collection){ saveOk(); paint(res.j.collection, res.j.summary||summarise(res.j.collection)); }
+          else { paint(prev, summarise(prev)); saveFailed(); }
           return res;
-        });
+        })
+        .catch(function(){ paint(prev, summarise(prev)); saveFailed(); return { ok:false, j:null }; });
     }
     var rows=localRows().filter(function(item){ return item.id!==row.sku; });
     rows.unshift(row); saveLocal(rows); paint(rows, summarise(rows));
@@ -2780,7 +2861,6 @@ function cheapestAddButton(gapRow, meta){
   return "<p><button type=\\"button\\" class=\\"tap\\" data-add-cheap=\\""+esc(gapRow.id)+"\\" aria-label=\\""+esc(aria)+"\\">"+esc(label)+"</button></p><p class=\\"muted\\">"+esc(gapRow.name||"")+(gapRow.printing?" · "+esc(gapRow.printing):"")+". Source "+esc(srcLabel)+(when?", "+when:"")+".</p>";
 }
 var SAMPLE_SKUS=["tcgcsv-42402","tcgcsv-250320","tcgcsv-250332","tcgcsv-223073"];
-var POPULAR_SKUS=["tcgcsv-42402","tcgcsv-250320","tcgcsv-250332","tcgcsv-223073","tcgcsv-45214","tcgcsv-85564","tcgcsv-232082","tcgcsv-47947"];
 function sampleHoldings(){
   var bySku={};
   catalogue.forEach(function(row){ if(row&&row.sku) bySku[row.sku]=row; });
@@ -2790,88 +2870,6 @@ function sampleHoldings(){
     return holdingFromCat(hit);
   }).filter(Boolean);
 }
-function guidedSuggest(q){
-  var query=String(q||"").trim().toLowerCase();
-  var owned={};
-  (state.rows||localRows()).forEach(function(r){ if(r&&r.id) owned[r.id]=1; });
-  var views=loadViews();
-  var scored=[];
-  catalogue.forEach(function(row){
-    if(!row||!row.sku||owned[row.sku]) return;
-    if(row.kind==="sealed") return;
-    var name=String(row.name||"").toLowerCase();
-    var sku=String(row.sku||"");
-    if(query){
-      if(name.indexOf(query)<0 && sku!==query) return;
-    }
-    var score=0;
-    if(POPULAR_SKUS.indexOf(sku)>=0) score+=50;
-    if(Number(views[sku])>0) score+=20+Math.min(20, Number(views[sku]));
-    if(Number.isFinite(Number(row.change7))) score+=Math.min(15, Math.abs(Number(row.change7))/2);
-    if(Number(row.price)>0 && Number(row.price)<40) score+=5;
-    if(!query && score<=0) return;
-    scored.push({ row:row, score:score, name:name });
-  });
-  if(!query){
-    scored.sort(function(a,b){ return b.score-a.score || a.name.localeCompare(b.name); });
-    return scored.slice(0,6).map(function(x){ return x.row; });
-  }
-  scored.sort(function(a,b){ return b.score-a.score || a.name.localeCompare(b.name); });
-  return scored.slice(0,6).map(function(x){ return x.row; });
-}
-function paintGuidedHits(q){
-  var box=document.getElementById("guided-hits");
-  if(!box) return;
-  box.innerHTML="";
-  var onboard=document.getElementById("onboard");
-  if(onboard && onboard.hidden) return;
-  var query=String(q||"").trim();
-  if(query.length>=2){ paintGuidedRemote(query); return; }
-  var rows=guidedSuggest("");
-  if(!rows.length){
-    box.innerHTML="<p class=\\"muted\\">Suggestions appear when the list is on file.</p>";
-    return;
-  }
-  rows.forEach(function(row){ box.appendChild(hitButton(fromCat(row), function(){ addGuidedCard(row); })); });
-  bindHitPhotos(box);
-}
-function fromCat(row){
-  var id=String(row&&(row.sku||row.id)||"");
-  var m=id.match(/tcgcsv-(\\d+)/);
-  var setName=String(row&&row.set||"").trim();
-  return {
-    id:id, sku:id, name:row&&row.name||"", set:setName, num:row&&row.num||"",
-    kind:row&&row.kind==="sealed"?"sealed":"single",
-    price:row?row.price:null, source:"TCGplayer market", date:row&&row.asOf||"",
-    image:m?"/api/card-img?pid="+m[1]:"", placeholder:!m
-  };
-}
-function paintGuidedRemote(q){
-  var box=document.getElementById("guided-hits");
-  if(!box) return;
-  box.innerHTML=skeletonHtml(3);
-  var params=new URLSearchParams();
-  params.set("q", q);
-  params.set("page", "1");
-  fetch("/api/collection/search?"+params.toString()).then(function(r){ return r.json(); }).then(function(doc){
-    var field=document.getElementById("guided-q");
-    if(field && field.value.trim()!==q) return;
-    box.innerHTML="";
-    var hits=(doc&&doc.hits)||[];
-    if(!hits.length){ box.innerHTML="<p class=\\"muted\\">No match on file. Try another name.</p>"; return; }
-    hits.slice(0,6).forEach(function(row){
-      var cat={ sku:row.id, name:row.name, set:row.set, num:row.num, kind:row.kind, price:row.price, asOf:row.date, setSlug:"" };
-      box.appendChild(hitButton(row, function(){ addGuidedCard(cat); }));
-    });
-    bindHitPhotos(box);
-    if((Number(doc.total)||0)>6){
-      var note=document.createElement("p");
-      note.className="muted";
-      note.textContent=doc.total+" results. The add box below lists them 25 at a time.";
-      box.appendChild(note);
-    }
-  }).catch(function(){ box.innerHTML="<p class=\\"muted\\">Search is not available. Try again.</p>"; });
-}
 function finishGuided(rows){
   setOnboardDone();
   syncOnboard(rows||[]);
@@ -2880,21 +2878,6 @@ function finishGuided(rows){
   maybeCelebrate(rows||[]);
   var score=document.getElementById("score-line");
   if(score){ try { score.scrollIntoView({ behavior:(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)?"auto":"smooth", block:"nearest" }); } catch(err){} }
-}
-function addGuidedCard(catRow){
-  var row=holdingFromCat(catRow);
-  if(!row) return;
-  if(!state.goal){ state.goal="collecting"; saveGoal("collecting"); }
-  var note=document.getElementById("onboard-note");
-  saveHolding(row).then(function(res){
-    if(!(res&&res.ok)){ if(note) note.textContent="Could not save that card."; return; }
-    var rows=(res.j&&res.j.collection)||localRows();
-    var n=rows.length;
-    paintGuidedProgress(n);
-    if(note) note.textContent=n>=3 ? "Three on file." : ("Saved "+(row.name||"card")+". "+n+" of 3.");
-    if(n>=3) finishGuided(rows);
-    else paintGuidedHits((document.getElementById("guided-q")||{}).value||"");
-  }).catch(function(){ if(note) note.textContent="Could not save that card."; });
 }
 function loadSample(){
   var rows=sampleHoldings();
@@ -2928,11 +2911,6 @@ function maybeCelebrate(rows){
   if(!el||!(rows&&rows.length)) return;
   el.textContent="Nice. "+rows.length+" item"+(rows.length===1?"":"s")+" on file. Your Morning Brief is ready.";
   el.className="celebrate is-on";
-}
-var guidedQ=document.getElementById("guided-q");
-if(guidedQ){
-  guidedQ.oninput=function(){ paintGuidedHits(guidedQ.value); };
-  guidedQ.onfocus=function(){ paintGuidedHits(guidedQ.value); };
 }
 var savedSort=document.getElementById("saved-sort");
 if(savedSort){
@@ -2973,6 +2951,8 @@ document.querySelectorAll("[data-range]").forEach(function(btn){
     drawChart();
   };
 });
+var chartRetryBtn=document.getElementById("chart-retry");
+if(chartRetryBtn) chartRetryBtn.onclick=function(){ paintSeries(currentRows()); };
 var sampleHide=document.getElementById("sample-hide");
 if(sampleHide) sampleHide.onclick=function(){
   previewRows=null;
@@ -2986,27 +2966,50 @@ if(sampleBtn) sampleBtn.onclick=function(){ loadSample(); };
 var skipBtn=document.getElementById("onboard-skip");
 if(skipBtn) skipBtn.onclick=function(){ setOnboardDone(); syncOnboard(state.rows||[]); var note=document.getElementById("onboard-note"); if(note) note.textContent="Guide hidden. Add a card or sealed product any time."; };
 syncOnboard([]);
-signedIn().then(function(view){
-  var prompt=document.getElementById("sign-picks");
-  if(prompt) prompt.hidden=!!(view && view.signedIn);
-  if(view && view.signedIn){
-    var local=localRows();
-    var start=local.length?fetch("/api/me",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:"merge",rows:local,wallets:localWallets()} )}):fetch("/api/me");
-    start.then(function(r){ return r.json(); }).then(function(j){
-      if(j && j.prefs && j.prefs.goal){ state.goal=j.prefs.goal; saveGoal(j.prefs.goal); }
-      if(j && j.prefs){ saveBriefPrefs({ pinned:j.prefs.briefPinned||[], hidden:j.prefs.briefHidden||[] }); }
-      if(j && j.wallets) setWallets(j.wallets);
-      if(j && j.collection && j.collection.length){ try { localStorage.setItem("catchem-collection","[]"); } catch(err) {} paint(j.collection, j.summary||summarise(j.collection)); }
-      else if(j && j.collection){ startPreview(); }
-      else document.getElementById("skel").hidden=true;
-    }).catch(function(){ document.getElementById("skel").hidden=true; });
-    return;
-  }
-  setWallets(localWallets());
-  var rows=localRows();
-  if(rows.length) paint(rows, summarise(rows));
-  else startPreview();
-});
+function bootFail(){
+  var skel=document.getElementById("skel");
+  if(skel) skel.hidden=true;
+  var boot=document.getElementById("boot");
+  if(!boot) return;
+  boot.hidden=false;
+  boot.innerHTML="";
+  var p=document.createElement("p");
+  p.textContent="Your collection could not load. Check your connection and try again.";
+  boot.appendChild(p);
+  var btn=document.createElement("button");
+  btn.type="button";
+  btn.textContent="Retry";
+  btn.onclick=function(){ bootCollection(); };
+  boot.appendChild(btn);
+}
+function bootCollection(){
+  var boot=document.getElementById("boot");
+  if(boot){ boot.hidden=false; boot.innerHTML="<p>Loading your collection.</p>"; }
+  var skel=document.getElementById("skel");
+  if(skel) skel.hidden=false;
+  signedIn().then(function(view){
+    var prompt=document.getElementById("sign-picks");
+    if(prompt) prompt.hidden=!!(view && view.signedIn);
+    if(view && view.signedIn){
+      var local=localRows();
+      var start=local.length?fetch("/api/me",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:"merge",rows:local,wallets:localWallets()} )}):fetch("/api/me");
+      start.then(function(r){ return r.json(); }).then(function(j){
+        if(j && j.prefs && j.prefs.goal){ state.goal=j.prefs.goal; saveGoal(j.prefs.goal); }
+        if(j && j.prefs){ saveBriefPrefs({ pinned:j.prefs.briefPinned||[], hidden:j.prefs.briefHidden||[] }); }
+        if(j && j.wallets) setWallets(j.wallets);
+        if(j && j.collection && j.collection.length){ try { localStorage.setItem("catchem-collection","[]"); } catch(err) {} paint(j.collection, j.summary||summarise(j.collection)); }
+        else if(j && j.collection){ startPreview(); }
+        else bootFail();
+      }).catch(function(){ bootFail(); });
+      return;
+    }
+    setWallets(localWallets());
+    var rows=localRows();
+    if(rows.length) paint(rows, summarise(rows));
+    else startPreview();
+  });
+}
+bootCollection();
 `;
 
 const ALERT_JS = `
