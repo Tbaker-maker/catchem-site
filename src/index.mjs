@@ -200,7 +200,6 @@ export function pageKind(pathname) {
   if (path === "/tools") return "tools";
   if (path === "/practice") return "practice";
   if (path === "/accuracy") return "accuracy";
-  if (path === "/faq") return "faq";
   if (path === "/build") return "build";
   if (path === "/creators") return "creators";
   if (path === "/post-office/studio") return "studio";
@@ -220,7 +219,7 @@ export function pageKind(pathname) {
   if (path === "/compare") return "compare";
   if (path === "/today") return "today";
   if (path === "/status") return "status";
-  if (path === "/terms" || path === "/privacy" || path === "/disclaimer") return "legal";
+  if (path === "/terms" || path === "/privacy" || path === "/disclaimer" || path === "/faq") return "legal";
   if (path === "/sitemap.xml" || /^\/sitemap-\d+\.xml$/.test(path)) return "sitemap";
   if (path.startsWith("/data/")) return "data";
   return null;
@@ -1299,7 +1298,7 @@ export async function renderPath(pathname, fetchImpl = fetch, opts = {}) {
   }
   if (kind === "tools") return html(renderToolsPage());
   if (kind === "accuracy") return home302();
-  if (kind === "faq" || kind === "creators") return html(renderRetired(kind, pageOpts));
+  if (kind === "creators") return html(renderRetired(kind, pageOpts));
   if (kind === "studio") {
     const search = String(opts.officeSearch || "");
     const owner = opts.owner === true || serverShowsStudio(search);
@@ -2063,7 +2062,7 @@ export async function withoutPostOfficeInSitemap(res, open) {
 // already ship in later shards. /promos is omitted while that route 404s.
 // Tool and trust pages are listed too, so a launch crawl finds them without a
 // card link. Each one answers 200 on the live site.
-export const CORE_SITEMAP_PATHS = ["/", "/releases", "/weekly", "/scanner", "/heatmap", "/indexes", "/explore", "/rip", "/sets", "/methodology", "/definitions", "/terms", "/privacy", "/disclaimer"];
+export const CORE_SITEMAP_PATHS = ["/", "/releases", "/weekly", "/scanner", "/heatmap", "/indexes", "/explore", "/rip", "/sets", "/methodology", "/definitions", "/terms", "/privacy", "/disclaimer", "/faq"];
 
 export async function withReleasesInSitemap(res) {
   if (!res || !res.ok) return res;
