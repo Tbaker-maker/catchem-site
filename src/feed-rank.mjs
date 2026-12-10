@@ -171,7 +171,7 @@ export function glanceChips(card) {
   }
   const rec = card.receipt && typeof card.receipt === "object" ? card.receipt : {};
   const listed = Number.isInteger(rec.sold) ? rec.sold : (Number.isInteger(rec.n) ? rec.n : (Number.isInteger(rec.listingCount) ? rec.listingCount : null));
-  if (listed != null) parts.push(chip("", svg("M3 11h10M4 8h8M5 5h6"), listed + (listed === 1 ? " listing counted" : " listings counted")));
+  if (listed != null) parts.push(chip("", svg("M3 11h10M4 8h8M5 5h6"), listed + (listed === 1 ? " listing available" : " listings available")));
   const set = String(card.set || "").trim();
   if (set && !/^tcgcsv/i.test(set) && set.length <= 32) parts.push(chip("", svg("M2 8h12M8 2v12"), set));
   if (!parts.length) {
