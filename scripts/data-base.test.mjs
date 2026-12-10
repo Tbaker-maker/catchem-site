@@ -4,7 +4,11 @@ import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { dataBase, fetchRepo, mainOnlyPath, resetDataBase, resetJsonCache } from "../src/data.mjs";
+// The query string gives this suite its own data.mjs instance. The shared
+// instance keeps a module-level session base that other suites' background
+// renders mutate, which otherwise races the call-count assertions below
+// whenever this file is imported through rebuild.test.mjs.
+import { dataBase, fetchRepo, mainOnlyPath, resetDataBase, resetJsonCache } from "../src/data.mjs?isolated=1";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "src");
 

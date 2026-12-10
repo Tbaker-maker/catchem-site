@@ -1,7 +1,8 @@
 import { ROOT_CSS, HEAD_LINKS, logoHtml } from "./design.mjs";
 import { itemFromProduct, priceLedgerPublicHtml } from "./price-check.mjs";
 import { canonicalView, FEED_VIEW_STYLE, isContentView, switcherHtml, viewListHtml } from "./feed-views.mjs";
-import { renderReadShape } from "./read-shape.mjs";
+import { renderReadShape, readPlainSentence } from "./read-shape.mjs";
+import { pathwayLabel, kindLabel } from "./read-pathway.mjs";
 import { openDataHref, ITEM_SECTIONS } from "./open-data.mjs";
 import { artType, artTypeSource } from "./art-type.mjs";
 import { marketOverMsrp, msrpSourceLabel } from "./msrp.mjs";
@@ -5173,17 +5174,25 @@ function scrubViewRow(row) {
 }
 
 function readKicker(row) {
+  const label = String(pathwayLabel(row) || kindLabel(row) || "Read").toUpperCase();
   const raw = String((row && (row.asOf || row.endDate)) || "").slice(0, 10);
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
-  if (!m) return "TOP READ";
+  if (!m) return label;
   const months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
-  return "TOP READ · " + months[Number(m[2]) - 1] + " " + Number(m[3]) + ", " + m[1];
+  return label + " · " + months[Number(m[2]) - 1] + " " + Number(m[3]) + ", " + m[1];
 }
 function readPageTitle(row) {
   const name = String((row && row.name) || "").trim().replace(/\s+-\s+/g, ", ");
   if (name) return name;
   const head = String((row && row.headline) || "").trim();
   return head || "Read";
+}
+function readProductHref(row) {
+  const href = String((row && row.href) || "");
+  if (/^\/(c|p)\//.test(href)) return href;
+  const id = String((row && (row.sku || row.id)) || "");
+  if (/^tcgcsv-\d+$/.test(id)) return (row && row.kind === "sealed" ? "/p/" : "/c/") + id;
+  return "/search?q=" + encodeURIComponent(readPageTitle(row));
 }
 export function renderFeed(bundle, startId, stamp, opts = {}) {
   const base = feedReads(bundle);
@@ -5243,7 +5252,7 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
   .feed-card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px;margin:12px 0;display:flex;flex-direction:column;gap:8px;touch-action:pan-y}
   .feed-card :where(img:not(.card-face,.card-thumb)){width:100%;max-height:220px;object-fit:contain;background:var(--paper);border-radius:12px;-webkit-user-drag:none;user-select:none}
   .feed-card img.card-face{width:auto;height:220px;max-width:100%;margin:0 auto;-webkit-user-drag:none;user-select:none}
-  .skel-card{height:280px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
+  .skel-card{height:480px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
   .feed-card img.is-skel{background:var(--paper)}
   .feed-card>.tile{width:min(220px,100%);height:220px;margin:0 auto;aspect-ratio:auto}
   .feed-card>.news-tile{width:100%;height:220px;margin:0}
@@ -5391,6 +5400,15 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
   .news-bar{position:static;z-index:4;background:var(--bg);padding:8px 0 0}
   .news-bar .read-nav{position:static;pointer-events:auto;gap:8px}
   .news-bar .read-nav button,.news-bar .read-nav.hint button{width:auto;flex:1 1 0;min-height:44px;padding:0 12px;background:var(--surface);border:1px solid var(--ink);color:var(--ink);border-radius:12px;font:600 16px/1 var(--sans);opacity:1}
+  .feed-stage-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin-top:8px}
+  .feed-stage-foot .feed-tools{margin:0}
+  .feed-slide.no-art{padding-top:0}
+  .feed-foot-nav{display:flex;gap:8px;align-items:center;flex:1 1 100%}
+  .feed-foot-nav button{flex:1 1 0;width:auto;min-height:44px;padding:0 12px;background:var(--surface);border:1px solid var(--ink);color:var(--ink);border-radius:12px;font:600 16px/1 var(--sans);opacity:1;cursor:pointer}
+  .feed-foot-nav .read-pos{flex:0 0 auto;margin:0}
+  @media (max-width:767px){
+    .feed-stage{min-height:0}
+  }
   .swipe-hint{margin:0 0 6px;text-align:center;color:var(--dim);font:500 13px/1.3 var(--sans)}
   .mon-btn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;background:var(--paper);color:var(--accent);border:1px solid var(--brand);border-radius:10px;min-height:48px;padding:0 16px;font:600 16px/1 var(--sans);text-decoration:none}
   .mon-list{display:flex;flex-direction:column;gap:6px;margin:0}
@@ -5407,7 +5425,10 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
   .mine-row button{min-height:44px}
   .feed-page.read-page{max-width:1180px}
   .read-kicker{margin:0 0 6px;font:600 12px/1.2 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+  .read-product{margin:0 0 6px;font:600 15px/1.35 var(--sans)}
+  .read-product a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
   .feed-page.read-page h1{margin:0 0 14px;font:700 40px/1.05 var(--display);letter-spacing:-.03em;color:var(--ink)}
+  @media (max-width:767px){.feed-page.read-page h1{font-size:30px}}
   .read-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
   .read-tools a,.read-tools button,.feed-page.read-page [data-act="track"]{appearance:none;border:0;background:var(--brand);color:var(--brand-ink);border-radius:999px;min-height:44px;padding:0 16px;font:600 15px/1 var(--sans);text-decoration:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
   .feed-page.read-page .feed-card{background:var(--surface);box-shadow:var(--shadow);border:0;padding:16px}
@@ -5433,7 +5454,8 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
     ...(row.why ? { why: scrubMethod(soldSafeText(row, row.why)) } : {}),
   })) : reads;
   const opened = page === "read" ? pool.find((row) => String(row.id) === String(startId)) : null;
-  const shaped = page === "read" && opened ? renderReadShape(opened, { rows: pool }) : "";
+  const signalHead = opened ? signalRowHtml(opened, { href: "" }) : "";
+  const shaped = page === "read" && opened ? renderReadShape(opened, { rows: pool, item: opts.itemData || null, signalHtml: signalHead }) : "";
   // One implementation per read page: when the shaped read renders, the
   // legacy sheet is not rendered at all (not even hidden). The sheet stays
   // only as the visible fallback for a read with no shaped article.
@@ -5442,13 +5464,12 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
     ? `<figure class="em-guide"><img src="/img/em/em-cutout-face.png" alt="" width="117" height="142"></figure>`
     : "";
   const shapedOut = pageGuide ? shaped.replace(/<figure class="em-guide">[\s\S]*?<\/figure>/, "") : shaped;
-  const signalHead = opened ? signalRowHtml(opened, { href: "" }) : "";
   const factPool = feedFactPool(page === "read" ? (opened ? [opened] : []).concat(first) : first);
   let body = `${FEED_VIEW_STYLE}<style>${css}</style><main id="main" tabindex="-1" class="wrap feed-page${page === "read" ? " read-page" : ""}">
 <link rel="preload" href="/data/feed/meta.json" as="fetch" crossorigin>
 <link rel="preload" href="/data/feed/browse.json" as="fetch" crossorigin>
-${page === "read" ? `<div class="read-tools"><a href="/feed" id="feed-back">Back</a><a href="/post-office">Make a post</a></div><p class="read-kicker">${esc(readKicker(opened))}</p><h1>${esc(readPageTitle(opened))}</h1>` + signalHead : `<h1>${focusTitle || "The Feed"}</h1>
-${focusTitle ? '<p><a class="tap" href="/feed" id="feed-back">Back</a></p>' : '<p><a class="tap" href="/feed/mine">My tracked reads</a></p>'}`}
+${page === "read" ? `<div class="read-tools"><a href="/feed" id="feed-back">Back</a><a href="/post-office">Make a post</a></div><p class="read-kicker">${esc(readKicker(opened))}</p><p class="read-product"><a href="${esc(readProductHref(opened))}">${esc(readPageTitle(opened))}</a></p><h1>${esc(opened ? readPlainSentence(opened) : "Read")}</h1>` : `<h1>${focusTitle || "The Feed"}</h1>
+${focusTitle ? '<p><a class="tap" href="/feed" id="feed-back">Back</a></p>' : ''}`}
 ${pageGuide}
 ${shapedOut}
 ${sheet}
@@ -5462,10 +5483,10 @@ ${focusTitle && page !== "read" ? `<form class="feed-filters" id="feed-filters">
   <select id="f-dir" aria-label="Direction"><option value="">Up or down</option><option value="up">Up</option><option value="down">Down</option></select>
   <select id="f-sort" aria-label="Sort"><option value="move">Biggest move</option><option value="price">Price</option><option value="name">Name</option></select>
 </form>` : ""}
-${page !== "read" ? feedToolsHtml() : ""}
 ${factPool}
 ${leadPreload}
 <div id="feed-one"${specific ? ` data-view-lock="${viewId}"` : ""}>${specific ? viewListHtml(viewSource, viewId) : (page === "read" && shaped ? "" : '<div class="skel-card" aria-hidden="true"></div>')}</div>
+${page !== "read" ? feedToolsHtml() : ""}
 ${page === "read" ? "" : '<div id="feed-sections"></div>'}
 </main>
 <script type="application/json" id="feed-lead">${lead}</script>
@@ -7813,13 +7834,21 @@ async function showFlat(index, dir){
     host.appendChild(stage);
   }
   stage.classList.remove("is-news");
+  let foot=stage.querySelector(".feed-stage-foot");
+  if(!foot){
+    foot=document.createElement("div");
+    foot.className="feed-stage-foot";
+    stage.appendChild(foot);
+  }
   let pos=stage.querySelector(".read-pos");
   if(!pos){
     pos=document.createElement("p");
     pos.className="read-pos";
-    stage.appendChild(pos);
   }
+  if(pos.parentElement!==foot) foot.appendChild(pos);
   pos.textContent=placeLabel();
+  const tools=document.querySelector(".feed-tools");
+  if(tools && tools.parentElement!==foot) foot.appendChild(tools);
   let slide=stage.querySelector(".feed-slide");
   if(!slide){
     slide=document.createElement("div");
@@ -7846,6 +7875,7 @@ async function showFlat(index, dir){
     else slide.appendChild(card);
   }
   if(typeof catchemMount==="function") catchemMount(stage);
+  if(foot) stage.appendChild(foot);
   let flList=stage.querySelector(".feed-list");
   if(!flList){ flList=document.createElement("div"); flList.className="feed-list"; flList.setAttribute("role","region"); flList.setAttribute("aria-label","More reads"); stage.appendChild(flList); }
   fillFlatList(flList, spot, gen);
@@ -7875,13 +7905,16 @@ async function showFlat(index, dir){
     nav.appendChild(prev);
     nav.appendChild(next);
   }
-  // News reads use the same card and the same side arrows as every other read.
+  // One labelled nav row for every read: Previous, the position, Next,
+  // in the stage footer under the card. Swipe stays as the fast path.
   const buttons=nav.querySelectorAll("button");
-  if(buttons[0]) buttons[0].textContent="‹";
-  if(buttons[1]) buttons[1].textContent="›";
+  if(buttons[0]) buttons[0].textContent="Previous";
+  if(buttons[1]) buttons[1].textContent="Next";
   nav.classList.toggle("hint", wantHint());
+  nav.classList.add("feed-foot-nav");
+  if(pos.parentElement!==nav) nav.insertBefore(pos, buttons[1] || null);
   const bar=stage.querySelector(".news-bar");
-  if(nav.parentElement!==slide) slide.appendChild(nav);
+  if(foot && nav.parentElement!==foot) foot.insertBefore(nav, foot.firstChild);
   // Side arrows sit beside the card art. A card with no art gets its own arrow
   // row above it, so an arrow never lands on a chip or a line.
   slide.classList.toggle("no-art", !card.querySelector("img"));

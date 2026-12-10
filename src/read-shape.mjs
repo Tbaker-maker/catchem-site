@@ -159,8 +159,10 @@ function marketOf(row) {
 
 // Supply on the read itself: a listings receipt (listings reads), a
 // listings object (product style rows), or the tail of the listings
-// tile series. A read with none of these shows no supply row.
-function listingsOf(row) {
+// tile series. When the read carries none of these, the item's own
+// listings count fills the cell: the same item-read row the item page
+// uses (ctx.item.listings, { n, day } from loadProductListings).
+function listingsOf(row, item) {
   const r = row && row.receipt;
   if (r && intOf(r.n) != null && dayOf(r.date)) {
     return { n: intOf(r.n), date: dayOf(r.date) };
@@ -175,19 +177,34 @@ function listingsOf(row) {
     const date = dayOf(t.to);
     if (n != null && date) return { n, date };
   }
+  const it = item && item.listings;
+  if (it && typeof it === "object") {
+    const n = intOf(it.n != null ? it.n : it.count);
+    const date = dayOf(it.date || it.day);
+    if (n != null && date) return { n, date };
+  }
   return null;
 }
 
 // Real eBay sold stats, only when the read itself carries them, in the
 // market depth shape (n comps, a median, a last date). Nothing is
-// filled in from listings: the two counts are never merged.
-function soldOf(row) {
+// filled in from listings: the two counts are never merged. When the
+// read carries none, the item's own sold stats fill the cell, gated
+// the way the item page gates them (market-depth soldStatsReady:
+// at least 5 comps, a median, and comp dates), dated by the last comp.
+function soldOf(row, item) {
   const s = row && row.sold;
-  if (!s || typeof s !== "object") return null;
-  const n = intOf(s.n != null ? s.n : s.count);
-  const date = dayOf(s.date || s.last || s.asOf);
-  if (n == null || !date) return null;
-  return { n, date, median: money(s.median) };
+  if (s && typeof s === "object") {
+    const n = intOf(s.n != null ? s.n : s.count);
+    const date = dayOf(s.date || s.last || s.asOf);
+    if (n != null && date) return { n, date, median: money(s.median) };
+  }
+  const it = item && item.sold;
+  if (!it || typeof it !== "object") return null;
+  const n = intOf(it.n != null ? it.n : it.count);
+  const date = dayOf(it.last || it.date || it.asOf);
+  if (n == null || n < 5 || !date || !(Number(it.median) > 0)) return null;
+  return { n, date, median: money(it.median) };
 }
 
 // Dated series the read carries in its tiles, plus a sold series when
@@ -287,6 +304,12 @@ function plainFor(row) {
   if (!text) return "This read has no summary line on it.";
   if (printingSpread(row)) text = text.replace(/\b(?:Up|Down)\s+\d+(?:\.\d+)?%/gi, "").replace(/\s+/g, " ").trim();
   return text.replace(/\.+$/, "") + ".";
+}
+
+// The read's own sentence, the same line the article prints as
+// "In plain words". The read page uses it as its headline.
+export function readPlainSentence(row) {
+  return plainFor(row || {});
 }
 
 function firstExample(row) {
@@ -544,22 +567,58 @@ export function readChartHtml(chart, row) {
   return `<figure class="rs-chart">${rows}${cap}</figure>`;
 }
 
-// Block 1 as a panel: the same canonical numbers lines, with the
-// percent line wearing a chip that carries its window, and the supply
-// and sold rows the read itself carries set out under the lines.
-// Listings counted and eBay sold stay two separate rows, always.
-function numbersPanel(shape, row) {
-  const items = shape.numbers.map((line) => {
-    const m = String(line).match(/^(Up|Down) ([\d.]+)%( over \d+ days)?$/);
-    if (m) return `<li class="rs-num-pct"><span class="rs-pct ${m[1] === "Down" ? "down" : "up"}">${esc(line)}</span></li>`;
-    return `<li>${esc(line)}</li>`;
-  }).join("");
-  const extras = [];
-  const l = listingsOf(row);
-  if (l) extras.push(`<div class="rs-data-row"><span class="rs-data-k">Listings counted</span><span class="rs-data-v">${esc(String(l.n))} on ${esc(spoken(l.date))}</span></div>`);
-  const s = soldOf(row);
-  if (s) extras.push(`<div class="rs-data-row"><span class="rs-data-k">eBay sold</span><span class="rs-data-v">${esc(String(s.n))} comps counted${s.median ? `, median ${esc(s.median)}` : ""}, ${esc(spoken(s.date))}</span></div>`);
-  return `<section class="rs-block rs-panel"><h2>1 The numbers</h2><ol class="rs-lines">${items}</ol>${extras.join("")}</section>`;
+// Block 1 as a panel that cannot detach: a lead cell with the price
+// large and the percent as a real pill carrying its period, then the
+// remaining canonical numbers lines, then a two-column grid of
+// label-over-value cells (listings counted, eBay sold, source, as of).
+// Label over value, never space-between, so phone and desktop read
+// identically. Listings counted and eBay sold stay two separate
+// cells, always. A cell with no figure on the read or the item says
+// "Not on file", the member pages' phrasing; the sold cell follows
+// the item pages and is left off when no sold stats exist anywhere.
+function numbersPanel(shape, row, item) {
+  const source = one(row && row.source);
+  const asOf = spoken(row && (row.asOf || row.priceAsOf || row.endDate));
+  let leadPrice = "";
+  let leadFrom = "";
+  let pctHtml = "";
+  const rest = [];
+  for (const line of shape.numbers) {
+    const text = String(line);
+    const pct = text.match(/^(Up|Down) ([\d.]+)%( over \d+ days)?$/);
+    if (pct && !pctHtml) {
+      pctHtml = `<span class="rs-pct ${pct[1] === "Down" ? "down" : "up"}">${esc(text)}</span>`;
+      continue;
+    }
+    if (!leadPrice) {
+      const single = text.match(/^(\$[\d,.]+)(?: on .+)?$/);
+      const range = text.match(/^(\$[\d,.]+) to (\$[\d,.]+)$/);
+      if (single && !rangeOf(row)) {
+        leadPrice = single[1];
+        continue;
+      }
+      if (range && learningType(row) === "move" && !rangeOf(row)) {
+        leadPrice = range[2];
+        leadFrom = range[1];
+        continue;
+      }
+    }
+    if (text === source || text === asOf) continue;
+    rest.push(text);
+  }
+  const lead = leadPrice || pctHtml
+    ? `<div class="rs-lead">${leadPrice ? `<span class="rs-price">${esc(leadPrice)}</span>` : ""}${leadFrom ? `<span class="rs-lead-from">from ${esc(leadFrom)}</span>` : ""}${pctHtml}</div>`
+    : "";
+  const list = rest.length ? `<ol class="rs-lines">${rest.map((line) => `<li>${esc(line)}</li>`).join("")}</ol>` : "";
+  const cells = [];
+  const cell = (k, v) => `<div class="rs-cell"><span class="rs-cell-k">${esc(k)}</span><span class="rs-cell-v">${esc(v)}</span></div>`;
+  const l = listingsOf(row, item);
+  cells.push(cell("Listings counted", l ? `${l.n} on ${spoken(l.date)}` : "Not on file"));
+  const s = soldOf(row, item);
+  if (s) cells.push(cell("eBay sold", `${s.n} comps counted${s.median ? `, median ${s.median}` : ""}, ${spoken(s.date)}`));
+  cells.push(cell("Source", source || "Not on file"));
+  cells.push(cell("As of", asOf || "Not on file"));
+  return `<section class="rs-block rs-panel"><h2>1 The numbers</h2>${lead}${list}<div class="rs-grid">${cells.join("")}</div></section>`;
 }
 
 function sparkPointsAttr(values, w, h, pad) {
@@ -616,8 +675,22 @@ function face(shape) {
 
 const SHAPE_CSS = `
 .rs-shape{box-sizing:border-box;max-width:100%;overflow-x:hidden;display:flex;flex-direction:column;gap:12px;color:#161616}
-.rs-levels{display:inline-flex;flex-wrap:wrap;gap:0;align-self:flex-start;border:1.5px solid #161616;border-radius:999px;overflow:hidden;background:#F7F5F0}
-.rs-levels button{min-height:44px;padding:0 16px;border:0;border-radius:0;background:transparent;color:#161616;font:600 14px/1 var(--sans,Inter,sans-serif);cursor:pointer}
+.rs-levels{display:flex;gap:0;align-self:stretch;border:1.5px solid #161616;border-radius:999px;overflow:hidden;background:#F7F5F0}
+.rs-levels button{flex:1 1 0;min-width:0;min-height:44px;padding:0 8px;border:0;border-radius:0;background:transparent;color:#161616;font:600 14px/1 var(--sans,Inter,sans-serif);cursor:pointer}
+.rs-side{display:flex;flex-direction:column;gap:12px;min-width:0}
+.rs-main{display:flex;flex-direction:column;gap:12px;min-width:0}
+.rs-signals{min-width:0}
+@media (min-width:1024px){
+.rs-shape{display:grid;grid-template-columns:340px minmax(0,1fr);column-gap:28px;align-items:start}
+.rs-levels{grid-column:1/-1}
+.rs-pathway{grid-column:1/-1}
+.rs-side{grid-column:1;position:sticky;top:72px}
+.rs-main{grid-column:2;min-width:0}
+.rs-side .rs-face{width:min(320px,100%)}
+}
+@media (max-width:767px){
+.rs-levels{position:sticky;top:56px;z-index:6}
+}
 .rs-levels button + button{border-left:1.5px solid #161616}
 .rs-levels button[aria-pressed="true"]{background:#FFD23F}
 .rs-pathway{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0}
@@ -641,14 +714,16 @@ const SHAPE_CSS = `
 .rs-bar-v{font-variant-numeric:tabular-nums}
 .rs-depth[hidden]{display:none}
 .rs-panel{background:#FFFFFF;border:1.5px solid #161616;border-radius:16px;padding:14px 16px}
-.rs-panel .rs-lines li:first-child{font:700 17px/1.35 var(--sans,Inter,sans-serif)}
-.rs-num-pct{list-style:none;margin-left:-1.2em}
+.rs-lead{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 8px}
+.rs-price{font:700 30px/1.1 var(--sans,Inter,sans-serif);font-variant-numeric:tabular-nums}
+.rs-lead-from{font:500 14px/1.3 var(--sans,Inter,sans-serif)}
 .rs-pct{display:inline-block;padding:4px 12px;border-radius:999px;font:700 14px/1.3 var(--sans,Inter,sans-serif)}
 .rs-pct.up{color:#0B7A43;background:#E2F5EA}
 .rs-pct.down{color:#C2261D;background:#FDE7E4}
-.rs-data-row{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;border-top:1px solid #E4E0D6;padding-top:8px;margin-top:8px;font:500 15px/1.4 var(--sans,Inter,sans-serif)}
-.rs-data-k{font-weight:700}
-.rs-data-v{font-variant-numeric:tabular-nums}
+.rs-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;border-top:1px solid #E4E0D6;margin-top:10px;padding-top:10px}
+.rs-cell{display:flex;flex-direction:column;gap:2px;min-width:0}
+.rs-cell-k{font:700 12px/1.3 var(--sans,Inter,sans-serif);letter-spacing:.06em;text-transform:uppercase}
+.rs-cell-v{font:600 15px/1.4 var(--sans,Inter,sans-serif);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .rs-strip{margin:0;min-width:0;background:#FFFFFF;border:1px solid #E4E0D6;border-radius:16px;padding:12px 14px}
 .rs-layer-btns{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
 .rs-layer-btn{min-height:44px;display:inline-flex;align-items:center;gap:8px;padding:0 14px;border-radius:999px;border:1px solid #161616;background:#F7F5F0;color:#161616;font:600 14px/1 var(--sans,Inter,sans-serif);cursor:pointer}
@@ -788,7 +863,8 @@ export function renderReadShape(row, ctx = {}) {
     const label = level === "beginner" ? "Beginner" : level === "novice" ? "Novice" : "Advanced";
     return `<button type="button" data-level="${level}" aria-pressed="${level === "beginner" ? "true" : "false"}">${label}</button>`;
   }).join("");
-  return `<article id="read-shape" class="rs-shape" data-read-shape="1" data-level="beginner" data-id="${esc(base.id)}" data-sku="${esc(base.sku)}" data-name="${esc(base.name)}"><style>${SHAPE_CSS}</style><div class="rs-levels" role="group" aria-label="Level">${switches}</div>${pwHtml}${face(base)}<p class="rs-plain"><span class="rs-k">In plain words:</span> ${esc(base.plain)}</p>${numbersPanel(base, row)}${readChartHtml(row && row.chart, row)}${readStripHtml(row)}${depths}<div class="rs-path">${pos ? `<p class="rs-pos">${esc(pos)}</p>` : ""}${next}</div><div class="rs-save"><p>Save to your collection. A calm return in 1, 3, or 7 days.</p><button type="button" data-return="1">1 day</button><button type="button" data-return="3">3 days</button><button type="button" data-return="7">7 days</button><p data-save-note></p></div>${teach}${recalls}<script>${SHAPE_JS}</script></article>`;
+  const signals = ctx.signalHtml ? `<div class="rs-signals">${ctx.signalHtml}</div>` : "";
+  return `<article id="read-shape" class="rs-shape" data-read-shape="1" data-level="beginner" data-id="${esc(base.id)}" data-sku="${esc(base.sku)}" data-name="${esc(base.name)}"><style>${SHAPE_CSS}</style><div class="rs-levels" role="group" aria-label="Level">${switches}</div>${pwHtml}<div class="rs-side">${face(base)}${numbersPanel(base, row, ctx.item)}${signals}</div><div class="rs-main"><p class="rs-plain"><span class="rs-k">In plain words:</span> ${esc(base.plain)}</p>${readChartHtml(row && row.chart, row)}${readStripHtml(row)}${depths}<div class="rs-path">${pos ? `<p class="rs-pos">${esc(pos)}</p>` : ""}${next}</div><div class="rs-save"><p>Save to your collection. A calm return in 1, 3, or 7 days.</p><button type="button" data-return="1">1 day</button><button type="button" data-return="3">3 days</button><button type="button" data-return="7">7 days</button><p data-save-note></p></div>${teach}${recalls}</div><script>${SHAPE_JS}</script></article>`;
 }
 
 // The chip row on a feed card face: the pathway when the read carries

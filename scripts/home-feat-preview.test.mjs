@@ -50,7 +50,7 @@ t("every tool preview is live HTML, no dated screenshots",
   live.kinds.join(",") === "tool-feed:feed-preview,tool-explore:feed-preview,tool-rip:feed-preview,tool-heatmap:feed-preview,tool-collection:feed-preview", live.kinds.join(","));
 
 // Negative cases: the check must still fail when a preview is really missing.
-const feedShot = html.match(/<div class="shot"><div class="feed-preview">[\s\S]*?<\/div><\/div>/);
+const feedShot = html.match(/<div class="shot"><div class="feed-preview"[^>]*>[\s\S]*?<\/div><\/div>/);
 t("fixture finds the Feed preview box", !!feedShot);
 if (feedShot) {
   const noFeed = html.replace(feedShot[0], '<div class="shot"></div>');
