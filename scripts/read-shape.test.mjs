@@ -116,5 +116,33 @@ for (const level of ["beginner", "novice", "advanced"]) {
 t("the leak sentence is gone from the source", !src.includes("has no separate example line"));
 t("a stamped slug is used and a code-bearing id is cleaned", readSlugOf(noExample) === "turned-card-1");
 
+// Numbers panel: lead price with a percent pill, label-over-value grid,
+// and listings/sold filled from the item's data when the read lacks them.
+const panelMove = {
+  id: "turned-panel-1",
+  kind: "turned",
+  name: "Panelmon ex",
+  headline: "Up 10.0% in 7 days: Panelmon ex went from $10.00 to $11.00.",
+  fromPrice: 10,
+  toPrice: 11,
+  changePct: 10,
+  windowDays: 7,
+  startDate: "2026-12-01",
+  endDate: "2026-12-08",
+  asOf: "2026-12-08",
+  source: "TCGplayer market",
+  sku: "tcgcsv-424242",
+};
+const panelHtml = renderReadShape(panelMove, { rows });
+t("the panel lead shows the price large and the percent as a pill with its period", panelHtml.includes('class="rs-price">$11.00<') && panelHtml.includes('class="rs-pct up">Up 10% over 7 days<'));
+t("the panel is a label-over-value grid, never space-between rows", panelHtml.includes('class="rs-grid"') && panelHtml.includes('class="rs-cell-k">Listings counted<') && !panelHtml.includes("rs-data-row"));
+t("listings counted with no data anywhere says Not on file", panelHtml.includes('class="rs-cell-k">Listings counted</span><span class="rs-cell-v">Not on file<'));
+t("no sold cell when no sold stats exist anywhere", !panelHtml.includes("eBay sold"));
+const filledHtml = renderReadShape(panelMove, { rows, item: { listings: { n: 22, day: "2026-12-08" }, sold: { n: 9, median: 10.5, first: "2026-11-20", last: "2026-12-07" } } });
+t("listings counted fills from the item data with its date", filledHtml.includes('class="rs-cell-k">Listings counted</span><span class="rs-cell-v">22 on Dec 8, 2026<'));
+t("sold fills from the item data with comp count, median, and last date", filledHtml.includes('class="rs-cell-k">eBay sold</span><span class="rs-cell-v">9 comps counted, median $10.50, Dec 7, 2026<'));
+t("thin item sold stats stay off the panel, as on the item page", !renderReadShape(panelMove, { rows, item: { sold: { n: 3, median: 10.5, first: "2026-11-20", last: "2026-12-07" } } }).includes("eBay sold"));
+t("the panel source and as-of cells ride along", panelHtml.includes('class="rs-cell-k">Source</span><span class="rs-cell-v">TCGplayer market<') && panelHtml.includes('class="rs-cell-k">As of</span><span class="rs-cell-v">Dec 8, 2026<'));
+
 if (fail) { console.log(fail + " failed"); process.exit(1); }
 console.log("read shape ok");

@@ -5434,7 +5434,7 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
   })) : reads;
   const opened = page === "read" ? pool.find((row) => String(row.id) === String(startId)) : null;
   const sheet = opened ? readSheet(opened, { meta: opts.readYear?.meta, logo: opts.logo || "", rotation: opts.rotation || null, reads: pool, facts: opts.facts || null }) : "";
-  const shaped = page === "read" && opened ? renderReadShape(opened, { rows: pool }) : "";
+  const shaped = page === "read" && opened ? renderReadShape(opened, { rows: pool, item: opts.itemData || null }) : "";
   const hiddenSheet = shaped ? String(sheet).replace(/<figure class="em-guide">[\s\S]*?<\/figure>/g, "") : sheet;
   const pageGuide = shaped && /<figure class="em-guide">/.test(shaped)
     ? `<figure class="em-guide"><img src="/img/em/em-cutout-face.png" alt="" width="117" height="142"></figure>`

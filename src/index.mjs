@@ -34,6 +34,7 @@ import { officialSrc, imageForId, editorImageFallbacks, sealedCutoutSrc } from "
 import { ensureAffiliation } from "./affiliation.mjs";
 import { HISTORY_CSS, HISTORY_JS } from "./history-chart.mjs";
 import { marketDepthFor } from "./market-depth.mjs";
+import { loadProductListings } from "./listings-count.mjs";
 import { packMathRowFor, renderPackMath } from "./pack-math.mjs";
 import { homeFinderSource } from "./home-finder.mjs";
 import { BUY_IT_NOW_PUBLIC } from "./buy-it-now.mjs";
@@ -777,6 +778,19 @@ export async function renderPath(pathname, fetchImpl = fetch, opts = {}) {
           rotation = { mark: row.mark || "", status: row.status || "", asOf, until: daysLeft != null && daysLeft >= 0 ? until : "", daysLeft: daysLeft != null && daysLeft >= 0 ? daysLeft : null };
         }
       }
+      // The numbers panel fills its listings counted and sold cells
+      // from the item's own data when the read's row lacks them: the
+      // same sources the item page uses (loadProductListings for
+      // listings counted, marketDepthFor for eBay sold comps).
+      const itemCard = openedRow && (openedRow.sku || /^tcgcsv-\d+$/.test(String(openedRow.id || "")))
+        ? { id: String(openedRow.sku || openedRow.id), kind: openedRow.product === "sealed" ? "sealed" : "single", setSlug: openedRow.setSlug || "" }
+        : null;
+      const itemDataP = itemCard
+        ? Promise.all([
+            loadProductListings(itemCard, fetchImpl).catch(() => null),
+            marketDepthFor(itemCard, fetchImpl).catch(() => null),
+          ]).then(([listings, depth]) => ({ listings, sold: depth && depth.sold ? depth.sold : null })).catch(() => null)
+        : Promise.resolve(null);
       const factsP = loadReadFacts(canonicalId, fetchImpl);
       const sparkP = /^[a-z0-9-]+$/.test(slug) ? loadSetIndexes(slug, fetchImpl).catch(() => null) : null;
       let facts = await factsP;
@@ -791,7 +805,8 @@ export async function renderPath(pathname, fetchImpl = fetch, opts = {}) {
           pageBundle = { ...freshBundle, reads: (freshBundle.reads || []).map((row) => (row && row.id === id ? next : row)) };
         }
       }
-      return feedPage(renderFeed(pageBundle, canonicalId, stamp, { ...withDive, page: "read", readYear, logo, rotation, facts }));
+      const itemData = await itemDataP;
+      return feedPage(renderFeed(pageBundle, canonicalId, stamp, { ...withDive, page: "read", readYear, logo, rotation, facts, itemData }));
     }
     return feedPage(renderFeed(freshBundle, "", stamp, { ...withDive, view: opts.view || "" }));
   }
