@@ -1,7 +1,8 @@
 import { ROOT_CSS, HEAD_LINKS, logoHtml } from "./design.mjs";
 import { itemFromProduct, priceLedgerPublicHtml } from "./price-check.mjs";
 import { canonicalView, FEED_VIEW_STYLE, isContentView, switcherHtml, viewListHtml } from "./feed-views.mjs";
-import { renderReadShape } from "./read-shape.mjs";
+import { renderReadShape, readPlainSentence } from "./read-shape.mjs";
+import { pathwayLabel, kindLabel } from "./read-pathway.mjs";
 import { openDataHref, ITEM_SECTIONS } from "./open-data.mjs";
 import { artType, artTypeSource } from "./art-type.mjs";
 import { marketOverMsrp, msrpSourceLabel } from "./msrp.mjs";
@@ -5173,17 +5174,25 @@ function scrubViewRow(row) {
 }
 
 function readKicker(row) {
+  const label = String(pathwayLabel(row) || kindLabel(row) || "Read").toUpperCase();
   const raw = String((row && (row.asOf || row.endDate)) || "").slice(0, 10);
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
-  if (!m) return "TOP READ";
+  if (!m) return label;
   const months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
-  return "TOP READ · " + months[Number(m[2]) - 1] + " " + Number(m[3]) + ", " + m[1];
+  return label + " · " + months[Number(m[2]) - 1] + " " + Number(m[3]) + ", " + m[1];
 }
 function readPageTitle(row) {
   const name = String((row && row.name) || "").trim().replace(/\s+-\s+/g, ", ");
   if (name) return name;
   const head = String((row && row.headline) || "").trim();
   return head || "Read";
+}
+function readProductHref(row) {
+  const href = String((row && row.href) || "");
+  if (/^\/(c|p)\//.test(href)) return href;
+  const id = String((row && (row.sku || row.id)) || "");
+  if (/^tcgcsv-\d+$/.test(id)) return (row && row.kind === "sealed" ? "/p/" : "/c/") + id;
+  return "/search?q=" + encodeURIComponent(readPageTitle(row));
 }
 export function renderFeed(bundle, startId, stamp, opts = {}) {
   const base = feedReads(bundle);
@@ -5407,7 +5416,10 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
   .mine-row button{min-height:44px}
   .feed-page.read-page{max-width:1180px}
   .read-kicker{margin:0 0 6px;font:600 12px/1.2 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+  .read-product{margin:0 0 6px;font:600 15px/1.35 var(--sans)}
+  .read-product a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
   .feed-page.read-page h1{margin:0 0 14px;font:700 40px/1.05 var(--display);letter-spacing:-.03em;color:var(--ink)}
+  @media (max-width:767px){.feed-page.read-page h1{font-size:30px}}
   .read-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
   .read-tools a,.read-tools button,.feed-page.read-page [data-act="track"]{appearance:none;border:0;background:var(--brand);color:var(--brand-ink);border-radius:999px;min-height:44px;padding:0 16px;font:600 15px/1 var(--sans);text-decoration:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
   .feed-page.read-page .feed-card{background:var(--surface);box-shadow:var(--shadow);border:0;padding:16px}
@@ -5434,18 +5446,18 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
   })) : reads;
   const opened = page === "read" ? pool.find((row) => String(row.id) === String(startId)) : null;
   const sheet = opened ? readSheet(opened, { meta: opts.readYear?.meta, logo: opts.logo || "", rotation: opts.rotation || null, reads: pool, facts: opts.facts || null }) : "";
-  const shaped = page === "read" && opened ? renderReadShape(opened, { rows: pool, item: opts.itemData || null }) : "";
+  const signalHead = opened ? signalRowHtml(opened, { href: "" }) : "";
+  const shaped = page === "read" && opened ? renderReadShape(opened, { rows: pool, item: opts.itemData || null, signalHtml: signalHead }) : "";
   const hiddenSheet = shaped ? String(sheet).replace(/<figure class="em-guide">[\s\S]*?<\/figure>/g, "") : sheet;
   const pageGuide = shaped && /<figure class="em-guide">/.test(shaped)
     ? `<figure class="em-guide"><img src="/img/em/em-cutout-face.png" alt="" width="117" height="142"></figure>`
     : "";
   const shapedOut = pageGuide ? shaped.replace(/<figure class="em-guide">[\s\S]*?<\/figure>/, "") : shaped;
-  const signalHead = opened ? signalRowHtml(opened, { href: "" }) : "";
   const factPool = feedFactPool(page === "read" ? (opened ? [opened] : []).concat(first) : first);
   let body = `${FEED_VIEW_STYLE}<style>${css}</style><main id="main" tabindex="-1" class="wrap feed-page${page === "read" ? " read-page" : ""}">
 <link rel="preload" href="/data/feed/meta.json" as="fetch" crossorigin>
 <link rel="preload" href="/data/feed/browse.json" as="fetch" crossorigin>
-${page === "read" ? `<div class="read-tools"><a href="/feed" id="feed-back">Back</a><a href="/post-office">Make a post</a></div><p class="read-kicker">${esc(readKicker(opened))}</p><h1>${esc(readPageTitle(opened))}</h1>` + signalHead : `<h1>${focusTitle || "The Feed"}</h1>
+${page === "read" ? `<div class="read-tools"><a href="/feed" id="feed-back">Back</a><a href="/post-office">Make a post</a></div><p class="read-kicker">${esc(readKicker(opened))}</p><p class="read-product"><a href="${esc(readProductHref(opened))}">${esc(readPageTitle(opened))}</a></p><h1>${esc(opened ? readPlainSentence(opened) : "Read")}</h1>` : `<h1>${focusTitle || "The Feed"}</h1>
 ${focusTitle ? '<p><a class="tap" href="/feed" id="feed-back">Back</a></p>' : '<p><a class="tap" href="/feed/mine">My tracked reads</a></p>'}`}
 ${pageGuide}
 ${shapedOut}

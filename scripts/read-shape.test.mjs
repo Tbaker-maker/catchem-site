@@ -65,7 +65,7 @@ const html = renderReadShape(move, { rows });
 t("teach line is exact", textOf(html).includes(TEACH_LINE));
 const body = textOf(html);
 const recall = shapeRead(move, "beginner", { rows }).recall;
-t("shape order ends with the teach line, then the recall", body.indexOf("In plain words:") < body.indexOf("1 The numbers") && body.indexOf("1 The numbers") < body.indexOf("2 What this means") && body.indexOf("2 What this means") < body.indexOf("3 The example") && body.indexOf("3 The example") < body.indexOf(TEACH_LINE) && body.indexOf(TEACH_LINE) < body.indexOf(recall));
+t("shape order ends with the teach line, then the recall", body.indexOf("1 The numbers") < body.indexOf("In plain words:") && body.indexOf("In plain words:") < body.indexOf("2 What this means") && body.indexOf("2 What this means") < body.indexOf("3 The example") && body.indexOf("3 The example") < body.indexOf(TEACH_LINE) && body.indexOf(TEACH_LINE) < body.indexOf(recall));
 t("the take line is not on the read", !html.includes("A take is our read") && !body.includes("A take is our read") && !html.includes("rs-take"));
 t("beginner is the default", html.includes('data-level="beginner" aria-pressed="true"'));
 t("a printing spread does not print the stray percent", !html.includes("99999") && !html.includes("Up "));
