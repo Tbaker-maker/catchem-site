@@ -1,7 +1,7 @@
 import { ROOT_CSS } from "./design.mjs";
 // Account pages. Discord sign-in is live. FEED_KV holds the rows when it is bound.
 import { FOLLOWS_KEY, removeFollow } from "./reads-pipe.mjs";
-import { pageChrome as chrome, seriesFacts } from "./ui.mjs";
+import { pageChrome as chrome, seriesFacts, esc } from "./ui.mjs";
 import { bucketRowsKvFirst, loadJson } from "./data.mjs";
 import { readUser, avatarUrl } from "./quota.mjs";
 import { WATCH_CAP } from "./watch-cap.mjs";
@@ -66,7 +66,41 @@ export function normalizeHolding(raw) {
     setSlug: /^[a-z0-9-]+$/.test(String(raw?.setSlug || "")) ? String(raw.setSlug) : "",
     num: /^[A-Za-z0-9][A-Za-z0-9./-]{0,23}$/.test(String(raw?.num || "").trim()) ? String(raw.num).trim().slice(0, 24) : "",
     href: kind === "sealed" ? `/p/${id}` : `/c/${id}`,
+    wallet: /^[a-z0-9][a-z0-9-]{0,23}$/.test(String(raw?.wallet || "")) ? String(raw.wallet) : "",
   };
+}
+
+// Sub-wallets: named piles inside the one collection. A holding carries
+// the wallet id it sits in ("" is the main collection); the wallet list
+// itself is small and owner-shaped: a name, a kind, and a share token
+// only once the owner has shared it. Private by default, always.
+const WALLET_ID = /^[a-z0-9][a-z0-9-]{0,23}$/;
+const SHARE_TOKEN = /^[a-f0-9]{24}$/;
+
+export function normalizeWallet(raw) {
+  const id = String(raw?.id || "");
+  if (!WALLET_ID.test(id)) return null;
+  const name = String(raw?.name || "").replace(/\s+/g, " ").trim().slice(0, 40);
+  if (!name) return null;
+  return {
+    id,
+    name,
+    kind: raw?.kind === "sell" ? "sell" : "custom",
+    share: SHARE_TOKEN.test(String(raw?.share || "")) ? String(raw.share) : "",
+  };
+}
+
+export function walletIdFor(name, taken) {
+  let base = String(name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 24).replace(/-+$/g, "");
+  if (!base) base = "wallet";
+  let id = base;
+  let n = 2;
+  while (taken.has(id)) {
+    const suffix = "-" + n;
+    id = base.slice(0, 24 - suffix.length) + suffix;
+    n += 1;
+  }
+  return id;
 }
 
 function realMove(n) {
@@ -474,7 +508,8 @@ async function accountBundle(store, user) {
   const followIds = await readList(store, `follows:${sub}`);
   const prefs = prefsOf(await store.get(`prefs:${sub}`, "json"));
   const picks = normalizePicks(await store.get(`picks:${sub}`, "json"));
-  return { holdings, alerts, followIds, prefs, picks };
+  const wallets = (await readList(store, `wallets:${sub}`)).map(normalizeWallet).filter(Boolean).slice(0, 12);
+  return { holdings, alerts, followIds, prefs, picks, wallets };
 }
 
 async function syncAlerts(env, user, store) {
@@ -538,6 +573,7 @@ export async function handleMe(request, env) {
     const body = JSON.stringify({
       profile: { id: user.sub, name: user.name || "", premium: user.premium === true },
       collection: bundle.holdings,
+      wallets: bundle.wallets,
       alerts: bundle.alerts,
       follows: bundle.followIds,
       prefs: bundle.prefs,
@@ -561,6 +597,7 @@ export async function handleMe(request, env) {
       collection: priced.rows,
       summary: collectionSummary(priced.rows),
       asOf: priced.asOf,
+      wallets: bundle.wallets,
       alerts: bundle.alerts,
       prefs: bundle.prefs,
       ...(accountsOn(env) ? { private: true } : {}),
@@ -588,6 +625,9 @@ export async function handleMe(request, env) {
     await syncAlerts(env, user, store);
     return json({ ok: true, prefs });
   }
+  if (body.action === "wallet-create" || body.action === "wallet-rename" || body.action === "wallet-delete" || body.action === "move" || body.action === "wallet-share" || body.action === "wallet-unshare") {
+    return walletAction(store, user, body);
+  }
   if (body.action === "remove") {
     const id = String(body.id || "");
     const list = (await readList(store, `collection:${user.sub}`)).filter((row) => row && row.id !== id);
@@ -607,6 +647,11 @@ export async function handleMe(request, env) {
       }
       const list = mergeHoldings(current, device).slice(0, 200);
       await store.put(`collection:${user.sub}`, JSON.stringify(list));
+      const existingWallets = (await readList(store, `wallets:${user.sub}`)).map(normalizeWallet).filter(Boolean);
+      if (!existingWallets.length && Array.isArray(body.wallets)) {
+        const adopted = body.wallets.map(normalizeWallet).filter(Boolean).slice(0, 12);
+        if (adopted.length) await store.put(`wallets:${user.sub}`, JSON.stringify(adopted));
+      }
       const priced = await repriceHoldings(list);
       return json({ ok: true, collection: priced.rows, summary: collectionSummary(priced.rows), asOf: priced.asOf, private: true });
     }
@@ -625,6 +670,132 @@ export async function handleMe(request, env) {
   return json({ ok: false, error: "Bad account request." }, 400);
 }
 
+async function walletPayload(store, user, wallets) {
+  const list = await readList(store, `collection:${user.sub}`);
+  const priced = await repriceHoldings(list);
+  return { ok: true, wallets, collection: priced.rows, summary: collectionSummary(priced.rows), asOf: priced.asOf };
+}
+
+async function walletAction(store, user, body) {
+  let wallets = (await readList(store, `wallets:${user.sub}`)).map(normalizeWallet).filter(Boolean).slice(0, 12);
+  const saveWallets = () => store.put(`wallets:${user.sub}`, JSON.stringify(wallets));
+  if (body.action === "wallet-create") {
+    const name = String(body.name || "").replace(/\s+/g, " ").trim().slice(0, 40);
+    if (!name) return json({ ok: false, error: "Name the wallet first." }, 400);
+    if (wallets.length >= 12) return json({ ok: false, error: "That is the wallet limit for now." }, 400);
+    const wallet = normalizeWallet({ id: walletIdFor(name, new Set(wallets.map((w) => w.id))), name, kind: body.kind });
+    wallets = [...wallets, wallet];
+    await saveWallets();
+    return json(await walletPayload(store, user, wallets));
+  }
+  const target = String(body.wallet || "");
+  if (body.action === "move") {
+    if (target && !wallets.some((w) => w.id === target)) return json({ ok: false, error: "That wallet is not on file." }, 400);
+    const itemId = String(body.id || "");
+    const list = await readList(store, `collection:${user.sub}`);
+    let found = false;
+    const next = list.map((row) => {
+      const held = normalizeHolding(row);
+      if (!held || held.id !== itemId) return row;
+      found = true;
+      return { ...held, wallet: target };
+    });
+    if (!found) return json({ ok: false, error: "That item is not in the collection." }, 404);
+    await store.put(`collection:${user.sub}`, JSON.stringify(next));
+    return json(await walletPayload(store, user, wallets));
+  }
+  const wallet = wallets.find((w) => w.id === target);
+  if (!wallet) return json({ ok: false, error: "That wallet is not on file." }, 404);
+  if (body.action === "wallet-rename") {
+    const name = String(body.name || "").replace(/\s+/g, " ").trim().slice(0, 40);
+    if (!name) return json({ ok: false, error: "Name the wallet first." }, 400);
+    wallet.name = name;
+    await saveWallets();
+    return json(await walletPayload(store, user, wallets));
+  }
+  if (body.action === "wallet-delete") {
+    if (wallet.share) await store.delete(`wallet-share:${wallet.share}`);
+    wallets = wallets.filter((w) => w.id !== wallet.id);
+    await saveWallets();
+    const list = await readList(store, `collection:${user.sub}`);
+    const next = list.map((row) => {
+      const held = normalizeHolding(row);
+      return held && held.wallet === wallet.id ? { ...held, wallet: "" } : row;
+    });
+    await store.put(`collection:${user.sub}`, JSON.stringify(next));
+    return json(await walletPayload(store, user, wallets));
+  }
+  if (body.action === "wallet-share") {
+    if (wallet.share) await store.delete(`wallet-share:${wallet.share}`);
+    const bytes = new Uint8Array(12);
+    crypto.getRandomValues(bytes);
+    const token = [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+    wallet.share = token;
+    await store.put(`wallet-share:${token}`, JSON.stringify({ sub: user.sub, wallet: wallet.id }));
+    await saveWallets();
+    return json({ ...(await walletPayload(store, user, wallets)), shareUrl: `/w/${token}` });
+  }
+  if (body.action === "wallet-unshare") {
+    if (wallet.share) await store.delete(`wallet-share:${wallet.share}`);
+    wallet.share = "";
+    await saveWallets();
+    return json(await walletPayload(store, user, wallets));
+  }
+  return json({ ok: false, error: "Bad account request." }, 400);
+}
+
+// The shared wallet page: a read-only view of one wallet, reached only
+// through the token the owner created. The token is the whole credential;
+// unsharing or deleting the wallet kills it. Prices reprice the same way
+// the owner's page does, from the same published files.
+export async function renderWalletShare(token, { kv, stamp = "", fetchImpl = fetch } = {}) {
+  if (!SHARE_TOKEN.test(String(token || "")) || !kv) return null;
+  const link = await kv.get(`wallet-share:${token}`, "json").catch(() => null);
+  if (!link?.sub || !link?.wallet) return null;
+  const wallets = (await readList(kv, `wallets:${link.sub}`)).map(normalizeWallet).filter(Boolean);
+  const wallet = wallets.find((w) => w.id === link.wallet && w.share === token);
+  if (!wallet) return null;
+  const holdings = await readList(kv, `collection:${link.sub}`);
+  const priced = await repriceHoldings(holdings, fetchImpl);
+  const rows = priced.rows.filter((row) => row.wallet === wallet.id);
+  const summary = collectionSummary(rows);
+  const money = (n) => (Number(n) > 0 ? "$" + Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "");
+  const framing = wallet.kind === "sell"
+    ? "A sell wallet: items being moved on, shared from a Catch'em collection."
+    : "A wallet shared from a Catch'em collection.";
+  const movers = moverLines(summary.top);
+  const moverHtml = movers.lines.length
+    ? `<section aria-labelledby="wshare-movers"><h2 id="wshare-movers">Top movers, 7 days</h2>${movers.lines.map((line) => `<p>${esc(line.name)}: ${esc(line.pct)}${line.price > 0 ? `, ${esc(money(line.price))}` : ""}</p>`).join("")}</section>`
+    : "";
+  const items = rows.length
+    ? rows.map((row) => {
+        const kind = row.kind === "sealed" ? "Sealed" : "Single";
+        const price = money(row.price);
+        const listed = row.kind === "sealed" ? (row.listings != null && row.listingsAsOf ? `<p class="muted">Listings counted ${row.listings}, ${esc(row.listingsAsOf)}.</p>` : "<p class=\"muted\">Listings counted: not on file.</p>") : "";
+        return `<article class="rowcard"><h3><a href="${esc(row.href)}">${esc(row.name)}</a></h3><p><span class="hit-tag">${kind}</span></p>${price ? `<p class="hit-price">${esc(price)} x ${row.qty}</p>` : `<p class="hit-price">Price not on file</p>`}${row.set ? `<p class="muted">${esc(row.set)}</p>` : ""}${listed}</article>`;
+      }).join("")
+    : `<p class="muted">Nothing in this wallet right now.</p>`;
+  const body = `<div class="colpage">
+<header class="col-head">
+<p class="col-eyebrow">Shared wallet</p>
+<h1>${esc(wallet.name)}</h1>
+<p class="col-lede">${esc(framing)}</p>
+</header>
+<section aria-labelledby="wshare-worth">
+<h2 id="wshare-worth">What it is worth</h2>
+<p class="score-pill">${summary.value > 0 ? esc(money(summary.value)) : "not on file"}</p>
+<p class="muted">Across ${summary.priced} priced item${summary.priced === 1 ? "" : "s"} of ${summary.n} in this wallet${priced.asOf ? `, prices as of ${esc(priced.asOf)}` : ""}. Source: TCGplayer market price.</p>
+</section>
+${moverHtml}
+<section aria-labelledby="wshare-items">
+<h2 id="wshare-items">Items</h2>
+<div class="movers-grid">${items}</div>
+</section>
+<p class="muted">Shared on purpose by its owner. Wallets are private until the owner shares one. Build your own at <a href="/collection">Collection assistance</a>.</p>
+</div>`;
+  return shell(wallet.name, "", body, stamp);
+}
+
 async function wipe(store, user) {
   const alertIds = await readList(store, `alerts:${user.sub}`);
   for (const id of alertIds) await store.delete(`alert:${user.sub}:${id}`);
@@ -633,6 +804,9 @@ async function wipe(store, user) {
   await store.delete(`alerts:${user.sub}`);
   await store.delete(`follows:${user.sub}`);
   await store.delete(`collection:${user.sub}`);
+  const wipeWallets = (await readList(store, `wallets:${user.sub}`)).map(normalizeWallet).filter(Boolean);
+  for (const w of wipeWallets) if (w.share) await store.delete(`wallet-share:${w.share}`);
+  await store.delete(`wallets:${user.sub}`);
   await store.delete(`prefs:${user.sub}`);
   await store.delete(`member:${user.sub}`);
   const reads = await store.get(FOLLOWS_KEY, "json");
@@ -716,6 +890,10 @@ const CSS = `
 .mem .seg button{flex:1 1 0;min-width:0;border:0;border-radius:0;background:transparent;color:var(--ink)}
 .mem .seg button[aria-pressed="true"]{background:var(--brand);color:var(--ink)}
 .mem .saved-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.mem .wallet-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mem .wallet-bar .seg{width:auto;flex:1 1 220px}
+.mem .wallet-pick{display:inline-flex;align-items:center;gap:6px;font:600 13px/1.2 var(--sans);color:var(--dim)}
+.mem .wallet-pick select{min-height:36px;width:auto}
 .mem .saved-tools .seg{width:auto;flex:1 1 180px}
 .mem .saved-tools label{flex:1 1 160px}
 .mem .saved-top{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:start}
@@ -905,6 +1083,18 @@ ${check}
 </section>
 <section aria-labelledby="saved-h">
 <h2 id="saved-h">Your collection</h2>
+<div class="wallet-bar">
+<div class="seg" id="wallet-seg" role="group" aria-label="Choose a wallet"></div>
+<button type="button" class="quiet" id="wallet-new">New wallet</button>
+</div>
+<form id="wallet-form" hidden>
+<label for="wallet-name">Wallet name<input id="wallet-name" name="wallet-name" maxlength="40" autocomplete="off"></label>
+<label for="wallet-kind">Kind<select id="wallet-kind" name="wallet-kind"><option value="sell">Sell wallet</option><option value="custom">Another wallet</option></select></label>
+<div class="foot-row"><button type="submit" id="wallet-save">Create wallet</button><button type="button" class="quiet" id="wallet-cancel">Cancel</button></div>
+<p id="wallet-form-note" class="muted" role="status"></p>
+</form>
+<p id="wallet-note" class="muted"></p>
+<div id="wallet-tools" class="foot-row"></div>
 <div class="saved-tools">
 <span hidden data-po-slot data-po-id="collection" data-kind="single"></span>
 <div class="seg" role="group" aria-label="Filter your collection">
@@ -1683,12 +1873,153 @@ function loadYourReads(rows){
     })
     .catch(function(){ if(sig===yourReadsSig) yourReadsNote(body, "Your reads could not load just now."); });
 }
+var wallets=[];
+var activeWallet="";
+var allRows=[];
+var allSummary=null;
+function localWallets(){ try { var cur=JSON.parse(localStorage.getItem("catchem-wallets")||"[]"); return Array.isArray(cur)?cur:[]; } catch(err){ return []; } }
+function saveLocalWallets(){ try { localStorage.setItem("catchem-wallets", JSON.stringify(wallets)); } catch(err){} }
+function setWallets(list){
+  wallets=(Array.isArray(list)?list:[]).filter(function(w){ return w && /^[a-z0-9][a-z0-9-]{0,23}$/.test(String(w.id||"")); }).map(function(w){ return { id:String(w.id), name:String(w.name||w.id).slice(0,40), kind:w.kind==="sell"?"sell":"custom", share:/^[a-f0-9]{24}$/.test(String(w.share||""))?String(w.share):"" }; });
+  if(activeWallet && !wallets.some(function(w){ return w.id===activeWallet; })) activeWallet="";
+}
+function walletById(id){ for(var i=0;i<wallets.length;i++) if(wallets[i].id===id) return wallets[i]; return null; }
+function slugWallet(name){
+  var base=String(name||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,24).replace(/-+$/g,"");
+  if(!base) base="wallet";
+  var taken=wallets.map(function(w){ return w.id; });
+  var id=base, n=2;
+  while(taken.indexOf(id)>=0){ var suffix="-"+n; id=base.slice(0,24-suffix.length)+suffix; n++; }
+  return id;
+}
+function walletPost(body){
+  return fetch("/api/me",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)}).then(function(r){ return r.json(); });
+}
+function paintWalletBar(){
+  var seg=document.getElementById("wallet-seg");
+  if(!seg) return;
+  seg.innerHTML="";
+  var mk=function(id, label){
+    var b=document.createElement("button");
+    b.type="button"; b.textContent=label;
+    b.setAttribute("aria-pressed", activeWallet===id?"true":"false");
+    b.onclick=function(){ activeWallet=id; paint(allRows, allSummary||summarise(allRows)); };
+    seg.appendChild(b);
+  };
+  mk("", "Main collection");
+  wallets.forEach(function(w){ mk(w.id, w.name); });
+  var note=document.getElementById("wallet-note");
+  var tools=document.getElementById("wallet-tools");
+  if(tools) tools.innerHTML="";
+  var w=walletById(activeWallet);
+  if(!w){
+    if(note) note.textContent=wallets.length?"":"Wallets split a collection into piles with their own totals, like a sell wallet for items you are moving on. A wallet stays private until you share it.";
+    return;
+  }
+  if(note) note.textContent=w.kind==="sell"?"Your sell wallet: items you are moving on. The totals, movers and reads on this page are this wallet only.":"The totals, movers and reads on this page are this wallet only.";
+  if(!tools) return;
+  var addBtn=function(label, fn){ var b=document.createElement("button"); b.type="button"; b.className="quiet"; b.textContent=label; b.onclick=fn; tools.appendChild(b); };
+  addBtn("Rename", function(){ openWalletForm("rename", w); });
+  addBtn(w.share?"Unshare":"Share", function(){ shareWallet(w); });
+  if(w.share){
+    var link=document.createElement("a");
+    link.className="tap quiet"; link.href="/w/"+w.share; link.textContent="Open shared page";
+    tools.appendChild(link);
+  }
+  var delArmed=false;
+  var del=document.createElement("button");
+  del.type="button"; del.className="quiet"; del.textContent="Delete wallet";
+  del.onclick=function(){
+    if(!delArmed){ delArmed=true; del.textContent="Tap again to delete"; return; }
+    deleteWallet(w);
+  };
+  tools.appendChild(del);
+}
+function shareWallet(w){
+  signedIn().then(function(view){
+    if(!(view&&view.signedIn)){
+      var note=document.getElementById("wallet-note");
+      if(note) note.textContent="Sign in to share this wallet as its own page. The wallet stays private until you share it.";
+      return;
+    }
+    walletPost({action:w.share?"wallet-unshare":"wallet-share", wallet:w.id}).then(function(j){
+      if(j&&j.wallets) setWallets(j.wallets);
+      if(j&&j.collection) paint(j.collection, j.summary||summarise(j.collection)); else paintWalletBar();
+    }).catch(function(){});
+  });
+}
+function deleteWallet(w){
+  signedIn().then(function(view){
+    if(view&&view.signedIn){
+      walletPost({action:"wallet-delete", wallet:w.id}).then(function(j){
+        if(j&&j.wallets) setWallets(j.wallets);
+        activeWallet="";
+        if(j&&j.collection) paint(j.collection, j.summary||summarise(j.collection));
+      }).catch(function(){});
+      return;
+    }
+    wallets=wallets.filter(function(x){ return x.id!==w.id; });
+    saveLocalWallets();
+    var rows=localRows().map(function(r){
+      if(r && r.wallet===w.id){ var c={}; Object.keys(r).forEach(function(k){ c[k]=r[k]; }); c.wallet=""; return c; }
+      return r;
+    });
+    saveLocal(rows);
+    activeWallet="";
+    paint(rows, summarise(rows));
+  });
+}
+function moveItem(row, wallet){
+  signedIn().then(function(view){
+    if(view&&view.signedIn){
+      walletPost({action:"move", id:row.id, wallet:wallet}).then(function(j){
+        if(j&&j.wallets) setWallets(j.wallets);
+        if(j&&j.collection) paint(j.collection, j.summary||summarise(j.collection));
+      }).catch(function(){});
+      return;
+    }
+    var rows=localRows().map(function(r){
+      if(r && r.id===row.id){ var c={}; Object.keys(r).forEach(function(k){ c[k]=r[k]; }); c.wallet=wallet; c.sku=r.sku||r.id; return c; }
+      return r;
+    });
+    saveLocal(rows); paint(rows, summarise(rows));
+  });
+}
+function walletPickHtml(row){
+  if(!wallets.length) return "";
+  var cur=row.wallet||"";
+  var html="<label class=\\"wallet-pick\\">Wallet <select class=\\"wallet-move\\" aria-label=\\"Move to a wallet\\"><option value=\\"\\""+(cur===""?" selected":"")+">Main collection</option>";
+  wallets.forEach(function(w){ html+="<option value=\\""+esc(w.id)+"\\""+(cur===w.id?" selected":"")+">"+esc(w.name)+"</option>"; });
+  return html+"</select></label>";
+}
+var walletFormMode="create";
+var walletFormId="";
+function openWalletForm(mode, w){
+  walletFormMode=mode; walletFormId=w?w.id:"";
+  var form=document.getElementById("wallet-form");
+  if(!form) return;
+  form.hidden=false;
+  document.getElementById("wallet-name").value=w?w.name:"";
+  var kindSel=document.getElementById("wallet-kind");
+  if(kindSel){ kindSel.value=w?w.kind:"sell"; kindSel.disabled=mode==="rename"; }
+  document.getElementById("wallet-save").textContent=mode==="rename"?"Save name":"Create wallet";
+  var note=document.getElementById("wallet-form-note");
+  if(note) note.textContent="";
+  document.getElementById("wallet-name").focus();
+}
 function paint(rows, summary){
   rows = applyImports(rows||[]);
   var isPreview=!!(previewRows && rows===previewRows);
+  var fullRows=rows;
+  if(!isPreview){ allRows=rows; allSummary=summary; }
+  if(activeWallet && !isPreview){
+    rows=rows.filter(function(r){ return r && (r.wallet||"")===activeWallet; });
+    summary=summarise(rows);
+  }
   if(!isPreview && previewRows && rows.length) previewRows=null;
   shownRows=rows; shownSummary=summary;
   document.getElementById("skel").hidden=true;
+  paintWalletBar();
   var banner=document.getElementById("sample-banner");
   if(banner) banner.hidden=!isPreview;
   var total=document.getElementById("total");
@@ -1759,10 +2090,12 @@ function paint(rows, summary){
     var srcHtml=Number(row.price)>0?"<p class=\\"muted hit-src\\">"+esc(sourceLine(row))+"</p>":"";
     var thinHtml=(typeof row.histPoints==="number" && row.histPoints>0 && row.histPoints<10)?"<p class=\\"thin-line\\">Thin history: "+row.histPoints+" day"+(row.histPoints===1?"":"s")+" of prices on file.</p>":"";
     var qty=Number(row.qty)>0?Number(row.qty):1;
-    card.innerHTML="<div class=\\"card-art\\">"+artHtml(shape)+"</div><div class=\\"card-main\\"><h3><a href=\\""+esc(row.href||"#")+"\\" data-view=\\""+esc(row.id)+"\\">"+esc(savedTitle||row.name)+"</a></h3><span hidden data-po-slot data-po-id=\\""+esc(row.id)+"\\" data-kind=\\""+kind+"\\" data-po-overflow=\\"1\\"></span><p><span class=\\"hit-tag\\">"+(kind==="sealed"?"Sealed":"Single")+"</span></p><p class=\\"hit-price\\">"+esc(priceBit)+" x "+qty+esc(cond)+"</p><p class=\\"hit-set\\">"+esc(row.set||"")+"</p>"+srcHtml+(listed?"<p class=\\"muted\\">"+esc(listed)+"</p>":"")+thinHtml+imp+"</div><div class=\\"card-foot\\"><div class=\\"qty-row\\"><span class=\\"muted\\">Qty</span><button type=\\"button\\" class=\\"quiet qbtn\\" data-act=\\"qminus\\" aria-label=\\"One less\\">&minus;</button><span class=\\"qnum\\">"+qty+"</span><button type=\\"button\\" class=\\"quiet qbtn\\" data-act=\\"qplus\\" aria-label=\\"One more\\">+</button></div><div class=\\"foot-row\\"><button type=\\"button\\" class=\\"quiet\\" data-act=\\"details\\" aria-expanded=\\"false\\">Details</button><button type=\\"button\\" class=\\"quiet\\" data-act=\\"remove\\">Remove</button></div><div class=\\"item-detail\\" hidden></div></div>";
+    card.innerHTML="<div class=\\"card-art\\">"+artHtml(shape)+"</div><div class=\\"card-main\\"><h3><a href=\\""+esc(row.href||"#")+"\\" data-view=\\""+esc(row.id)+"\\">"+esc(savedTitle||row.name)+"</a></h3><span hidden data-po-slot data-po-id=\\""+esc(row.id)+"\\" data-kind=\\""+kind+"\\" data-po-overflow=\\"1\\"></span><p><span class=\\"hit-tag\\">"+(kind==="sealed"?"Sealed":"Single")+"</span></p><p class=\\"hit-price\\">"+esc(priceBit)+" x "+qty+esc(cond)+"</p><p class=\\"hit-set\\">"+esc(row.set||"")+"</p>"+srcHtml+(listed?"<p class=\\"muted\\">"+esc(listed)+"</p>":"")+thinHtml+imp+"</div><div class=\\"card-foot\\"><div class=\\"qty-row\\"><span class=\\"muted\\">Qty</span><button type=\\"button\\" class=\\"quiet qbtn\\" data-act=\\"qminus\\" aria-label=\\"One less\\">&minus;</button><span class=\\"qnum\\">"+qty+"</span><button type=\\"button\\" class=\\"quiet qbtn\\" data-act=\\"qplus\\" aria-label=\\"One more\\">+</button></div><div class=\\"foot-row\\"><button type=\\"button\\" class=\\"quiet\\" data-act=\\"details\\" aria-expanded=\\"false\\">Details</button><button type=\\"button\\" class=\\"quiet\\" data-act=\\"remove\\">Remove</button></div><div class=\\"item-detail\\" hidden></div>"+walletPickHtml(row)+"</div>";
     card.querySelector("[data-act=\\"remove\\"]").onclick=function(){ remove(row.id); };
     card.querySelector("[data-act=\\"qminus\\"]").onclick=function(){ changeQty(row, -1); };
     card.querySelector("[data-act=\\"qplus\\"]").onclick=function(){ changeQty(row, 1); };
+    var moveSel=card.querySelector(".wallet-move");
+    if(moveSel) moveSel.onchange=function(){ moveItem(row, moveSel.value); };
     var detailBtn=card.querySelector("[data-act=\\"details\\"]");
     detailBtn.onclick=function(){ toggleDetail(card, row, detailBtn); };
     card.querySelector("[data-view]").addEventListener("click", function(){ bumpView(row.id); });
@@ -1789,7 +2122,7 @@ function paint(rows, summary){
     // Images only. Prices come from the one server payload and never change
     // in this repaint; it only upgrades saved thumbnails once the image
     // index lands.
-    ensureLive().then(function(){ paint(rows, summary); });
+    ensureLive().then(function(){ paint(fullRows, allSummary); });
   }
 }
 function remove(id){
@@ -2274,7 +2607,8 @@ document.getElementById("add-form").onsubmit=function(ev){
     change7:found?found.change7:null, change30:found?found.change30:null, change90:found?found.change90:null,
     set:found?(found.set||""):(q.dataset.set||""), setSlug:found?(found.setSlug||""):(q.dataset.setSlug||""),
     num:found?(found.num||""):(q.dataset.num||""),
-    listings:found&&found.listings!=null?found.listings:null, listingsAsOf:found&&found.listingsAsOf?found.listingsAsOf:""
+    listings:found&&found.listings!=null?found.listings:null, listingsAsOf:found&&found.listingsAsOf?found.listingsAsOf:"",
+    wallet:activeWallet
   };
   signedIn().then(function(view){
     if(view && view.signedIn){
@@ -2286,6 +2620,42 @@ document.getElementById("add-form").onsubmit=function(ev){
     var rows=localRows().filter(function(item){ return item.id!==sku; });
     rows.unshift(row); saveLocal(rows); paint(rows, summarise(rows));
     document.getElementById("add-note").textContent="Saved.";
+  });
+};
+var walletNewBtn=document.getElementById("wallet-new");
+if(walletNewBtn) walletNewBtn.onclick=function(){ openWalletForm("create", null); };
+var walletCancelBtn=document.getElementById("wallet-cancel");
+if(walletCancelBtn) walletCancelBtn.onclick=function(){ document.getElementById("wallet-form").hidden=true; };
+var walletFormEl=document.getElementById("wallet-form");
+if(walletFormEl) walletFormEl.onsubmit=function(ev){
+  ev.preventDefault();
+  var name=document.getElementById("wallet-name").value.replace(/\s+/g," ").trim().slice(0,40);
+  var note=document.getElementById("wallet-form-note");
+  if(!name){ if(note) note.textContent="Name the wallet first."; return; }
+  var kind=document.getElementById("wallet-kind").value==="sell"?"sell":"custom";
+  signedIn().then(function(view){
+    if(view&&view.signedIn){
+      var body=walletFormMode==="rename"?{action:"wallet-rename",wallet:walletFormId,name:name}:{action:"wallet-create",name:name,kind:kind};
+      walletPost(body).then(function(j){
+        if(j&&j.ok){
+          setWallets(j.wallets||[]);
+          walletFormEl.hidden=true;
+          if(walletFormMode==="create"&&j.wallets&&j.wallets.length) activeWallet=j.wallets[j.wallets.length-1].id;
+          if(j.collection) paint(j.collection, j.summary||summarise(j.collection)); else paintWalletBar();
+        } else if(note) note.textContent=(j&&j.error)||"Not saved.";
+      }).catch(function(){ if(note) note.textContent="Not saved."; });
+      return;
+    }
+    if(walletFormMode==="rename"){
+      wallets=wallets.map(function(x){ return x.id===walletFormId?{id:x.id,name:name,kind:x.kind,share:x.share}:x; });
+    } else {
+      var nid=slugWallet(name);
+      wallets=wallets.concat([{id:nid,name:name,kind:kind,share:""}]);
+      activeWallet=nid;
+    }
+    saveLocalWallets();
+    walletFormEl.hidden=true;
+    paint(allRows, allSummary||summarise(allRows));
   });
 };
 function onboardDismissed(){ try { return localStorage.getItem("catchem-onboard")==="done"; } catch(err){ return false; } }
@@ -2591,8 +2961,8 @@ document.querySelectorAll("[data-kfilter]").forEach(function(btn){
   btn.onclick=function(){
     kindFilter=btn.getAttribute("data-kfilter")||"all";
     document.querySelectorAll("[data-kfilter]").forEach(function(b){ b.setAttribute("aria-pressed", b===btn?"true":"false"); });
-    var rows=shownRows.length?shownRows:(previewRows||localRows());
-    paint(rows, shownSummary||summarise(rows));
+    var rows=allRows.length?allRows:(previewRows||localRows());
+    paint(rows, allSummary||summarise(rows));
   };
 });
 document.querySelectorAll("[data-range]").forEach(function(btn){
@@ -2621,16 +2991,18 @@ signedIn().then(function(view){
   if(prompt) prompt.hidden=!!(view && view.signedIn);
   if(view && view.signedIn){
     var local=localRows();
-    var start=local.length?fetch("/api/me",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:"merge",rows:local})}):fetch("/api/me");
+    var start=local.length?fetch("/api/me",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:"merge",rows:local,wallets:localWallets()} )}):fetch("/api/me");
     start.then(function(r){ return r.json(); }).then(function(j){
       if(j && j.prefs && j.prefs.goal){ state.goal=j.prefs.goal; saveGoal(j.prefs.goal); }
       if(j && j.prefs){ saveBriefPrefs({ pinned:j.prefs.briefPinned||[], hidden:j.prefs.briefHidden||[] }); }
+      if(j && j.wallets) setWallets(j.wallets);
       if(j && j.collection && j.collection.length){ try { localStorage.setItem("catchem-collection","[]"); } catch(err) {} paint(j.collection, j.summary||summarise(j.collection)); }
       else if(j && j.collection){ startPreview(); }
       else document.getElementById("skel").hidden=true;
     }).catch(function(){ document.getElementById("skel").hidden=true; });
     return;
   }
+  setWallets(localWallets());
   var rows=localRows();
   if(rows.length) paint(rows, summarise(rows));
   else startPreview();
