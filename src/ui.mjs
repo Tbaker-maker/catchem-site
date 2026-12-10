@@ -5454,10 +5454,12 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
     ...(row.why ? { why: scrubMethod(soldSafeText(row, row.why)) } : {}),
   })) : reads;
   const opened = page === "read" ? pool.find((row) => String(row.id) === String(startId)) : null;
-  const sheet = opened ? readSheet(opened, { meta: opts.readYear?.meta, logo: opts.logo || "", rotation: opts.rotation || null, reads: pool, facts: opts.facts || null }) : "";
   const signalHead = opened ? signalRowHtml(opened, { href: "" }) : "";
   const shaped = page === "read" && opened ? renderReadShape(opened, { rows: pool, item: opts.itemData || null, signalHtml: signalHead }) : "";
-  const hiddenSheet = shaped ? String(sheet).replace(/<figure class="em-guide">[\s\S]*?<\/figure>/g, "") : sheet;
+  // One implementation per read page: when the shaped read renders, the
+  // legacy sheet is not rendered at all (not even hidden). The sheet stays
+  // only as the visible fallback for a read with no shaped article.
+  const sheet = opened && !shaped ? readSheet(opened, { meta: opts.readYear?.meta, logo: opts.logo || "", rotation: opts.rotation || null, reads: pool, facts: opts.facts || null }) : "";
   const pageGuide = shaped && /<figure class="em-guide">/.test(shaped)
     ? `<figure class="em-guide"><img src="/img/em/em-cutout-face.png" alt="" width="117" height="142"></figure>`
     : "";
@@ -5470,7 +5472,7 @@ ${page === "read" ? `<div class="read-tools"><a href="/feed" id="feed-back">Back
 ${focusTitle ? '<p><a class="tap" href="/feed" id="feed-back">Back</a></p>' : ''}`}
 ${pageGuide}
 ${shapedOut}
-${shaped ? `<div hidden>${hiddenSheet}</div>` : sheet}
+${sheet}
 ${!focusTitle && page !== "read" ? `${switcherHtml(bundle && bundle.views, viewId)}
 <label id="hide-facts"${opts.premium === true ? "" : " hidden"}><input type="checkbox" id="f-hide-facts"> Hide Pokémon facts</label>` : ""}
 ${focusTitle && page !== "read" ? `<form class="feed-filters" id="feed-filters">
@@ -5483,7 +5485,7 @@ ${focusTitle && page !== "read" ? `<form class="feed-filters" id="feed-filters">
 </form>` : ""}
 ${factPool}
 ${leadPreload}
-<div id="feed-one"${specific ? ` data-view-lock="${viewId}"` : ""}>${specific ? viewListHtml(viewSource, viewId) : '<div class="skel-card" aria-hidden="true"></div>'}</div>
+<div id="feed-one"${specific ? ` data-view-lock="${viewId}"` : ""}>${specific ? viewListHtml(viewSource, viewId) : (page === "read" && shaped ? "" : '<div class="skel-card" aria-hidden="true"></div>')}</div>
 ${page !== "read" ? feedToolsHtml() : ""}
 ${page === "read" ? "" : '<div id="feed-sections"></div>'}
 </main>
@@ -7934,6 +7936,10 @@ function mergeLocalWatch(){
   }).catch(function(){});
 }
 function paintLeadNow(){
+  // Never paint the feed lead on a single-read page: showRead owns that
+  // page, and a shaped article is already the whole read.
+  if(typeof pageMode!=="undefined" && pageMode==="read") return;
+  if(document.getElementById("read-shape")) return;
   var host=document.getElementById("feed-one");
   if(!host || host.getAttribute("data-view-lock")) return;
   if(host.querySelector("article")) return;
