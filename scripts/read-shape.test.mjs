@@ -84,7 +84,7 @@ t("chips wrap at 1280 and 1920", src.includes("overflow-x:hidden") && src.includ
 t("no em dash and no empty-data phrase", !/[\u2014\u2013]/.test(src) && !/No data|hidden gem/i.test(src));
 
 const page = renderFeed({ reads: rows }, move.id, "Updated", { page: "read" });
-t("the read page leads with the shape and still has the old sheet in the html", page.includes('id="read-shape"') && page.includes('id="read-sheet"') && page.includes("In plain words:") && page.includes('document.getElementById("read-shape")'));
+t("the read page leads with the shape and has no legacy sheet or duplicate numbers in the html", page.includes('id="read-shape"') && !page.includes('id="read-sheet"') && !page.includes('class="rs-numbers"') && !page.includes('<div class="skel-card"') && page.includes("In plain words:") && page.includes('document.getElementById("read-shape")'));
 
 const feed = renderFeed({ reads: rows, viewRows: rows }, "", "Updated", { view: "learning" });
 t("the Learning filter renders the five cards", (feed.match(/data-row-view="learning"/g) || []).length === 5);
