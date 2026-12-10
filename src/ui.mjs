@@ -5243,7 +5243,7 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
   .feed-card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px;margin:12px 0;display:flex;flex-direction:column;gap:8px;touch-action:pan-y}
   .feed-card :where(img:not(.card-face,.card-thumb)){width:100%;max-height:220px;object-fit:contain;background:var(--paper);border-radius:12px;-webkit-user-drag:none;user-select:none}
   .feed-card img.card-face{width:auto;height:220px;max-width:100%;margin:0 auto;-webkit-user-drag:none;user-select:none}
-  .skel-card{height:280px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
+  .skel-card{height:480px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
   .feed-card img.is-skel{background:var(--paper)}
   .feed-card>.tile{width:min(220px,100%);height:220px;margin:0 auto;aspect-ratio:auto}
   .feed-card>.news-tile{width:100%;height:220px;margin:0}
@@ -5391,6 +5391,17 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
   .news-bar{position:static;z-index:4;background:var(--bg);padding:8px 0 0}
   .news-bar .read-nav{position:static;pointer-events:auto;gap:8px}
   .news-bar .read-nav button,.news-bar .read-nav.hint button{width:auto;flex:1 1 0;min-height:44px;padding:0 12px;background:var(--surface);border:1px solid var(--ink);color:var(--ink);border-radius:12px;font:600 16px/1 var(--sans);opacity:1}
+  .feed-stage-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin-top:8px}
+  .feed-stage-foot .read-pos{flex:0 0 auto}
+  .feed-stage-foot .feed-tools{margin:0}
+  .feed-foot-btn{display:none}
+  @media (max-width:767px){
+    .feed-stage{min-height:0}
+    .feed-slide .read-nav{display:none}
+    .feed-slide.no-art{padding-top:0}
+    .feed-foot-btn{display:inline-flex;align-items:center;justify-content:center;flex:1 1 0;min-width:44px;min-height:44px;padding:0 12px;background:var(--surface);border:1px solid var(--ink);color:var(--ink);border-radius:12px;font:600 16px/1 var(--sans);cursor:pointer}
+    .feed-stage-foot .read-pos{order:0}
+  }
   .swipe-hint{margin:0 0 6px;text-align:center;color:var(--dim);font:500 13px/1.3 var(--sans)}
   .mon-btn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;background:var(--paper);color:var(--accent);border:1px solid var(--brand);border-radius:10px;min-height:48px;padding:0 16px;font:600 16px/1 var(--sans);text-decoration:none}
   .mon-list{display:flex;flex-direction:column;gap:6px;margin:0}
@@ -5446,7 +5457,7 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
 <link rel="preload" href="/data/feed/meta.json" as="fetch" crossorigin>
 <link rel="preload" href="/data/feed/browse.json" as="fetch" crossorigin>
 ${page === "read" ? `<div class="read-tools"><a href="/feed" id="feed-back">Back</a><a href="/post-office">Make a post</a></div><p class="read-kicker">${esc(readKicker(opened))}</p><h1>${esc(readPageTitle(opened))}</h1>` + signalHead : `<h1>${focusTitle || "The Feed"}</h1>
-${focusTitle ? '<p><a class="tap" href="/feed" id="feed-back">Back</a></p>' : '<p><a class="tap" href="/feed/mine">My tracked reads</a></p>'}`}
+${focusTitle ? '<p><a class="tap" href="/feed" id="feed-back">Back</a></p>' : ''}`}
 ${pageGuide}
 ${shapedOut}
 ${shaped ? `<div hidden>${hiddenSheet}</div>` : sheet}
@@ -5460,10 +5471,10 @@ ${focusTitle && page !== "read" ? `<form class="feed-filters" id="feed-filters">
   <select id="f-dir" aria-label="Direction"><option value="">Up or down</option><option value="up">Up</option><option value="down">Down</option></select>
   <select id="f-sort" aria-label="Sort"><option value="move">Biggest move</option><option value="price">Price</option><option value="name">Name</option></select>
 </form>` : ""}
-${page !== "read" ? feedToolsHtml() : ""}
 ${factPool}
 ${leadPreload}
 <div id="feed-one"${specific ? ` data-view-lock="${viewId}"` : ""}>${specific ? viewListHtml(viewSource, viewId) : '<div class="skel-card" aria-hidden="true"></div>'}</div>
+${page !== "read" ? feedToolsHtml() : ""}
 ${page === "read" ? "" : '<div id="feed-sections"></div>'}
 </main>
 <script type="application/json" id="feed-lead">${lead}</script>
@@ -7811,13 +7822,41 @@ async function showFlat(index, dir){
     host.appendChild(stage);
   }
   stage.classList.remove("is-news");
+  let foot=stage.querySelector(".feed-stage-foot");
+  if(!foot){
+    foot=document.createElement("div");
+    foot.className="feed-stage-foot";
+    stage.appendChild(foot);
+  }
   let pos=stage.querySelector(".read-pos");
   if(!pos){
     pos=document.createElement("p");
     pos.className="read-pos";
-    stage.appendChild(pos);
   }
+  if(pos.parentElement!==foot) foot.appendChild(pos);
   pos.textContent=placeLabel();
+  let footPrev=foot.querySelector(".feed-foot-prev");
+  if(!footPrev){
+    footPrev=document.createElement("button");
+    footPrev.type="button";
+    footPrev.className="feed-foot-btn feed-foot-prev";
+    footPrev.setAttribute("aria-label","Previous");
+    footPrev.textContent="Previous";
+    footPrev.onclick=function(){ stepRead(-1); };
+    foot.insertBefore(footPrev, pos);
+  }
+  let footNext=foot.querySelector(".feed-foot-next");
+  if(!footNext){
+    footNext=document.createElement("button");
+    footNext.type="button";
+    footNext.className="feed-foot-btn feed-foot-next";
+    footNext.setAttribute("aria-label","Next");
+    footNext.textContent="Next";
+    footNext.onclick=function(){ stepRead(1); };
+    foot.insertBefore(footNext, pos.nextSibling);
+  }
+  const tools=document.querySelector(".feed-tools");
+  if(tools && tools.parentElement!==foot) foot.appendChild(tools);
   let slide=stage.querySelector(".feed-slide");
   if(!slide){
     slide=document.createElement("div");
@@ -7844,6 +7883,7 @@ async function showFlat(index, dir){
     else slide.appendChild(card);
   }
   if(typeof catchemMount==="function") catchemMount(stage);
+  if(foot) stage.appendChild(foot);
   let flList=stage.querySelector(".feed-list");
   if(!flList){ flList=document.createElement("div"); flList.className="feed-list"; flList.setAttribute("role","region"); flList.setAttribute("aria-label","More reads"); stage.appendChild(flList); }
   fillFlatList(flList, spot, gen);

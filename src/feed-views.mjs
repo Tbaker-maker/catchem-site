@@ -369,8 +369,8 @@ export function switcherHtml(viewsDoc, active) {
 
 export const FEED_VIEW_CSS = `
 .feed-switch{margin:8px 0 12px;min-width:0}
-.fv-pills{display:flex;gap:8px;align-items:center;position:sticky;top:56px;z-index:4;background:var(--paper);padding:8px 0;max-width:100%}
-.fv-scroll{display:flex;gap:8px;overflow-x:auto;min-width:0;flex:1 1 auto;mask-image:linear-gradient(90deg,var(--ink) calc(100% - 18px),transparent)}
+.fv-pills{display:flex;gap:8px;align-items:center;position:static;background:transparent;padding:0;max-width:100%}
+.fv-scroll{display:flex;flex-wrap:wrap;gap:8px;overflow:visible;min-width:0;flex:1 1 auto}
 .fv-link,.fv-custom{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none;font:600 14px/1.2 var(--sans);flex:0 0 auto;cursor:pointer}
 .fv-link[aria-current="page"]{background:var(--brand);color:var(--brand-ink);border-color:transparent}
 .fv-n{color:var(--dim);font:600 13px/1 var(--sans)}
