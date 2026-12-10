@@ -6016,27 +6016,6 @@ function moversEl(card){
   });
   return box;
 }
-function barsEl(card){
-  const bars=card&&card.chart&&Array.isArray(card.chart.bars)?card.chart.bars:[];
-  const rows=[];
-  bars.forEach(function(b){
-    if(Array.isArray(b)&&isFinite(Number(b[1]))) rows.push({label:String(b[0]||""),v:Number(b[1])});
-  });
-  if(!rows.length) return null;
-  const max=Math.max.apply(null, rows.map(function(r){return Math.abs(r.v);}).concat([1]));
-  const suffix=card.chart&&/%/.test(String(card.chart.label||""))?"%":"";
-  const box=document.createElement("figure");
-  box.className="dist-face bars-face";
-  let inner='<div class="dist-rows">';
-  rows.forEach(function(r){
-    const w=Math.max(2,Math.round(Math.abs(r.v)/max*100));
-    inner+='<div class="dist-row"><span>'+html(r.label)+'</span><span class="dist-track"><i style="width:'+w+'%"></i></span><span>'+html(String(r.v)+suffix)+'</span></div>';
-  });
-  inner+='</div>';
-  if(card.chart&&card.chart.label) inner+='<figcaption>'+html(String(card.chart.label))+'</figcaption>';
-  box.innerHTML=inner;
-  return box;
-}
 function photoEl(card){
   const kind=card&&card.kind==="sealed"?"sealed":"card";
   // Deep reads about a whole set, era or rarity show that set's logo, never one stray card.
