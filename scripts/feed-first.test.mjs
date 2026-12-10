@@ -34,7 +34,7 @@ t("a cent move ranks under a sealed dollar move", interestScore(cent) > 0 && int
 t("the lead opens on the sealed read", rankLead([cent, box]).lead[0].id === "sealed-box" || rankLead([cent, box]).lead[0].id === box.id);
 t("sold and sales become listings counted", !/\b(sold|sales)\b/i.test(listingsWording(cent.headline)) && listingsWording(cent.headline).includes("listings counted") && listingsWording("Asks are not sales.").includes("listings gone"));
 const chips = glanceChips(cent);
-t("a read with no signal row still has quick chips", chips.includes('class="qrow"') && chips.includes("qchip") && chips.includes("listings counted") && chips.includes("$0.83") && chips.includes("%"));
+t("a read with no signal row still has quick chips", chips.includes('class="qrow"') && chips.includes("qchip") && chips.includes("listings available") && chips.includes("$0.83") && chips.includes("%"));
 t("chip markup has no sold wording and no dash", !/\b(sold|sales)\b/i.test(chips) && !/[\u2013\u2014]/.test(chips));
 const css = readFileSync(new URL("../src/signal-chips.mjs", import.meta.url), "utf8");
 const ui = readFileSync(new URL("../src/ui.mjs", import.meta.url), "utf8");
