@@ -306,6 +306,12 @@ function plainFor(row) {
   return text.replace(/\.+$/, "") + ".";
 }
 
+// The read's own sentence, the same line the article prints as
+// "In plain words". The read page uses it as its headline.
+export function readPlainSentence(row) {
+  return plainFor(row || {});
+}
+
 function firstExample(row) {
   const cards = Array.isArray(row && row.lineCards) ? row.lineCards : [];
   for (const card of cards) {
@@ -669,8 +675,22 @@ function face(shape) {
 
 const SHAPE_CSS = `
 .rs-shape{box-sizing:border-box;max-width:100%;overflow-x:hidden;display:flex;flex-direction:column;gap:12px;color:#161616}
-.rs-levels{display:inline-flex;flex-wrap:wrap;gap:0;align-self:flex-start;border:1.5px solid #161616;border-radius:999px;overflow:hidden;background:#F7F5F0}
-.rs-levels button{min-height:44px;padding:0 16px;border:0;border-radius:0;background:transparent;color:#161616;font:600 14px/1 var(--sans,Inter,sans-serif);cursor:pointer}
+.rs-levels{display:flex;gap:0;align-self:stretch;border:1.5px solid #161616;border-radius:999px;overflow:hidden;background:#F7F5F0}
+.rs-levels button{flex:1 1 0;min-width:0;min-height:44px;padding:0 8px;border:0;border-radius:0;background:transparent;color:#161616;font:600 14px/1 var(--sans,Inter,sans-serif);cursor:pointer}
+.rs-side{display:flex;flex-direction:column;gap:12px;min-width:0}
+.rs-main{display:flex;flex-direction:column;gap:12px;min-width:0}
+.rs-signals{min-width:0}
+@media (min-width:1024px){
+.rs-shape{display:grid;grid-template-columns:340px minmax(0,1fr);column-gap:28px;align-items:start}
+.rs-levels{grid-column:1/-1}
+.rs-pathway{grid-column:1/-1}
+.rs-side{grid-column:1;position:sticky;top:72px}
+.rs-main{grid-column:2;min-width:0}
+.rs-side .rs-face{width:min(320px,100%)}
+}
+@media (max-width:767px){
+.rs-levels{position:sticky;top:56px;z-index:6}
+}
 .rs-levels button + button{border-left:1.5px solid #161616}
 .rs-levels button[aria-pressed="true"]{background:#FFD23F}
 .rs-pathway{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0}
@@ -843,7 +863,8 @@ export function renderReadShape(row, ctx = {}) {
     const label = level === "beginner" ? "Beginner" : level === "novice" ? "Novice" : "Advanced";
     return `<button type="button" data-level="${level}" aria-pressed="${level === "beginner" ? "true" : "false"}">${label}</button>`;
   }).join("");
-  return `<article id="read-shape" class="rs-shape" data-read-shape="1" data-level="beginner" data-id="${esc(base.id)}" data-sku="${esc(base.sku)}" data-name="${esc(base.name)}"><style>${SHAPE_CSS}</style><div class="rs-levels" role="group" aria-label="Level">${switches}</div>${pwHtml}${face(base)}<p class="rs-plain"><span class="rs-k">In plain words:</span> ${esc(base.plain)}</p>${numbersPanel(base, row, ctx.item)}${readChartHtml(row && row.chart, row)}${readStripHtml(row)}<div class="rs-numbers" hidden>${esc(numbersKey)}</div>${depths}<div class="rs-path">${pos ? `<p class="rs-pos">${esc(pos)}</p>` : ""}${next}</div><div class="rs-save"><p>Save to your collection. A calm return in 1, 3, or 7 days.</p><button type="button" data-return="1">1 day</button><button type="button" data-return="3">3 days</button><button type="button" data-return="7">7 days</button><p data-save-note></p></div>${teach}${recalls}<script>${SHAPE_JS}</script></article>`;
+  const signals = ctx.signalHtml ? `<div class="rs-signals">${ctx.signalHtml}</div>` : "";
+  return `<article id="read-shape" class="rs-shape" data-read-shape="1" data-level="beginner" data-id="${esc(base.id)}" data-sku="${esc(base.sku)}" data-name="${esc(base.name)}"><style>${SHAPE_CSS}</style><div class="rs-levels" role="group" aria-label="Level">${switches}</div>${pwHtml}<div class="rs-side">${face(base)}${numbersPanel(base, row, ctx.item)}${signals}</div><div class="rs-main"><p class="rs-plain"><span class="rs-k">In plain words:</span> ${esc(base.plain)}</p>${readChartHtml(row && row.chart, row)}${readStripHtml(row)}<div class="rs-numbers" hidden>${esc(numbersKey)}</div>${depths}<div class="rs-path">${pos ? `<p class="rs-pos">${esc(pos)}</p>` : ""}${next}</div><div class="rs-save"><p>Save to your collection. A calm return in 1, 3, or 7 days.</p><button type="button" data-return="1">1 day</button><button type="button" data-return="3">3 days</button><button type="button" data-return="7">7 days</button><p data-save-note></p></div>${teach}${recalls}</div><script>${SHAPE_JS}</script></article>`;
 }
 
 // The chip row on a feed card face: the pathway when the read carries
