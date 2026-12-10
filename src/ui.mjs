@@ -5392,15 +5392,13 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
   .news-bar .read-nav{position:static;pointer-events:auto;gap:8px}
   .news-bar .read-nav button,.news-bar .read-nav.hint button{width:auto;flex:1 1 0;min-height:44px;padding:0 12px;background:var(--surface);border:1px solid var(--ink);color:var(--ink);border-radius:12px;font:600 16px/1 var(--sans);opacity:1}
   .feed-stage-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin-top:8px}
-  .feed-stage-foot .read-pos{flex:0 0 auto}
   .feed-stage-foot .feed-tools{margin:0}
-  .feed-foot-btn{display:none}
+  .feed-slide.no-art{padding-top:0}
+  .feed-foot-nav{display:flex;gap:8px;align-items:center;flex:1 1 100%}
+  .feed-foot-nav button{flex:1 1 0;width:auto;min-height:44px;padding:0 12px;background:var(--surface);border:1px solid var(--ink);color:var(--ink);border-radius:12px;font:600 16px/1 var(--sans);opacity:1;cursor:pointer}
+  .feed-foot-nav .read-pos{flex:0 0 auto;margin:0}
   @media (max-width:767px){
     .feed-stage{min-height:0}
-    .feed-slide .read-nav{display:none}
-    .feed-slide.no-art{padding-top:0}
-    .feed-foot-btn{display:inline-flex;align-items:center;justify-content:center;flex:1 1 0;min-width:44px;min-height:44px;padding:0 12px;background:var(--surface);border:1px solid var(--ink);color:var(--ink);border-radius:12px;font:600 16px/1 var(--sans);cursor:pointer}
-    .feed-stage-foot .read-pos{order:0}
   }
   .swipe-hint{margin:0 0 6px;text-align:center;color:var(--dim);font:500 13px/1.3 var(--sans)}
   .mon-btn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;background:var(--paper);color:var(--accent);border:1px solid var(--brand);border-radius:10px;min-height:48px;padding:0 16px;font:600 16px/1 var(--sans);text-decoration:none}
@@ -7835,24 +7833,6 @@ async function showFlat(index, dir){
   }
   if(pos.parentElement!==foot) foot.appendChild(pos);
   pos.textContent=placeLabel();
-  let footPrev=foot.querySelector(".feed-foot-prev");
-  if(!footPrev){
-    footPrev=document.createElement("button");
-    footPrev.type="button";
-    footPrev.className="feed-foot-btn feed-foot-prev";
-    footPrev.textContent="Previous";
-    footPrev.onclick=function(){ stepRead(-1); };
-    foot.insertBefore(footPrev, pos);
-  }
-  let footNext=foot.querySelector(".feed-foot-next");
-  if(!footNext){
-    footNext=document.createElement("button");
-    footNext.type="button";
-    footNext.className="feed-foot-btn feed-foot-next";
-    footNext.textContent="Next";
-    footNext.onclick=function(){ stepRead(1); };
-    foot.insertBefore(footNext, pos.nextSibling);
-  }
   const tools=document.querySelector(".feed-tools");
   if(tools && tools.parentElement!==foot) foot.appendChild(tools);
   let slide=stage.querySelector(".feed-slide");
@@ -7911,13 +7891,16 @@ async function showFlat(index, dir){
     nav.appendChild(prev);
     nav.appendChild(next);
   }
-  // News reads use the same card and the same side arrows as every other read.
+  // One labelled nav row for every read: Previous, the position, Next,
+  // in the stage footer under the card. Swipe stays as the fast path.
   const buttons=nav.querySelectorAll("button");
-  if(buttons[0]) buttons[0].textContent="‹";
-  if(buttons[1]) buttons[1].textContent="›";
+  if(buttons[0]) buttons[0].textContent="Previous";
+  if(buttons[1]) buttons[1].textContent="Next";
   nav.classList.toggle("hint", wantHint());
+  nav.classList.add("feed-foot-nav");
+  if(pos.parentElement!==nav) nav.insertBefore(pos, buttons[1] || null);
   const bar=stage.querySelector(".news-bar");
-  if(nav.parentElement!==slide) slide.appendChild(nav);
+  if(foot && nav.parentElement!==foot) foot.insertBefore(nav, foot.firstChild);
   // Side arrows sit beside the card art. A card with no art gets its own arrow
   // row above it, so an arrow never lands on a chip or a line.
   slide.classList.toggle("no-art", !card.querySelector("img"));
