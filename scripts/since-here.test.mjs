@@ -103,7 +103,7 @@ const home = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 t("home no longer shows the since-here product list", !home.includes('id="since-here"') && !home.includes("Since you were last here") && !home.includes('id="since-here-body"') && !home.includes('id="since-visit"') && !home.includes('id="home-pulse"') && !home.includes('id="counts-block"'));
 t("home does not write a visit key and does not call return-visit", !home.includes("catchem-home-visit-day") && !home.includes("/api/return-visit") && !home.includes("catchem-visit-day"));
 t("watch writes its own visit day after it reads it", RETURN_BOOT.indexOf('getItem("catchem-visit-day")') < RETURN_BOOT.indexOf('setItem("catchem-visit-day"') && RETURN_BOOT.includes('setItem("catchem-visit-day"'));
-t("home does not load reads or releases for this module", !home.includes("/data/reads.json") && !home.includes("releases.json"));
+t("home does not load releases for this module, and reads load only for the feed preview", !home.includes("releases.json") && (home.match(/\/data\/reads\.json/g) || []).length === 1);
 const watched = returnVisitBody({ asOf, products: moves }, { since: weekAgo, ids: ["tcgcsv-1"], watchedOnly: true });
 t("watched lines stay on that product while here keeps the week window",
   watched.lines.length === 1
