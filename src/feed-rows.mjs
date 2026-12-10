@@ -8,7 +8,7 @@
 
 const FACT_KINDS = new Set(["rotation", "year-range", "season", "year-ago", "pokemon", "release", "high", "backto"]);
 const READ_KINDS = new Set(["breadth", "climb", "sealedchase", "setheat", "listings", "rarity-band", "artist-band", "release-cycle", "streak", "single", "turned", "sealed", "mixed", "deep"]);
-const ROW_VIEWS = new Set(["facts", "reads", "patterns", "news", "learning"]);
+const ROW_VIEWS = new Set(["facts", "reads", "patterns", "news"]);
 
 function isRipRow(row) {
   const kind = String(row?.kind || "");
@@ -20,7 +20,6 @@ function isRipRow(row) {
 // Same table as Catchem-data read-views.mjs viewOf. A rip row gets no view.
 export function viewOf(row) {
   if (!row || isRipRow(row)) return "";
-  if (row.kind === "learning" || row.readKind === "learning" || row.lesson === true) return "learning";
   const id = String(row.id || "");
   const kind = String(row.kind || row.readKind || "");
   const family = String(row.family || "");
@@ -107,7 +106,7 @@ export function buildFeedViews({ reads, movers, releases, asOf } = {}) {
   const rows = [...tagReads(reads), ...moverRows(movers), ...releaseRows(releases)];
   const day = isDay(asOf) ? asOf : "";
   const views = {};
-  for (const id of ["facts", "movers", "reads", "learning", "patterns", "releases", "news"]) {
+  for (const id of ["facts", "movers", "reads", "patterns", "releases", "news"]) {
     const count = rows.filter((r) => r.view === id).length;
     views[id] = { count, asOf: day, ship: count > 0 };
   }

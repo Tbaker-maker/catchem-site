@@ -179,20 +179,7 @@ export function feedFaceSrc(row, map, opts) {
   };
   const alts = (hit.alts || []).filter((u) => u && !blocked(u));
   if (!hit.src || blocked(hit.src)) {
-    if (!alts.length) {
-      // The catalogue chain missed. The row's own picture is the last
-      // resort: a real https or site-relative URL, never the og.png
-      // site mark and never the Em! cutout face. Kept inside this
-      // function so the feed page's inline copy stays self-contained.
-      const own = String(row && row.image || "").trim();
-      const usable = own && !/\/og\.png(?:$|\?)/i.test(own) && !/em-cutout-face/i.test(own)
-        && ((own.startsWith("/") && !own.startsWith("//")) || /^https:\/\//i.test(own));
-      if (usable) {
-        const sealed = !!row && (row.kind === "sealed" || row.productKind === "sealed");
-        return { src: own, crop: !sealed, alts: [] };
-      }
-      return { src: "", crop: false, alts: [] };
-    }
+    if (!alts.length) return { src: "", crop: false, alts: [] };
     return { src: alts[0], crop: !!hit.crop, alts: alts.slice(1) };
   }
   return { src: hit.src, crop: !!hit.crop, alts };
