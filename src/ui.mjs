@@ -5995,8 +5995,8 @@ function moversEl(card){
     if(!m) continue;
     const src=String(m.image||"").trim();
     const pct=Number(m.pctChange);
-    if(!src||/og\.png/i.test(src)||/em-cutout-face/i.test(src)) continue;
-    if(!(src.charAt(0)==="/"&&src.charAt(1)!=="/")&&!/^https:\/\//i.test(src)) continue;
+    if(!src||/og\\.png/i.test(src)||/em-cutout-face/i.test(src)) continue;
+    if(!(src.charAt(0)==="/"&&src.charAt(1)!=="/")&&!/^https:\\/\\//i.test(src)) continue;
     if(!isFinite(pct)) continue;
     items.push({src:src,pct:pct});
     if(items.length===3) break;
@@ -6016,6 +6016,41 @@ function moversEl(card){
   });
   return box;
 }
+function barsEl(card){
+  const bars=card&&card.chart&&Array.isArray(card.chart.bars)?card.chart.bars:[];
+  const rows=[];
+  bars.forEach(function(b){
+    if(Array.isArray(b)&&isFinite(Number(b[1]))) rows.push({label:String(b[0]||""),v:Number(b[1])});
+  });
+  if(!rows.length) return null;
+  const max=Math.max.apply(null, rows.map(function(r){return Math.abs(r.v);}).concat([1]));
+  const suffix=card.chart&&/%/.test(String(card.chart.label||""))?"%":"";
+  const box=document.createElement("figure");
+  box.className="dist-face bars-face";
+  let inner='<div class="dist-rows">';
+  rows.forEach(function(r){
+    const w=Math.max(2,Math.round(Math.abs(r.v)/max*100));
+    inner+='<div class="dist-row"><span>'+html(r.label)+'</span><span class="dist-track"><i style="width:'+w+'%"></i></span><span>'+html(String(r.v)+suffix)+'</span></div>';
+  });
+  inner+='</div>';
+  if(card.chart&&card.chart.label) inner+='<figcaption>'+html(String(card.chart.label))+'</figcaption>';
+  box.innerHTML=inner;
+  return box;
+}
+function logoEl(card){
+  const logoSrc=(card.setSlug && setBook && setBook.bySlug[card.setSlug] && setBook.bySlug[card.setSlug].logo) || newsArtSrc(card);
+  if(logoSrc && String(logoSrc).charAt(0)==="/"){
+    const box=document.createElement("div");
+    box.className="news-tile news-art";
+    box.innerHTML='<img alt="" loading="lazy" src="'+html(logoSrc)+'">';
+    return box;
+  }
+  return null;
+}
+function aggregateEl(card){
+  if(!isAggregateCard(card)) return null;
+  try{ return moversEl(card) || distEl(card) || barsEl(card) || logoEl(card); }catch(e){ return null; }
+}
 function photoEl(card){
   const kind=card&&card.kind==="sealed"?"sealed":"card";
   // Deep reads about a whole set, era or rarity show that set's logo, never one stray card.
@@ -6027,11 +6062,11 @@ function photoEl(card){
       box.innerHTML='<img alt="" loading="lazy" src="'+html(logoSrc)+'">';
       return box;
     }
-    return safeTile(kind, card);
+    return aggregateEl(card) || safeTile(kind, card);
   }
   try{
     const hit=feedFaceSrc(card, catalogueImages);
-    if(!hit || !hit.src) return safeTile(kind, card);
+    if(!hit || !hit.src) return aggregateEl(card) || safeTile(kind, card);
     const img=document.createElement("img");
     img.alt=card&&card.name?String(card.name):"";
     img.width=280;
