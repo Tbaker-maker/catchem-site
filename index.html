@@ -176,6 +176,9 @@ a,a:visited,a:hover{color:var(--ink);text-decoration:underline;text-underline-of
 .home-feat .feed-preview .fp-name{margin:0 0 6px;font:700 17px/1.3 var(--serif);color:var(--ink)}
 .home-feat .feed-preview .fp-blurb{margin:0 0 12px;font:500 15px/1.45 var(--sans);color:var(--ink)}
 .home-feat .feed-preview .fp-next{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;background:var(--ink);color:var(--paper);font:600 14px/1 var(--sans);text-decoration:none}
+.home-feat .feed-preview.fp-live{display:flex;align-items:center;gap:14px;text-align:left}
+.home-feat .feed-preview .fp-img{height:72px;width:72px;object-fit:contain;flex:none}
+.home-feat .feed-preview .fp-txt{min-width:0}
 .home-discord{padding:40px 0 40px;border-top:1px solid var(--line)}
 .home-discord .k{margin:0 0 6px;font:600 13px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
 .home-discord h2{font:700 28px/1.12 var(--display);letter-spacing:-.03em;margin:0 0 8px;color:var(--ink)}
@@ -529,14 +532,19 @@ footer a{color:var(--ink);text-decoration:underline;text-underline-offset:2px;mi
   if(!box) return;
   fetch("/data/reads.json").then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(d){
     var rows=(d&&d.reads)||[], pick=null;
-    for(var i=0;i<rows.length;i++){ var x=rows[i]; if(x&&x.name&&x.blurb){ pick=x; break; } }
+    for(var i=0;i<rows.length;i++){ var x=rows[i]; if(x&&x.name&&x.blurb&&x.image){ pick=x; break; } }
+    if(!pick) for(var i=0;i<rows.length;i++){ var y=rows[i]; if(y&&y.name&&y.blurb){ pick=y; break; } }
     if(!pick) return;
     box.innerHTML="";
+    box.className=box.className+" fp-live";
+    if(pick.image){ var im=document.createElement("img"); im.className="fp-img"; im.src=pick.image; im.alt=""; box.appendChild(im); }
+    var tx=document.createElement("div"); tx.className="fp-txt";
     var k=document.createElement("p"); k.className="fp-k"; k.textContent="Feed";
     var n=document.createElement("p"); n.className="fp-name"; n.textContent=pick.name;
     var b=document.createElement("p"); b.className="fp-blurb"; b.textContent=pick.blurb;
     var a=document.createElement("a"); a.className="fp-next"; a.href="/feed"; a.textContent="Next";
-    box.appendChild(k); box.appendChild(n); box.appendChild(b); box.appendChild(a);
+    tx.appendChild(k); tx.appendChild(n); tx.appendChild(b); tx.appendChild(a);
+    box.appendChild(tx);
   }).catch(function(){});
 })();
 </script>
