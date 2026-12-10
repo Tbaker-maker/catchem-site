@@ -7840,7 +7840,6 @@ async function showFlat(index, dir){
     footPrev=document.createElement("button");
     footPrev.type="button";
     footPrev.className="feed-foot-btn feed-foot-prev";
-    footPrev.setAttribute("aria-label","Previous");
     footPrev.textContent="Previous";
     footPrev.onclick=function(){ stepRead(-1); };
     foot.insertBefore(footPrev, pos);
@@ -7850,7 +7849,6 @@ async function showFlat(index, dir){
     footNext=document.createElement("button");
     footNext.type="button";
     footNext.className="feed-foot-btn feed-foot-next";
-    footNext.setAttribute("aria-label","Next");
     footNext.textContent="Next";
     footNext.onclick=function(){ stepRead(1); };
     foot.insertBefore(footNext, pos.nextSibling);
