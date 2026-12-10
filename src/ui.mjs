@@ -5284,6 +5284,22 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
   .qchip>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .qchip.is-up{color:var(--up)}
   .qchip.is-down{color:var(--down)}
+  .dist-face{margin:0;width:100%;max-width:340px}
+  .dist-face .dist-bar{display:flex;height:18px;border-radius:999px;overflow:hidden;background:var(--paper)}
+  .dist-face .dist-bar i{display:block;height:100%}
+  .dist-face .dist-legend{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:2px;font:600 13px/1.35 var(--sans)}
+  .dist-face .dist-dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+  .dist-face figcaption{margin:6px 0 0;color:var(--dim);font:500 13px/1.35 var(--sans)}
+  .dist-face .dist-rows{display:flex;flex-direction:column;gap:6px}
+  .dist-face .dist-row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(48px,1fr) auto;gap:8px;align-items:center;font:600 13px/1.3 var(--sans)}
+  .dist-face .dist-track{height:10px;border-radius:999px;background:var(--paper);overflow:hidden}
+  .dist-face .dist-track i{display:block;height:100%;background:var(--gold)}
+  .movers-face{display:flex;gap:8px;width:100%;max-width:340px}
+  .movers-face figure{margin:0;flex:1 1 0;min-width:0}
+  .movers-face img{width:100%;height:auto;display:block;border-radius:10px}
+  .movers-face figcaption{text-align:center;font:700 13px/1.3 var(--sans);font-variant-numeric:tabular-nums;margin-top:4px}
+  .movers-face figcaption.is-up{color:var(--up)}
+  .movers-face figcaption.is-down{color:var(--down)}
   .is-fast .qrow,.is-fast .one-line{display:flex}
   .is-fast .one-line{display:block}
   .card-meta{margin:0;color:var(--accent);font:600 14px/1.3 var(--sans)}
@@ -5934,6 +5950,107 @@ function safeBrandHtml(kind, row){
   try{ return brandedTile(kind, row); }catch(e){}
   return '<div class="tile tile-card" role="img" aria-label="Catch'+"'"+'em"><span class="mark">Catch'+"'"+'em<span class="dot">.</span></span></div>';
 }
+function isAggregateCard(card){
+  if(!card) return false;
+  if(card.product==="none" || card.product==="set") return true;
+  return !card.sku && !card.productId;
+}
+function distSegs(card){
+  const r=card&&card.receipt;
+  if(!r) return null;
+  const up=Number(r.up), down=Number(r.down), flat=Number(r.flat), mid=Number(r.mid), priced=Number(r.priced);
+  const seg=function(n,total,label,color){ return {n:n,label:label,color:color,pct:n/total*100}; };
+  if(isFinite(priced)&&priced>0&&isFinite(up)&&isFinite(down)&&isFinite(flat)){
+    const segs=[seg(up,priced,"Up","#0B7A43"),seg(down,priced,"Down","#C2261D"),seg(flat,priced,"Barely moved","#FFD23F")];
+    if(isFinite(mid)&&mid>0) segs.push(seg(mid,priced,"In the middle","#161616"));
+    const out=segs.filter(function(s){return s.n>0;});
+    return out.length?{segs:out,movesOnly:false}:null;
+  }
+  if(isFinite(up)&&isFinite(down)&&up+down>0){
+    const total=up+down;
+    const out=[seg(up,total,"Up","#0B7A43"),seg(down,total,"Down","#C2261D")].filter(function(s){return s.n>0;});
+    return out.length?{segs:out,movesOnly:true}:null;
+  }
+  return null;
+}
+function distEl(card){
+  const d=distSegs(card);
+  if(!d) return null;
+  const box=document.createElement("figure");
+  box.className="dist-face";
+  let inner='<div class="dist-bar">';
+  d.segs.forEach(function(s){ inner+='<i style="width:'+s.pct+'%;background:'+s.color+'"></i>'; });
+  inner+='</div><ul class="dist-legend">';
+  d.segs.forEach(function(s){ inner+='<li><span class="dist-dot" style="background:'+s.color+'"></span>'+html(s.label)+" "+html(String(Math.round(s.pct*10)/10)+"%")+'</li>'; });
+  inner+='</ul>';
+  if(d.movesOnly) inner+='<figcaption>of the counted moves</figcaption>';
+  box.innerHTML=inner;
+  return box;
+}
+function moversEl(card){
+  const list=card&&Array.isArray(card.movers)?card.movers:[];
+  const items=[];
+  for(let i=0;i<list.length;i++){
+    const m=list[i];
+    if(!m) continue;
+    const src=String(m.image||"").trim();
+    const pct=Number(m.pctChange);
+    if(!src||/og\\.png/i.test(src)||/em-cutout-face/i.test(src)) continue;
+    if(!(src.charAt(0)==="/"&&src.charAt(1)!=="/")&&!/^https:\\/\\//i.test(src)) continue;
+    if(!isFinite(pct)) continue;
+    items.push({src:src,pct:pct});
+    if(items.length===3) break;
+  }
+  if(!items.length) return null;
+  const box=document.createElement("div");
+  box.className="movers-face";
+  items.forEach(function(m){
+    const fig=document.createElement("figure");
+    const img=document.createElement("img");
+    img.alt=""; img.loading="lazy"; img.src=m.src;
+    const cap=document.createElement("figcaption");
+    cap.textContent=(m.pct>0?"+":"")+String(Math.round(m.pct*10)/10)+"%";
+    if(m.pct>0) cap.className="is-up"; else if(m.pct<0) cap.className="is-down";
+    fig.appendChild(img); fig.appendChild(cap);
+    box.appendChild(fig);
+  });
+  return box;
+}
+function barsEl(card){
+  const bars=card&&card.chart&&Array.isArray(card.chart.bars)?card.chart.bars:[];
+  const rows=[];
+  bars.forEach(function(b){
+    if(Array.isArray(b)&&isFinite(Number(b[1]))) rows.push({label:String(b[0]||""),v:Number(b[1])});
+  });
+  if(!rows.length) return null;
+  const max=Math.max.apply(null, rows.map(function(r){return Math.abs(r.v);}).concat([1]));
+  const suffix=card.chart&&/%/.test(String(card.chart.label||""))?"%":"";
+  const box=document.createElement("figure");
+  box.className="dist-face bars-face";
+  let inner='<div class="dist-rows">';
+  rows.forEach(function(r){
+    const w=Math.max(2,Math.round(Math.abs(r.v)/max*100));
+    inner+='<div class="dist-row"><span>'+html(r.label)+'</span><span class="dist-track"><i style="width:'+w+'%"></i></span><span>'+html(String(r.v)+suffix)+'</span></div>';
+  });
+  inner+='</div>';
+  if(card.chart&&card.chart.label) inner+='<figcaption>'+html(String(card.chart.label))+'</figcaption>';
+  box.innerHTML=inner;
+  return box;
+}
+function logoEl(card){
+  const logoSrc=(card.setSlug && setBook && setBook.bySlug[card.setSlug] && setBook.bySlug[card.setSlug].logo) || newsArtSrc(card);
+  if(logoSrc && String(logoSrc).charAt(0)==="/"){
+    const box=document.createElement("div");
+    box.className="news-tile news-art";
+    box.innerHTML='<img alt="" loading="lazy" src="'+html(logoSrc)+'">';
+    return box;
+  }
+  return null;
+}
+function aggregateEl(card){
+  if(!isAggregateCard(card)) return null;
+  try{ return moversEl(card) || distEl(card) || barsEl(card) || logoEl(card); }catch(e){ return null; }
+}
 function photoEl(card){
   const kind=card&&card.kind==="sealed"?"sealed":"card";
   // Deep reads about a whole set, era or rarity show that set's logo, never one stray card.
@@ -5945,11 +6062,11 @@ function photoEl(card){
       box.innerHTML='<img alt="" loading="lazy" src="'+html(logoSrc)+'">';
       return box;
     }
-    return safeTile(kind, card);
+    return aggregateEl(card) || safeTile(kind, card);
   }
   try{
     const hit=feedFaceSrc(card, catalogueImages);
-    if(!hit || !hit.src) return safeTile(kind, card);
+    if(!hit || !hit.src) return aggregateEl(card) || safeTile(kind, card);
     const img=document.createElement("img");
     img.alt=card&&card.name?String(card.name):"";
     img.width=280;

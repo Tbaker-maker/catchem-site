@@ -3,7 +3,7 @@
 import { DESIGN_CSS, itemTile, sparkPoints, localImageUrl } from "./design.mjs";
 import { allowedImageUrl } from "./brand.mjs";
 import { tcgPid, noPublicCardPhoto } from "./catalogue-image.mjs";
-import { learningType, learningListCard, readSlug, cardChipsHtml } from "./read-shape.mjs";
+import { learningListCard, readSlug, cardChipsHtml } from "./read-shape.mjs";
 import { pathwayLabel } from "./read-pathway.mjs";
 import { splitReadHeadline } from "./display-name.mjs";
 
@@ -89,15 +89,30 @@ export function visibleViews(viewsDoc) {
   const views = viewsDoc && typeof viewsDoc === "object" ? viewsDoc : {};
   return SWITCH_VIEWS.filter(([id]) => {
     const row = views[id];
-    return !(row && row.ship === false);
+    if (row && row.ship === false) return false;
+    // A view with a known count of zero gets no pill. Top and Mine
+    // always stay: Top is the board itself and Mine is the reader's
+    // own shelf, empty or not.
+    if (id !== "top" && id !== "mine" && row && Number.isFinite(Number(row.count)) && Number(row.count) === 0) return false;
+    return true;
   });
+}
+
+// A learning row is a row that is itself a lesson: stamped with the
+// learning view, a learning kind, or the lesson flag. A price or
+// market read is never a learning row just because it can be shaped
+// into one; the Learning view must not present other views' reads
+// under its label.
+export function isLearningRow(row) {
+  if (!row || typeof row !== "object") return false;
+  return row.view === "learning" || row.kind === "learning" || row.readKind === "learning" || row.lesson === true;
 }
 
 export function rowsForView(rows, viewId) {
   const id = canonicalView(viewId);
   const list = Array.isArray(rows) ? rows.filter((row) => row && typeof row === "object") : [];
   if (id === "top" || id === "mine") return list;
-  if (id === "learning") return list.filter((row) => learningType(row));
+  if (id === "learning") return list.filter((row) => isLearningRow(row));
   return list.filter((row) => row.view === id);
 }
 
@@ -342,11 +357,18 @@ const DRAW = {
   news: newsCard,
 };
 
+// What an empty view says. Plain words about what belongs there,
+// never a bare nothing. Learning has its own line because its first
+// reads are still on the way.
+const EMPTY_LINES = {
+  learning: "Learning reads teach the numbers behind the prices. The first ones are on the way.",
+};
+
 export function viewListHtml(rows, viewId) {
   const draw = DRAW[viewId];
   if (!draw) return "";
   const cards = rowsForView(rows, viewId).map(draw).filter(Boolean);
-  const body = cards.length ? cards.join("") : `<p class="fv-empty">Nothing in this view tonight.</p>`;
+  const body = cards.length ? cards.join("") : `<p class="fv-empty">${esc(EMPTY_LINES[viewId] || "Nothing in this view tonight.")}</p>`;
   return `<div class="fv-list" data-view="${esc(viewId)}">${body}</div>`;
 }
 
