@@ -19,7 +19,7 @@ import { beginDiscord, finishDiscord, handleSession, handleSignIn, inviteOnlyDoc
 import { handleEmailAuth, accountsOn } from "./accounts.mjs";
 import { readUser } from "./quota.mjs";
 import { handleAlert, handleFollow, handleVote } from "./feed-api.mjs";
-import { handleMe, handleSmartCollection, handleCollectionImport, handleCollectionSearch, handleCollectionSeries, handleCollectionItem, renderAccount, renderAlerts, renderCollection } from "./member.mjs";
+import { handleMe, handleSmartCollection, handleCollectionImport, handleCollectionSearch, handleCollectionSeries, handleCollectionItem, handleCollectionReads, renderAccount, renderAlerts, renderCollection, renderWalletShare } from "./member.mjs";
 import { handleCollectrImport } from "./collectr-import.mjs";
 import { handlePicks } from "./picks-api.mjs";
 import { handleVariantTracker, renderVariants } from "./variant-tracker.mjs";
@@ -207,6 +207,7 @@ export function pageKind(pathname) {
   if (path === "/premium") return "premium";
   if (path === "/meter") return "meter";
   if (path === "/collection") return "collection";
+  if (path.startsWith("/w/")) return "wallet-share";
   if (path === "/heatmap" || path === "/heat" || path === "/sealed-pulse") return "heatmap";
   if (path === "/variants") return "variants";
   if (path === "/watch") return "watch";
@@ -795,6 +796,10 @@ export async function renderPath(pathname, fetchImpl = fetch, opts = {}) {
     return feedPage(renderFeed(freshBundle, "", stamp, { ...withDive, view: opts.view || "" }));
   }
   if (kind === "collection") return html(renderCollection(stamp, pageOpts));
+  if (kind === "wallet-share") {
+    const sharePage = await renderWalletShare(path.slice(3), { kv: opts.kv, stamp, fetchImpl });
+    return sharePage ? html(sharePage) : html(renderNotFound(stamp, pageOpts), 404);
+  }
   if (kind === "variants") return html(renderVariants(stamp, { ...pageOpts, set: opts.set || "" }));
   if (kind === "alerts") return html(renderAlerts(stamp, pageOpts));
   if (kind === "account") return html(renderAccount(stamp, pageOpts));
@@ -1749,6 +1754,7 @@ const worker = {
       if (url.pathname === "/api/collection/search") return handleCollectionSearch(request, fetchImpl);
       if (url.pathname === "/api/collection/series") return handleCollectionSeries(request, fetchImpl);
       if (url.pathname === "/api/collection/item") return handleCollectionItem(request, fetchImpl);
+      if (url.pathname === "/api/collection/reads") return handleCollectionReads(request, fetchImpl);
       if (url.pathname === "/api/collection/variants") return handleVariantTracker(request);
       if (url.pathname === "/api/collection/brief-email") return handleBriefEmailStatus(request, env);
       if (url.pathname === "/collection/brief-email/stop") return handleBriefEmailStop(request, env);

@@ -1,7 +1,7 @@
 import { ROOT_CSS } from "./design.mjs";
 // Account pages. Discord sign-in is live. FEED_KV holds the rows when it is bound.
 import { FOLLOWS_KEY, removeFollow } from "./reads-pipe.mjs";
-import { pageChrome as chrome, seriesFacts } from "./ui.mjs";
+import { pageChrome as chrome, seriesFacts, esc } from "./ui.mjs";
 import { bucketRowsKvFirst, loadJson } from "./data.mjs";
 import { readUser, avatarUrl } from "./quota.mjs";
 import { WATCH_CAP } from "./watch-cap.mjs";
@@ -13,6 +13,8 @@ import { searchCollectionCatalogue } from "./collection-search.mjs";
 import { morningBriefEmailArmed, readBriefEmailPrefs, saveBriefEmailPrefs, normalizeBriefEmailPrefs } from "./morning-brief-email.mjs";
 import { normalizePicks } from "./picks.mjs";
 import { priceLedgerPublicHtml } from "./price-check.mjs";
+import { tagReads } from "./feed-rows.mjs";
+import { factCard, newsCard, patternCard, readCard, FEED_VIEW_STYLE } from "./feed-views.mjs";
 import { accountsOn, mergeHoldings, sameSiteRequest } from "./accounts.mjs";
 
 const CONDITIONS = ["NM", "LP", "MP", "HP", "DMG"];
@@ -64,7 +66,41 @@ export function normalizeHolding(raw) {
     setSlug: /^[a-z0-9-]+$/.test(String(raw?.setSlug || "")) ? String(raw.setSlug) : "",
     num: /^[A-Za-z0-9][A-Za-z0-9./-]{0,23}$/.test(String(raw?.num || "").trim()) ? String(raw.num).trim().slice(0, 24) : "",
     href: kind === "sealed" ? `/p/${id}` : `/c/${id}`,
+    wallet: /^[a-z0-9][a-z0-9-]{0,23}$/.test(String(raw?.wallet || "")) ? String(raw.wallet) : "",
   };
+}
+
+// Sub-wallets: named piles inside the one collection. A holding carries
+// the wallet id it sits in ("" is the main collection); the wallet list
+// itself is small and owner-shaped: a name, a kind, and a share token
+// only once the owner has shared it. Private by default, always.
+const WALLET_ID = /^[a-z0-9][a-z0-9-]{0,23}$/;
+const SHARE_TOKEN = /^[a-f0-9]{24}$/;
+
+export function normalizeWallet(raw) {
+  const id = String(raw?.id || "");
+  if (!WALLET_ID.test(id)) return null;
+  const name = String(raw?.name || "").replace(/\s+/g, " ").trim().slice(0, 40);
+  if (!name) return null;
+  return {
+    id,
+    name,
+    kind: raw?.kind === "sell" ? "sell" : "custom",
+    share: SHARE_TOKEN.test(String(raw?.share || "")) ? String(raw.share) : "",
+  };
+}
+
+export function walletIdFor(name, taken) {
+  let base = String(name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 24).replace(/-+$/g, "");
+  if (!base) base = "wallet";
+  let id = base;
+  let n = 2;
+  while (taken.has(id)) {
+    const suffix = "-" + n;
+    id = base.slice(0, 24 - suffix.length) + suffix;
+    n += 1;
+  }
+  return id;
 }
 
 function realMove(n) {
@@ -359,6 +395,95 @@ export async function handleCollectionItem(request, fetchImpl = fetch) {
   return json({ ok: true, ...detail });
 }
 
+// Your reads: the published reads, cut to the items in this collection.
+// The nightly publish stamps every kept read with its productId and its
+// five-kinds readType (Catchem-data read-views.mjs), so this is a filter,
+// never a recompute: same rows, same numbers, same cards as the Feed. For
+// a file a night behind (no stamps yet), the same identity and type
+// tables are applied here, the approach feed-rows takes with viewOf, so
+// the cut is never empty only because a file is old.
+const READ_TYPE_LABELS = { markets: "Markets", prices: "Prices", liquidity: "Liquidity", demand: "Demand", grading: "Grading" };
+const READ_TYPE_ORDER = ["markets", "prices", "liquidity", "demand", "grading", ""];
+const READ_BY_KIND = {
+  mktmove: "markets", setheat: "markets",
+  turned: "prices", plain: "prices", single: "prices", sealed: "prices", streak: "prices", mixed: "prices",
+  high: "prices", backto: "prices", "year-ago": "prices", season: "prices", "year-range": "prices", sealedchase: "prices",
+  listings: "liquidity", "listings-vs-price": "liquidity",
+  breadth: "demand", set: "demand", climb: "demand",
+  grading: "grading",
+};
+const READ_PRICE_DEEP = new Set(["bigyear", "chase", "set", "tiers", "irlife", "recovery", "slump", "card", "steady", "era"]);
+const READ_DEMAND_DEEP = new Set(["market"]);
+
+// Same rule as productIdOf in Catchem-data read-views.mjs: the stamped
+// productId wins; a stamp of "" means the read is about a set or the
+// whole market and belongs to no collection.
+function readProductId(row) {
+  if (typeof row?.productId === "string") return row.productId;
+  const sku = String(row?.sku || "").trim();
+  if (sku) return sku;
+  const href = String(row?.href || "");
+  const m = href.match(/^\/(?:c|p)\/([A-Za-z0-9-]+)/);
+  if (m) return m[1];
+  const t = String(row?.id || "").match(/(tcgcsv-\d+)/);
+  return t ? t[1] : "";
+}
+
+function readTypeFor(row) {
+  if (typeof row?.readType === "string") return READ_TYPE_LABELS[row.readType] ? row.readType : "";
+  const kind = String(row?.kind || row?.readKind || "");
+  const deep = String(row?.deep || "");
+  if (kind === "deep" || row?.readKind === "deep") {
+    if (READ_PRICE_DEEP.has(deep)) return "prices";
+    if (READ_DEMAND_DEEP.has(deep)) return "demand";
+    return "";
+  }
+  return READ_BY_KIND[kind] || "";
+}
+
+function yourReadCard(row) {
+  if (row.view === "facts") return factCard(row);
+  if (row.view === "patterns") return patternCard(row);
+  if (row.view === "news") return newsCard(row);
+  return readCard(row);
+}
+
+export function collectionReads(doc, ids) {
+  const owned = new Set((Array.isArray(ids) ? ids : []).map((id) => String(id || "")).filter((id) => /^tcgcsv-\d+$/.test(id)));
+  const asOf = dayOf(doc?.asOf);
+  if (!owned.size) return { asOf, count: 0, groups: [], html: "" };
+  const buckets = new Map(READ_TYPE_ORDER.map((type) => [type, []]));
+  for (const row of tagReads(Array.isArray(doc?.reads) ? doc.reads : [])) {
+    const pid = readProductId(row);
+    if (!pid || !owned.has(pid)) continue;
+    buckets.get(readTypeFor(row)).push(row);
+  }
+  const parts = [];
+  const groups = [];
+  let count = 0;
+  for (const type of READ_TYPE_ORDER) {
+    const cards = buckets.get(type).map(yourReadCard).filter(Boolean);
+    if (!cards.length) continue;
+    count += cards.length;
+    const label = type ? READ_TYPE_LABELS[type] : "More reads";
+    groups.push({ type: type || "more", label, count: cards.length });
+    parts.push(`<section class="yr-group" data-read-type="${type || "more"}"><h3>${label}</h3><div class="fv-list">${cards.join("")}</div></section>`);
+  }
+  return { asOf, count, groups, html: count ? FEED_VIEW_STYLE + parts.join("") : "" };
+}
+
+export async function handleCollectionReads(request, fetchImpl = fetch) {
+  if (request.method !== "POST") return json({ ok: false, error: "Use POST." }, 405);
+  let body = {};
+  try { body = await request.json(); } catch { return json({ ok: false, error: "Bad reads request." }, 400); }
+  const rawIds = Array.isArray(body?.ids) ? body.ids : (Array.isArray(body?.rows) ? body.rows.map((row) => row && (row.id || row.sku)) : []);
+  const ids = [...new Set(rawIds.map((id) => String(id || "")).filter((id) => /^tcgcsv-\d+$/.test(id)))].slice(0, 200);
+  if (!ids.length) return json({ ok: true, asOf: "", count: 0, groups: [], html: "" });
+  const doc = await loadJson("reads.json", fetchImpl).catch(() => null);
+  if (!doc) return json({ ok: false, error: "Reads are not on file yet." }, 503);
+  return json({ ok: true, ...collectionReads(doc, ids) });
+}
+
 function prefsOf(raw) {
   const start = clockOk(raw?.quietStart) ? String(raw.quietStart) : "";
   const end = clockOk(raw?.quietEnd) ? String(raw.quietEnd) : "";
@@ -383,7 +508,8 @@ async function accountBundle(store, user) {
   const followIds = await readList(store, `follows:${sub}`);
   const prefs = prefsOf(await store.get(`prefs:${sub}`, "json"));
   const picks = normalizePicks(await store.get(`picks:${sub}`, "json"));
-  return { holdings, alerts, followIds, prefs, picks };
+  const wallets = (await readList(store, `wallets:${sub}`)).map(normalizeWallet).filter(Boolean).slice(0, 12);
+  return { holdings, alerts, followIds, prefs, picks, wallets };
 }
 
 async function syncAlerts(env, user, store) {
@@ -447,6 +573,7 @@ export async function handleMe(request, env) {
     const body = JSON.stringify({
       profile: { id: user.sub, name: user.name || "", premium: user.premium === true },
       collection: bundle.holdings,
+      wallets: bundle.wallets,
       alerts: bundle.alerts,
       follows: bundle.followIds,
       prefs: bundle.prefs,
@@ -470,6 +597,7 @@ export async function handleMe(request, env) {
       collection: priced.rows,
       summary: collectionSummary(priced.rows),
       asOf: priced.asOf,
+      wallets: bundle.wallets,
       alerts: bundle.alerts,
       prefs: bundle.prefs,
       ...(accountsOn(env) ? { private: true } : {}),
@@ -497,6 +625,9 @@ export async function handleMe(request, env) {
     await syncAlerts(env, user, store);
     return json({ ok: true, prefs });
   }
+  if (body.action === "wallet-create" || body.action === "wallet-rename" || body.action === "wallet-delete" || body.action === "move" || body.action === "wallet-share" || body.action === "wallet-unshare") {
+    return walletAction(store, user, body);
+  }
   if (body.action === "remove") {
     const id = String(body.id || "");
     const list = (await readList(store, `collection:${user.sub}`)).filter((row) => row && row.id !== id);
@@ -516,6 +647,11 @@ export async function handleMe(request, env) {
       }
       const list = mergeHoldings(current, device).slice(0, 200);
       await store.put(`collection:${user.sub}`, JSON.stringify(list));
+      const existingWallets = (await readList(store, `wallets:${user.sub}`)).map(normalizeWallet).filter(Boolean);
+      if (!existingWallets.length && Array.isArray(body.wallets)) {
+        const adopted = body.wallets.map(normalizeWallet).filter(Boolean).slice(0, 12);
+        if (adopted.length) await store.put(`wallets:${user.sub}`, JSON.stringify(adopted));
+      }
       const priced = await repriceHoldings(list);
       return json({ ok: true, collection: priced.rows, summary: collectionSummary(priced.rows), asOf: priced.asOf, private: true });
     }
@@ -534,6 +670,132 @@ export async function handleMe(request, env) {
   return json({ ok: false, error: "Bad account request." }, 400);
 }
 
+async function walletPayload(store, user, wallets) {
+  const list = await readList(store, `collection:${user.sub}`);
+  const priced = await repriceHoldings(list);
+  return { ok: true, wallets, collection: priced.rows, summary: collectionSummary(priced.rows), asOf: priced.asOf };
+}
+
+async function walletAction(store, user, body) {
+  let wallets = (await readList(store, `wallets:${user.sub}`)).map(normalizeWallet).filter(Boolean).slice(0, 12);
+  const saveWallets = () => store.put(`wallets:${user.sub}`, JSON.stringify(wallets));
+  if (body.action === "wallet-create") {
+    const name = String(body.name || "").replace(/\s+/g, " ").trim().slice(0, 40);
+    if (!name) return json({ ok: false, error: "Name the wallet first." }, 400);
+    if (wallets.length >= 12) return json({ ok: false, error: "That is the wallet limit for now." }, 400);
+    const wallet = normalizeWallet({ id: walletIdFor(name, new Set(wallets.map((w) => w.id))), name, kind: body.kind });
+    wallets = [...wallets, wallet];
+    await saveWallets();
+    return json(await walletPayload(store, user, wallets));
+  }
+  const target = String(body.wallet || "");
+  if (body.action === "move") {
+    if (target && !wallets.some((w) => w.id === target)) return json({ ok: false, error: "That wallet is not on file." }, 400);
+    const itemId = String(body.id || "");
+    const list = await readList(store, `collection:${user.sub}`);
+    let found = false;
+    const next = list.map((row) => {
+      const held = normalizeHolding(row);
+      if (!held || held.id !== itemId) return row;
+      found = true;
+      return { ...held, wallet: target };
+    });
+    if (!found) return json({ ok: false, error: "That item is not in the collection." }, 404);
+    await store.put(`collection:${user.sub}`, JSON.stringify(next));
+    return json(await walletPayload(store, user, wallets));
+  }
+  const wallet = wallets.find((w) => w.id === target);
+  if (!wallet) return json({ ok: false, error: "That wallet is not on file." }, 404);
+  if (body.action === "wallet-rename") {
+    const name = String(body.name || "").replace(/\s+/g, " ").trim().slice(0, 40);
+    if (!name) return json({ ok: false, error: "Name the wallet first." }, 400);
+    wallet.name = name;
+    await saveWallets();
+    return json(await walletPayload(store, user, wallets));
+  }
+  if (body.action === "wallet-delete") {
+    if (wallet.share) await store.delete(`wallet-share:${wallet.share}`);
+    wallets = wallets.filter((w) => w.id !== wallet.id);
+    await saveWallets();
+    const list = await readList(store, `collection:${user.sub}`);
+    const next = list.map((row) => {
+      const held = normalizeHolding(row);
+      return held && held.wallet === wallet.id ? { ...held, wallet: "" } : row;
+    });
+    await store.put(`collection:${user.sub}`, JSON.stringify(next));
+    return json(await walletPayload(store, user, wallets));
+  }
+  if (body.action === "wallet-share") {
+    if (wallet.share) await store.delete(`wallet-share:${wallet.share}`);
+    const bytes = new Uint8Array(12);
+    crypto.getRandomValues(bytes);
+    const token = [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+    wallet.share = token;
+    await store.put(`wallet-share:${token}`, JSON.stringify({ sub: user.sub, wallet: wallet.id }));
+    await saveWallets();
+    return json({ ...(await walletPayload(store, user, wallets)), shareUrl: `/w/${token}` });
+  }
+  if (body.action === "wallet-unshare") {
+    if (wallet.share) await store.delete(`wallet-share:${wallet.share}`);
+    wallet.share = "";
+    await saveWallets();
+    return json(await walletPayload(store, user, wallets));
+  }
+  return json({ ok: false, error: "Bad account request." }, 400);
+}
+
+// The shared wallet page: a read-only view of one wallet, reached only
+// through the token the owner created. The token is the whole credential;
+// unsharing or deleting the wallet kills it. Prices reprice the same way
+// the owner's page does, from the same published files.
+export async function renderWalletShare(token, { kv, stamp = "", fetchImpl = fetch } = {}) {
+  if (!SHARE_TOKEN.test(String(token || "")) || !kv) return null;
+  const link = await kv.get(`wallet-share:${token}`, "json").catch(() => null);
+  if (!link?.sub || !link?.wallet) return null;
+  const wallets = (await readList(kv, `wallets:${link.sub}`)).map(normalizeWallet).filter(Boolean);
+  const wallet = wallets.find((w) => w.id === link.wallet && w.share === token);
+  if (!wallet) return null;
+  const holdings = await readList(kv, `collection:${link.sub}`);
+  const priced = await repriceHoldings(holdings, fetchImpl);
+  const rows = priced.rows.filter((row) => row.wallet === wallet.id);
+  const summary = collectionSummary(rows);
+  const money = (n) => (Number(n) > 0 ? "$" + Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "");
+  const framing = wallet.kind === "sell"
+    ? "A sell wallet: items being moved on, shared from a Catch'em collection."
+    : "A wallet shared from a Catch'em collection.";
+  const movers = moverLines(summary.top);
+  const moverHtml = movers.lines.length
+    ? `<section aria-labelledby="wshare-movers"><h2 id="wshare-movers">Top movers, 7 days</h2>${movers.lines.map((line) => `<p>${esc(line.name)}: ${esc(line.pct)}${line.price > 0 ? `, ${esc(money(line.price))}` : ""}</p>`).join("")}</section>`
+    : "";
+  const items = rows.length
+    ? rows.map((row) => {
+        const kind = row.kind === "sealed" ? "Sealed" : "Single";
+        const price = money(row.price);
+        const listed = row.kind === "sealed" ? (row.listings != null && row.listingsAsOf ? `<p class="muted">Listings counted ${row.listings}, ${esc(row.listingsAsOf)}.</p>` : "<p class=\"muted\">Listings counted: not on file.</p>") : "";
+        return `<article class="rowcard"><h3><a href="${esc(row.href)}">${esc(row.name)}</a></h3><p><span class="hit-tag">${kind}</span></p>${price ? `<p class="hit-price">${esc(price)} x ${row.qty}</p>` : `<p class="hit-price">Price not on file</p>`}${row.set ? `<p class="muted">${esc(row.set)}</p>` : ""}${listed}</article>`;
+      }).join("")
+    : `<p class="muted">Nothing in this wallet right now.</p>`;
+  const body = `<div class="colpage">
+<header class="col-head">
+<p class="col-eyebrow">Shared wallet</p>
+<h1>${esc(wallet.name)}</h1>
+<p class="col-lede">${esc(framing)}</p>
+</header>
+<section aria-labelledby="wshare-worth">
+<h2 id="wshare-worth">What it is worth</h2>
+<p class="score-pill">${summary.value > 0 ? esc(money(summary.value)) : "not on file"}</p>
+<p class="muted">Across ${summary.priced} priced item${summary.priced === 1 ? "" : "s"} of ${summary.n} in this wallet${priced.asOf ? `, prices as of ${esc(priced.asOf)}` : ""}. Source: TCGplayer market price.</p>
+</section>
+${moverHtml}
+<section aria-labelledby="wshare-items">
+<h2 id="wshare-items">Items</h2>
+<div class="movers-grid">${items}</div>
+</section>
+<p class="muted">Shared on purpose by its owner. Wallets are private until the owner shares one. Build your own at <a href="/collection">Collection assistance</a>.</p>
+</div>`;
+  return shell(wallet.name, "", body, stamp);
+}
+
 async function wipe(store, user) {
   const alertIds = await readList(store, `alerts:${user.sub}`);
   for (const id of alertIds) await store.delete(`alert:${user.sub}:${id}`);
@@ -542,6 +804,9 @@ async function wipe(store, user) {
   await store.delete(`alerts:${user.sub}`);
   await store.delete(`follows:${user.sub}`);
   await store.delete(`collection:${user.sub}`);
+  const wipeWallets = (await readList(store, `wallets:${user.sub}`)).map(normalizeWallet).filter(Boolean);
+  for (const w of wipeWallets) if (w.share) await store.delete(`wallet-share:${w.share}`);
+  await store.delete(`wallets:${user.sub}`);
   await store.delete(`prefs:${user.sub}`);
   await store.delete(`member:${user.sub}`);
   const reads = await store.get(FOLLOWS_KEY, "json");
@@ -564,6 +829,12 @@ const CSS = `
 .mem input,.mem select{background:var(--surface);color:inherit;border:1px solid var(--line);padding:0 12px;width:100%}
 .mem .rowcard{border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px}
 .skel{height:88px;border-radius:16px;background:var(--paper);border:1px solid var(--line);animation:skel-pulse 1.6s ease-in-out infinite}@keyframes skel-pulse{0%,100%{opacity:1}50%{opacity:.55}}@media (prefers-reduced-motion:reduce){.skel{animation:none}}
+.boot{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.boot p{font:500 15px/1.45 var(--sans);color:var(--dim)}
+.save-note{font:600 14px/1.4 var(--sans);color:var(--ink)}
+.mover-card h3 a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
+.card-art{cursor:pointer}
+.mem button[disabled]{opacity:.55}
 .switch{display:flex;align-items:center;gap:12px;min-height:44px}
 .switch input{width:44px;height:44px;flex:0 0 44px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -608,8 +879,7 @@ const CSS = `
 }
 .mem .guided-progress{display:flex;flex-direction:column;gap:8px}
 .mem .guided-progress .count{font:600 15px/1.3 var(--sans)}
-.mem #guided-hits{display:flex;flex-direction:column;gap:8px}
-.mem #guided-hits button.hit,.mem #hits button.hit{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:center;width:100%;height:auto;min-height:88px;padding:8px;text-align:left;white-space:normal;line-height:1.3;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px}
+.mem #hits button.hit{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:center;width:100%;height:auto;min-height:88px;padding:8px;text-align:left;white-space:normal;line-height:1.3;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px}
 .mem .hit-name{display:block;font:800 16px/1.25 var(--sans);overflow-wrap:anywhere}
 .mem .hit-set,.mem .hit-src{display:block;font:500 13px/1.3 var(--sans);color:var(--dim);overflow-wrap:anywhere}
 .mem .hit-price{display:block;font:800 22px/1.1 var(--sans);margin-top:2px}
@@ -625,6 +895,10 @@ const CSS = `
 .mem .seg button{flex:1 1 0;min-width:0;border:0;border-radius:0;background:transparent;color:var(--ink)}
 .mem .seg button[aria-pressed="true"]{background:var(--brand);color:var(--ink)}
 .mem .saved-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.mem .wallet-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mem .wallet-bar .seg{width:auto;flex:1 1 220px}
+.mem .wallet-pick{display:inline-flex;align-items:center;gap:6px;font:600 13px/1.2 var(--sans);color:var(--dim)}
+.mem .wallet-pick select{min-height:36px;width:auto}
 .mem .saved-tools .seg{width:auto;flex:1 1 180px}
 .mem .saved-tools label{flex:1 1 160px}
 .mem .saved-top{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:start}
@@ -672,6 +946,7 @@ const CSS = `
 .chart-ranges button[aria-pressed="true"]{background:var(--brand);color:var(--ink)}
 .add-search input#q{font-size:18px;min-height:56px;border:2px solid var(--ink);border-radius:14px}
 .add-more summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font:600 15px/1.3 var(--sans);color:var(--ink)}
+.mem .add-more select{appearance:none;-webkit-appearance:none;color:var(--ink);background-color:var(--surface);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23161616' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:38px}
 #saved.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
 #saved.list{display:flex;flex-direction:column;gap:10px}
 .saved-row{display:grid;gap:10px;background:var(--surface)}
@@ -736,19 +1011,18 @@ export function renderCollection(stamp, opts = {}) {
 <p class="col-eyebrow">Collection assistance</p>
 <h1>My collection</h1>
 <p class="col-lede">Know exactly what your collection is doing.</p>
-${signPicks}
 </header>
 <section class="ovw" aria-labelledby="ovw-h">
 <h2 id="ovw-h">Overview</h2>
 <div id="skel" class="skel" aria-hidden="true"></div>
+<div id="boot" class="boot" role="status"><p>Loading your collection.</p></div>
 <div id="sample-banner" class="sample-banner" hidden>
-<p><strong>Sample collection.</strong> These items show what this page does: a live total, a value chart, movers, and a full breakdown on every item. Add one of your own and the sample steps aside.</p>
+<p><strong>Sample collection.</strong></p>
 <p class="sb-actions"><a class="tap" href="#add-form">Add your first item</a> <button type="button" class="quiet" id="sample-hide">Hide sample</button></p>
 </div>
 <p id="total" class="ovw-total" aria-live="polite"></p>
 <p id="total-note" class="ovw-note"></p>
 <div id="windows" class="win-row"></div>
-<p id="windows-note" class="ovw-note"></p>
 <div id="chart-box" class="chart-box" hidden>
 <div class="chart-head"><h3>Value over time</h3><p id="chart-change" class="chart-change" aria-live="polite"></p></div>
 <svg id="chart-svg" viewBox="0 0 600 180" role="img" aria-label="Collection value over time"></svg>
@@ -759,9 +1033,11 @@ ${signPicks}
 <button type="button" data-range="all" aria-pressed="false">All</button>
 </div>
 <p id="chart-note" class="ovw-note"></p>
+<button type="button" class="quiet" id="chart-retry" hidden>Retry</button>
 </div>
 </section>
-${priceLedgerPublicHtml(opts.priceLedgerItem || null, { rules: opts.priceLedgerRules || null, asOf: opts.asOf || "", quiet: true })}
+${signPicks}
+${opts.priceLedgerItem ? priceLedgerPublicHtml(opts.priceLedgerItem, { rules: opts.priceLedgerRules || null, asOf: opts.asOf || "", quiet: true }) : ""}
 ${check}
 <section id="onboard" class="onboard" aria-labelledby="onboard-h" data-onboard="1" hidden>
 <h2 id="onboard-h">Add 3 cards or sealed products you own</h2>
@@ -770,9 +1046,8 @@ ${check}
 <p id="guided-count" class="count" role="status" aria-live="polite">0 of 3</p>
 <div class="progress-rail" aria-hidden="true"><div id="guided-fill" class="progress-fill" style="width:0%"></div></div>
 </div>
-<label for="guided-q">Find a card or sealed product you own<input id="guided-q" name="guided-q" autocomplete="off" placeholder="Search by name" aria-autocomplete="list" aria-controls="guided-hits" aria-describedby="guided-hint"></label>
-<p id="guided-hint" class="muted">Suggestions use popular cards and ones you opened recently.</p>
-<div id="guided-hits" role="listbox" aria-label="Card suggestions"></div>
+<p class="muted">Use the one search in Add something below. It covers cards and sealed products.</p>
+<p><a class="tap" href="#add-form" id="guide-to-search">Go to the search</a></p>
 <p>
 <button type="button" class="tap" id="sample-load">Try a sample collection</button>
 <button type="button" class="quiet" id="onboard-skip">Skip guide</button>
@@ -782,12 +1057,11 @@ ${check}
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <form id="add-form" class="rowcard add-search" aria-labelledby="add-h">
 <h2 id="add-h">Add something</h2>
-<p class="muted" id="add-steps">Search, tap a hit, choose a condition for a single, set the quantity, then Add. Singles keep a condition. Sealed items do not.</p>
 <label for="q">Find a card or sealed item<input id="q" name="q" autocomplete="off" placeholder="Name, set, number, or product id" aria-autocomplete="list" aria-controls="hits"></label>
 <div class="seg" role="group" aria-label="Filter results">
 <button type="button" id="show-all" data-show="all" aria-pressed="true">All</button>
-<button type="button" id="show-single" data-show="single" aria-pressed="false">Singles</button>
 <button type="button" id="show-sealed" data-show="sealed" aria-pressed="false">Sealed</button>
+<button type="button" id="show-single" data-show="single" aria-pressed="false">Singles</button>
 </div>
 <details class="add-more"><summary>Set filter</summary><label for="hit-set">Set<select id="hit-set" name="of"><option value="">All sets</option></select></label></details>
 <p id="hit-count" class="muted" role="status"></p>
@@ -813,6 +1087,18 @@ ${check}
 </section>
 <section aria-labelledby="saved-h">
 <h2 id="saved-h">Your collection</h2>
+<div class="wallet-bar">
+<div class="seg" id="wallet-seg" role="group" aria-label="Choose a wallet"></div>
+<button type="button" class="quiet" id="wallet-new">New wallet</button>
+</div>
+<form id="wallet-form" hidden>
+<label for="wallet-name">Wallet name<input id="wallet-name" name="wallet-name" maxlength="40" autocomplete="off"></label>
+<label for="wallet-kind">Kind<select id="wallet-kind" name="wallet-kind"><option value="sell">Sell wallet</option><option value="custom">Another wallet</option></select></label>
+<div class="foot-row"><button type="submit" id="wallet-save">Create wallet</button><button type="button" class="quiet" id="wallet-cancel">Cancel</button></div>
+<p id="wallet-form-note" class="muted" role="status"></p>
+</form>
+<p id="wallet-note" class="muted"></p>
+<div id="wallet-tools" class="foot-row"></div>
 <div class="saved-tools">
 <span hidden data-po-slot data-po-id="collection" data-kind="single"></span>
 <div class="seg" role="group" aria-label="Filter your collection">
@@ -842,10 +1128,16 @@ ${check}
 </p>
 </section>
 <p id="saved-count" class="saved-count" role="status"></p>
+<p id="save-note" class="save-note" role="status" aria-live="polite"></p>
 <div id="saved"></div>
 </section>
 
 
+<section aria-labelledby="your-reads-h">
+<h2 id="your-reads-h">Your reads</h2>
+<p class="muted">The same reads as the Feed, cut to the cards and sealed products in your collection. Open one for the full read and its level switch.</p>
+<div id="your-reads-body"><p class="muted">Your reads load with your collection.</p></div>
+</section>
 <section id="brief" class="rowcard" aria-labelledby="brief-h">
 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><h2 id="brief-h" style="margin:0">Morning Brief</h2></div>
 <p class="muted">What changed for your goal. Pin or hide a section. Source and date stay on each number.</p>
@@ -884,16 +1176,9 @@ ${check}
 <p id="goal-note" class="muted"></p>
 <p id="score-line"><span class="muted">Collection Score</span> <span id="score" aria-live="polite">Score lands with your Morning Brief</span> <span id="brief-streak" class="streak" hidden></span></p>
 </section>
-<details id="brief-email" class="rowcard brief-email">
-<summary>Email digest</summary>
-<p class="muted">Get the Morning Brief by email. Digests are not sending yet. Save your address and we will use it when they go live.</p>
-<label class="switch"><input id="brief-email-on" type="checkbox"> Email me the Morning Brief</label>
-<label>Email<input id="brief-email-addr" type="email" autocomplete="email" maxlength="120" placeholder="you@email.com"></label>
-<button type="button" id="brief-email-save">Save email preference</button>
-<p id="brief-email-note" class="muted"></p>
-</details>
 <details id="import" class="rowcard" aria-labelledby="import-h">
-<summary id="import-h">Import a CSV</summary>
+<summary id="import-h">Import</summary>
+<h3>Import a CSV</h3>
 <p class="muted">Paste your own rows, or upload a CSV. Nothing is read from another site. A value column is your import. It stays in this browser, on your collection only. It is not a public price.</p>
 <p><button type="button" class="quiet" id="csv-template">Download CSV template</button></p>
 <label>CSV file<input id="csv-file" type="file" accept=".csv,text/csv"></label>
@@ -902,8 +1187,8 @@ ${check}
 <p id="csv-note" class="muted"></p>
 <div id="csv-preview-box"></div>
 <button type="button" id="csv-confirm" hidden>Save previewed rows</button>
-</details>
 ${collectrImportPanel()}
+</details>
 </div>
 <script>
 ${CLIENT}
@@ -987,7 +1272,10 @@ var MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","D
 function dayLabel(iso){ var m=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(iso||"")); if(!m) return ""; return MONTHS[Number(m[2])-1]+" "+Number(m[3]); }
 function money(n){ return !(Number(n)>0)?"":"$"+Number(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ if(c==="&") return "&"+"amp;"; if(c==="<") return "&"+"lt;"; if(c===">") return "&"+"gt;"; if(c==='"') return "&"+"quot;"; return "&"+"#39;"; }); }
-function signedIn(){ return fetch("/api/session").then(function(r){ return r.json(); }).catch(function(){ return {signedIn:false}; }); }
+function signedIn(){ if(signedIn.p) return signedIn.p; signedIn.p=fetch("/api/session").then(function(r){ return r.json(); }).catch(function(){ return {signedIn:false}; }); return signedIn.p; }
+function saveFailed(){ var el=document.getElementById("save-note"); if(el) el.textContent="That did not save. Check your connection and try again."; }
+function saveOk(){ var el=document.getElementById("save-note"); if(el) el.textContent=""; }
+function scoreFailed(){ var el=document.getElementById("score"); if(el && !el.classList.contains("score-pill")) el.textContent="Score could not load just now."; }
 function localRows(){ try { var cur=JSON.parse(localStorage.getItem("catchem-collection")||"[]"); return Array.isArray(cur)?cur:[]; } catch(err){ return []; } }
 function saveLocal(rows){ try { localStorage.setItem("catchem-collection", JSON.stringify(rows)); } catch(err) {} }
 function loadImportMap(){ try { var m=JSON.parse(localStorage.getItem("catchem-import-values")||"{}"); return m&&typeof m==="object"?m:{}; } catch(err){ return {}; } }
@@ -1122,7 +1410,12 @@ function paintBrief(brief){
       var prefs=loadBriefPrefs();
       if(prefs.pinned.indexOf(id)>=0) prefs.pinned=prefs.pinned.filter(function(x){ return x!==id; });
       else { prefs.pinned=prefs.pinned.filter(function(x){ return x!==id; }); prefs.pinned.unshift(id); prefs.hidden=prefs.hidden.filter(function(x){ return x!==id; }); }
-      saveBriefPrefs(prefs); refreshSmart(state.rows, state.summary);
+      saveBriefPrefs(prefs);
+      var nowPinned=prefs.pinned.indexOf(id)>=0;
+      btn.textContent=nowPinned?"Unpin":"Pin";
+      var card=btn.closest("article");
+      if(card && nowPinned && card.parentNode) card.parentNode.insertBefore(card, card.parentNode.firstChild);
+      refreshSmart(state.rows, state.summary);
     };
   });
   box.querySelectorAll("[data-hide]").forEach(function(btn){
@@ -1131,7 +1424,10 @@ function paintBrief(brief){
       var prefs=loadBriefPrefs();
       if(prefs.hidden.indexOf(id)<0) prefs.hidden.push(id);
       prefs.pinned=prefs.pinned.filter(function(x){ return x!==id; });
-      saveBriefPrefs(prefs); refreshSmart(state.rows, state.summary);
+      saveBriefPrefs(prefs);
+      var card=btn.closest("article");
+      if(card) card.remove();
+      refreshSmart(state.rows, state.summary);
     };
   });
   box.querySelectorAll("[data-view]").forEach(function(a){ a.addEventListener("click", function(){ bumpView(a.getAttribute("data-view")); }); });
@@ -1353,6 +1649,7 @@ function refreshSmart(rows, summary){
   state.rows=rows; state.summary=summary;
   var goal=state.goal||"collecting";
   setGoalButtons(goal);
+  var seq=++refreshSmart.seq;
   var focusWait=null;
   if(state.focusSet){
     focusWait=setTimeout(function(){
@@ -1360,8 +1657,20 @@ function refreshSmart(rows, summary){
       if(body && /Loading set gaps/.test(body.textContent||"")) paintFocusMiss();
     }, 8000);
   }
-  loadSetDocs(rows).then(function(setDocs){
-    var prefs=loadBriefPrefs();
+  var applySmart=function(smart, finalPass){
+    if(seq!==refreshSmart.seq) return;
+    if(finalPass && focusWait) clearTimeout(focusWait);
+    if(!smart||!smart.ok){ if(state.focusSet && finalPass) paintFocusMiss(); scoreFailed(); return; }
+    state.goal=smart.goal||goal;
+    setGoalButtons(state.goal);
+    document.getElementById("score") && paintScore(smart.score && typeof smart.score.score==="number" ? smart.score.score : null);
+    paintBrief(smart.brief);
+    paintPanel(state.goal, smart.panels);
+    var focus=smart.focusSet||(smart.panels&&smart.panels.collecting&&smart.panels.collecting.focus)||null;
+    if(state.focusSet && !focus){ if(finalPass) paintFocusMiss(); else paintFocus(null); }
+    else paintFocus(focus);
+  };
+  var post=function(setDocs){
     return fetch("/api/collection/smart",{
       method:"POST",
       headers:{"content-type":"application/json"},
@@ -1372,23 +1681,27 @@ function refreshSmart(rows, summary){
         reads:state.catalogueReads,
         views:loadViews(),
         goal:goal,
-        briefPrefs:prefs,
+        briefPrefs:loadBriefPrefs(),
         focusSet:state.focusSet||""
       })
     }).then(function(r){ return r.json(); });
-  }).then(function(smart){
-    if(focusWait) clearTimeout(focusWait);
-    if(!smart||!smart.ok){ if(state.focusSet) paintFocusMiss(); return; }
-    state.goal=smart.goal||goal;
-    setGoalButtons(state.goal);
-    document.getElementById("score") && paintScore(smart.score && typeof smart.score.score==="number" ? smart.score.score : null);
-    paintBrief(smart.brief);
-    paintPanel(state.goal, smart.panels);
-    var focus=smart.focusSet||(smart.panels&&smart.panels.collecting&&smart.panels.collecting.focus)||null;
-    if(state.focusSet && !focus) paintFocusMiss();
-    else paintFocus(focus);
-  }).catch(function(){ if(focusWait) clearTimeout(focusWait); if(state.focusSet) paintFocusMiss(); });
+  };
+  // The Brief paints first, without waiting on the set files. Set docs only
+  // feed the closest-set lines and the focus panel, so they load behind the
+  // first paint and a second pass fills those in when they land.
+  post([]).then(function(smart){
+    if(seq!==refreshSmart.seq) return;
+    var needDocs=uniqueSlugs(rows).length>0 || !!state.focusSet;
+    applySmart(smart, !needDocs);
+    if(!needDocs) return;
+    loadSetDocs(rows).then(function(setDocs){
+      if(seq!==refreshSmart.seq) return;
+      if(!setDocs.length){ applySmart(smart, true); return; }
+      post(setDocs).then(function(full){ applySmart(full, true); }).catch(function(){ applySmart(smart, true); });
+    }).catch(function(){ applySmart(smart, true); });
+  }).catch(function(){ if(focusWait) clearTimeout(focusWait); if(state.focusSet) paintFocusMiss(); scoreFailed(); });
 }
+refreshSmart.seq=0;
 
 var liveImages=null;
 function ensureLive(){
@@ -1470,7 +1783,27 @@ function drawChart(){
     if(!money(Math.abs(delta))) change.textContent="";
   }
   if(note) note.textContent="Daily totals from the price history on file for the items above, "+dayLabel(pts[0][0])+" to "+dayLabel(lastDay)+".";
+  svg.style.display="";
+  var rangesEl=box.querySelector(".chart-ranges");
+  if(rangesEl) rangesEl.style.display="";
+  var retryEl=document.getElementById("chart-retry");
+  if(retryEl) retryEl.hidden=true;
   box.hidden=false;
+}
+function chartFail(){
+  var box=document.getElementById("chart-box");
+  if(!box) return;
+  var svg=document.getElementById("chart-svg");
+  var ranges=box.querySelector(".chart-ranges");
+  var note=document.getElementById("chart-note");
+  var change=document.getElementById("chart-change");
+  box.hidden=false;
+  if(svg) svg.style.display="none";
+  if(ranges) ranges.style.display="none";
+  if(change) change.textContent="";
+  if(note) note.textContent="The value chart could not load. Your total above is current.";
+  var retry=document.getElementById("chart-retry");
+  if(retry) retry.hidden=false;
 }
 function paintSeries(rows){
   var seq=++seriesSeq;
@@ -1484,7 +1817,7 @@ function paintSeries(rows){
       seriesPoints=(j&&j.ok&&Array.isArray(j.points))?j.points:[];
       drawChart();
     })
-    .catch(function(){ if(seq===seriesSeq){ seriesPoints=[]; var b=document.getElementById("chart-box"); if(b) b.hidden=true; } });
+    .catch(function(){ if(seq===seriesSeq){ seriesPoints=[]; chartFail(); } });
 }
 function pctText(v){
   if(typeof v!=="number" || !Number.isFinite(v)) return "";
@@ -1535,10 +1868,18 @@ function toggleDetail(card, row, btn){
     box.setAttribute("data-done","1");
   };
   if(detailCache[id]){ render(detailCache[id]); return; }
+  var settled=false;
+  var slowTimer=setTimeout(function(){
+    if(!settled) box.innerHTML="<p class=\\"muted\\">This is taking a while. Check your connection and tap Details again.</p>";
+  }, 8000);
   fetch("/api/collection/item?id="+encodeURIComponent(id)).then(function(r){ return r.json(); }).then(function(j){
+    settled=true; clearTimeout(slowTimer);
     detailCache[id]=j;
     render(j);
-  }).catch(function(){ render(null); });
+  }).catch(function(){
+    settled=true; clearTimeout(slowTimer);
+    box.innerHTML="<p class=\\"muted\\">The breakdown could not load. Check your connection and tap Details again.</p>";
+  });
 }
 function changeQty(row, delta){
   var next=(Number(row.qty)>0?Number(row.qty):1)+delta;
@@ -1561,12 +1902,185 @@ function startPreview(){
     go();
   });
 }
+var yourReadsSig="";
+function yourReadsNote(body, text){
+  body.innerHTML="";
+  var p=document.createElement("p");
+  p.className="muted";
+  p.textContent=text;
+  body.appendChild(p);
+}
+function loadYourReads(rows){
+  var body=document.getElementById("your-reads-body");
+  if(!body) return;
+  var ids=(rows||[]).map(function(r){ return r&&r.id?String(r.id):""; }).filter(function(id){ return /^tcgcsv-\d+$/.test(id); });
+  var sig=ids.slice().sort().join(",");
+  if(sig===yourReadsSig) return;
+  yourReadsSig=sig;
+  if(!ids.length){ yourReadsNote(body, "Add an item and the reads about it land here."); return; }
+  fetch("/api/collection/reads",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({ids:ids})})
+    .then(function(r){ return r.json(); })
+    .then(function(j){
+      if(sig!==yourReadsSig) return;
+      if(j&&j.ok&&j.count>0&&j.html) body.innerHTML=j.html;
+      else yourReadsNote(body, "No reads about your items tonight. New reads land every morning.");
+    })
+    .catch(function(){ if(sig===yourReadsSig) yourReadsNote(body, "Your reads could not load just now."); });
+}
+var wallets=[];
+var activeWallet="";
+var allRows=[];
+var allSummary=null;
+function currentRows(){
+  if(allRows && allRows.length) return allRows;
+  if(state.rows && state.rows.length) return state.rows;
+  return localRows();
+}
+function localWallets(){ try { var cur=JSON.parse(localStorage.getItem("catchem-wallets")||"[]"); return Array.isArray(cur)?cur:[]; } catch(err){ return []; } }
+function saveLocalWallets(){ try { localStorage.setItem("catchem-wallets", JSON.stringify(wallets)); } catch(err){} }
+function setWallets(list){
+  wallets=(Array.isArray(list)?list:[]).filter(function(w){ return w && /^[a-z0-9][a-z0-9-]{0,23}$/.test(String(w.id||"")); }).map(function(w){ return { id:String(w.id), name:String(w.name||w.id).slice(0,40), kind:w.kind==="sell"?"sell":"custom", share:/^[a-f0-9]{24}$/.test(String(w.share||""))?String(w.share):"" }; });
+  if(activeWallet && !wallets.some(function(w){ return w.id===activeWallet; })) activeWallet="";
+}
+function walletById(id){ for(var i=0;i<wallets.length;i++) if(wallets[i].id===id) return wallets[i]; return null; }
+function slugWallet(name){
+  var base=String(name||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,24).replace(/-+$/g,"");
+  if(!base) base="wallet";
+  var taken=wallets.map(function(w){ return w.id; });
+  var id=base, n=2;
+  while(taken.indexOf(id)>=0){ var suffix="-"+n; id=base.slice(0,24-suffix.length)+suffix; n++; }
+  return id;
+}
+function walletPost(body){
+  return fetch("/api/me",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)}).then(function(r){ return r.json(); });
+}
+function paintWalletBar(){
+  var seg=document.getElementById("wallet-seg");
+  if(!seg) return;
+  seg.innerHTML="";
+  var mk=function(id, label){
+    var b=document.createElement("button");
+    b.type="button"; b.textContent=label;
+    b.setAttribute("aria-pressed", activeWallet===id?"true":"false");
+    b.onclick=function(){ activeWallet=id; paint(allRows, allSummary||summarise(allRows)); };
+    seg.appendChild(b);
+  };
+  mk("", "Main collection");
+  wallets.forEach(function(w){ mk(w.id, w.name); });
+  var note=document.getElementById("wallet-note");
+  var tools=document.getElementById("wallet-tools");
+  if(tools) tools.innerHTML="";
+  var w=walletById(activeWallet);
+  if(!w){
+    if(note) note.textContent=wallets.length?"":"Wallets split a collection into piles with their own totals, like a sell wallet for items you are moving on. A wallet stays private until you share it.";
+    return;
+  }
+  if(note) note.textContent=w.kind==="sell"?"Your sell wallet: items you are moving on. The totals, movers and reads on this page are this wallet only.":"The totals, movers and reads on this page are this wallet only.";
+  if(!tools) return;
+  var addBtn=function(label, fn){ var b=document.createElement("button"); b.type="button"; b.className="quiet"; b.textContent=label; b.onclick=fn; tools.appendChild(b); };
+  addBtn("Rename", function(){ openWalletForm("rename", w); });
+  addBtn(w.share?"Unshare":"Share", function(){ shareWallet(w); });
+  if(w.share){
+    var link=document.createElement("a");
+    link.className="tap quiet"; link.href="/w/"+w.share; link.textContent="Open shared page";
+    tools.appendChild(link);
+  }
+  var delArmed=false;
+  var del=document.createElement("button");
+  del.type="button"; del.className="quiet"; del.textContent="Delete wallet";
+  del.onclick=function(){
+    if(!delArmed){ delArmed=true; del.textContent="Tap again to delete"; return; }
+    deleteWallet(w);
+  };
+  tools.appendChild(del);
+}
+function shareWallet(w){
+  signedIn().then(function(view){
+    if(!(view&&view.signedIn)){
+      var note=document.getElementById("wallet-note");
+      if(note) note.textContent="Sign in to share this wallet as its own page. The wallet stays private until you share it.";
+      return;
+    }
+    walletPost({action:w.share?"wallet-unshare":"wallet-share", wallet:w.id}).then(function(j){
+      if(j&&j.wallets) setWallets(j.wallets);
+      if(j&&j.collection) paint(j.collection, j.summary||summarise(j.collection)); else paintWalletBar();
+    }).catch(function(){});
+  });
+}
+function deleteWallet(w){
+  signedIn().then(function(view){
+    if(view&&view.signedIn){
+      walletPost({action:"wallet-delete", wallet:w.id}).then(function(j){
+        if(j&&j.wallets) setWallets(j.wallets);
+        activeWallet="";
+        if(j&&j.collection) paint(j.collection, j.summary||summarise(j.collection));
+      }).catch(function(){});
+      return;
+    }
+    wallets=wallets.filter(function(x){ return x.id!==w.id; });
+    saveLocalWallets();
+    var rows=localRows().map(function(r){
+      if(r && r.wallet===w.id){ var c={}; Object.keys(r).forEach(function(k){ c[k]=r[k]; }); c.wallet=""; return c; }
+      return r;
+    });
+    saveLocal(rows);
+    activeWallet="";
+    paint(rows, summarise(rows));
+  });
+}
+function moveItem(row, wallet){
+  signedIn().then(function(view){
+    if(view&&view.signedIn){
+      walletPost({action:"move", id:row.id, wallet:wallet}).then(function(j){
+        if(j&&j.wallets) setWallets(j.wallets);
+        if(j&&j.collection) paint(j.collection, j.summary||summarise(j.collection));
+      }).catch(function(){});
+      return;
+    }
+    var rows=localRows().map(function(r){
+      if(r && r.id===row.id){ var c={}; Object.keys(r).forEach(function(k){ c[k]=r[k]; }); c.wallet=wallet; c.sku=r.sku||r.id; return c; }
+      return r;
+    });
+    saveLocal(rows); paint(rows, summarise(rows));
+  });
+}
+function walletPickHtml(row){
+  if(!wallets.length) return "";
+  var cur=row.wallet||"";
+  var html="<label class=\\"wallet-pick\\">Wallet <select class=\\"wallet-move\\" aria-label=\\"Move to a wallet\\"><option value=\\"\\""+(cur===""?" selected":"")+">Main collection</option>";
+  wallets.forEach(function(w){ html+="<option value=\\""+esc(w.id)+"\\""+(cur===w.id?" selected":"")+">"+esc(w.name)+"</option>"; });
+  return html+"</select></label>";
+}
+var walletFormMode="create";
+var walletFormId="";
+function openWalletForm(mode, w){
+  walletFormMode=mode; walletFormId=w?w.id:"";
+  var form=document.getElementById("wallet-form");
+  if(!form) return;
+  form.hidden=false;
+  document.getElementById("wallet-name").value=w?w.name:"";
+  var kindSel=document.getElementById("wallet-kind");
+  if(kindSel){ kindSel.value=w?w.kind:"sell"; kindSel.disabled=mode==="rename"; }
+  document.getElementById("wallet-save").textContent=mode==="rename"?"Save name":"Create wallet";
+  var note=document.getElementById("wallet-form-note");
+  if(note) note.textContent="";
+  document.getElementById("wallet-name").focus();
+}
 function paint(rows, summary){
   rows = applyImports(rows||[]);
   var isPreview=!!(previewRows && rows===previewRows);
+  var fullRows=rows;
+  if(!isPreview){ allRows=rows; allSummary=summary; }
+  if(activeWallet && !isPreview){
+    rows=rows.filter(function(r){ return r && (r.wallet||"")===activeWallet; });
+    summary=summarise(rows);
+  }
   if(!isPreview && previewRows && rows.length) previewRows=null;
   shownRows=rows; shownSummary=summary;
   document.getElementById("skel").hidden=true;
+  var bootEl=document.getElementById("boot");
+  if(bootEl) bootEl.hidden=true;
+  paintWalletBar();
   var banner=document.getElementById("sample-banner");
   if(banner) banner.hidden=!isPreview;
   var total=document.getElementById("total");
@@ -1589,8 +2103,6 @@ function paint(rows, summary){
   winBox.appendChild(winChip("7D", w.d7));
   winBox.appendChild(winChip("30D", w.d30));
   winBox.appendChild(winChip("90D", w.d90));
-  var winNote=document.getElementById("windows-note");
-  if(winNote) winNote.textContent=rows.length?"Each window covers the priced items that have that window on file.":"";
   var movers=document.getElementById("movers");
   movers.innerHTML="";
   var waiting=false;
@@ -1603,7 +2115,9 @@ function paint(rows, summary){
     card.className="rowcard mover-card";
     var faceSrc=liveFace(row);
     var shape={ kind:row.kind==="sealed"?"sealed":"single", image:faceSrc, placeholder:!faceSrc };
-    card.innerHTML=artHtml(shape)+"<div><h3>"+esc(row.name)+"</h3><p>7D "+esc(pct)+". "+esc(money(row.price))+"</p><p class=\\"muted\\">"+esc(sourceLine(row))+"</p></div>";
+    card.innerHTML=artHtml(shape)+"<div><h3><a href=\\""+esc(row.href||"#")+"\\" data-view=\\""+esc(row.id)+"\\">"+esc(row.name)+"</a></h3><p>7D "+esc(pct)+". "+esc(money(row.price))+"</p><p class=\\"muted\\">"+esc(sourceLine(row))+"</p></div>";
+    var mlink=card.querySelector("[data-view]");
+    if(mlink) mlink.addEventListener("click", function(){ bumpView(row.id); });
     movers.appendChild(card);
   });
   if(waiting){
@@ -1637,12 +2151,16 @@ function paint(rows, summary){
     var srcHtml=Number(row.price)>0?"<p class=\\"muted hit-src\\">"+esc(sourceLine(row))+"</p>":"";
     var thinHtml=(typeof row.histPoints==="number" && row.histPoints>0 && row.histPoints<10)?"<p class=\\"thin-line\\">Thin history: "+row.histPoints+" day"+(row.histPoints===1?"":"s")+" of prices on file.</p>":"";
     var qty=Number(row.qty)>0?Number(row.qty):1;
-    card.innerHTML="<div class=\\"card-art\\">"+artHtml(shape)+"</div><div class=\\"card-main\\"><h3><a href=\\""+esc(row.href||"#")+"\\" data-view=\\""+esc(row.id)+"\\">"+esc(savedTitle||row.name)+"</a></h3><span hidden data-po-slot data-po-id=\\""+esc(row.id)+"\\" data-kind=\\""+kind+"\\" data-po-overflow=\\"1\\"></span><p><span class=\\"hit-tag\\">"+(kind==="sealed"?"Sealed":"Single")+"</span></p><p class=\\"hit-price\\">"+esc(priceBit)+" x "+qty+esc(cond)+"</p><p class=\\"hit-set\\">"+esc(row.set||"")+"</p>"+srcHtml+(listed?"<p class=\\"muted\\">"+esc(listed)+"</p>":"")+thinHtml+imp+"</div><div class=\\"card-foot\\"><div class=\\"qty-row\\"><span class=\\"muted\\">Qty</span><button type=\\"button\\" class=\\"quiet qbtn\\" data-act=\\"qminus\\" aria-label=\\"One less\\">&minus;</button><span class=\\"qnum\\">"+qty+"</span><button type=\\"button\\" class=\\"quiet qbtn\\" data-act=\\"qplus\\" aria-label=\\"One more\\">+</button></div><div class=\\"foot-row\\"><button type=\\"button\\" class=\\"quiet\\" data-act=\\"details\\" aria-expanded=\\"false\\">Details</button><button type=\\"button\\" class=\\"quiet\\" data-act=\\"remove\\">Remove</button></div><div class=\\"item-detail\\" hidden></div></div>";
+    card.innerHTML="<div class=\\"card-art\\">"+artHtml(shape)+"</div><div class=\\"card-main\\"><h3><a href=\\""+esc(row.href||"#")+"\\" data-view=\\""+esc(row.id)+"\\">"+esc(savedTitle||row.name)+"</a></h3><span hidden data-po-slot data-po-id=\\""+esc(row.id)+"\\" data-kind=\\""+kind+"\\" data-po-overflow=\\"1\\"></span><p><span class=\\"hit-tag\\">"+(kind==="sealed"?"Sealed":"Single")+"</span></p><p class=\\"hit-price\\">"+esc(priceBit)+" x "+qty+esc(cond)+"</p><p class=\\"hit-set\\">"+esc(row.set||"")+"</p>"+srcHtml+(listed?"<p class=\\"muted\\">"+esc(listed)+"</p>":"")+thinHtml+imp+"</div><div class=\\"card-foot\\"><div class=\\"qty-row\\"><span class=\\"muted\\">Qty</span><button type=\\"button\\" class=\\"quiet qbtn\\" data-act=\\"qminus\\" aria-label=\\"One less\\">&minus;</button><span class=\\"qnum\\">"+qty+"</span><button type=\\"button\\" class=\\"quiet qbtn\\" data-act=\\"qplus\\" aria-label=\\"One more\\">+</button></div><div class=\\"foot-row\\"><button type=\\"button\\" class=\\"quiet\\" data-act=\\"details\\" aria-expanded=\\"false\\">Details</button><button type=\\"button\\" class=\\"quiet\\" data-act=\\"remove\\">Remove</button></div><div class=\\"item-detail\\" hidden></div>"+walletPickHtml(row)+"</div>";
     card.querySelector("[data-act=\\"remove\\"]").onclick=function(){ remove(row.id); };
     card.querySelector("[data-act=\\"qminus\\"]").onclick=function(){ changeQty(row, -1); };
     card.querySelector("[data-act=\\"qplus\\"]").onclick=function(){ changeQty(row, 1); };
+    var moveSel=card.querySelector(".wallet-move");
+    if(moveSel) moveSel.onchange=function(){ moveItem(row, moveSel.value); };
     var detailBtn=card.querySelector("[data-act=\\"details\\"]");
     detailBtn.onclick=function(){ toggleDetail(card, row, detailBtn); };
+    var artEl=card.querySelector(".card-art");
+    if(artEl) artEl.addEventListener("click", function(){ detailBtn.click(); });
     card.querySelector("[data-view]").addEventListener("click", function(){ bumpView(row.id); });
     box.appendChild(card);
   });
@@ -1654,6 +2172,7 @@ function paint(rows, summary){
   }
   bindHitPhotos(box);
   bindHitPhotos(movers);
+  loadYourReads(rows);
   if(isPreview){
     paintSeries(rows);
     return;
@@ -1666,16 +2185,23 @@ function paint(rows, summary){
     // Images only. Prices come from the one server payload and never change
     // in this repaint; it only upgrades saved thumbnails once the image
     // index lands.
-    ensureLive().then(function(){ paint(rows, summary); });
+    ensureLive().then(function(){ paint(fullRows, allSummary); });
   }
 }
 function remove(id){
   forgetImport(id);
   signedIn().then(function(view){
     if(view && view.signedIn){
+      var prev=currentRows();
+      var next=prev.filter(function(row){ return row.id!==id; });
+      paint(next, summarise(next));
       fetch("/api/me",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:"remove",id:id})})
         .then(function(r){ return r.json(); })
-        .then(function(j){ if(j&&j.collection) paint(j.collection, j.summary); });
+        .then(function(j){
+          if(j&&j.collection){ saveOk(); paint(j.collection, j.summary); }
+          else { paint(prev, summarise(prev)); saveFailed(); }
+        })
+        .catch(function(){ paint(prev, summarise(prev)); saveFailed(); });
       return;
     }
     var rows=localRows().filter(function(row){ return row.id!==id; });
@@ -1684,6 +2210,8 @@ function remove(id){
 }
 function persistGoal(goal){
   state.goal=goal; saveGoal(goal); setGoalButtons(goal);
+  var panelH=document.getElementById("panel-h");
+  if(panelH) panelH.textContent=goal==="selling"?"Selling view":(goal==="growth"?"Growth view":"Collecting view");
   signedIn().then(function(view){
     if(!(view&&view.signedIn)) return;
     var prefs=loadBriefPrefs();
@@ -1821,39 +2349,6 @@ document.getElementById("csv-confirm").onclick=function(){
     });
   }).catch(function(){ document.getElementById("csv-note").textContent="Save failed."; });
 };
-function loadBriefEmailLocal(){
-  try { return JSON.parse(localStorage.getItem("catchem-brief-email")||"{}"); } catch(err){ return {}; }
-}
-function saveBriefEmailLocal(p){ try { localStorage.setItem("catchem-brief-email", JSON.stringify(p||{})); } catch(err) {} }
-function paintBriefEmailForm(prefs, armed){
-  var on=document.getElementById("brief-email-on");
-  var addr=document.getElementById("brief-email-addr");
-  var note=document.getElementById("brief-email-note");
-  if(!on||!addr) return;
-  on.checked=!!(prefs&&prefs.optIn);
-  if(prefs&&prefs.email) addr.value=prefs.email;
-  note.textContent=armed?"Digests can send when you are opted in.":"Digests are not sending yet. Your preference is saved for when they go live.";
-}
-document.getElementById("brief-email-save").onclick=function(){
-  var prefs={ optIn:document.getElementById("brief-email-on").checked, email:document.getElementById("brief-email-addr").value, goal:state.goal||"" };
-  saveBriefEmailLocal(prefs);
-  signedIn().then(function(view){
-    if(!(view&&view.signedIn)){
-      document.getElementById("brief-email-note").textContent="Saved. Sign in to keep it on the account.";
-      return;
-    }
-    fetch("/api/me",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:"brief-email",optIn:prefs.optIn,email:prefs.email,goal:prefs.goal})})
-      .then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); })
-      .then(function(res){ document.getElementById("brief-email-note").textContent=res.ok?"Email preference saved on the account.":(res.j.error||"Not saved."); })
-      .catch(function(){ document.getElementById("brief-email-note").textContent="Not saved."; });
-  });
-};
-paintBriefEmailForm(loadBriefEmailLocal(), false);
-fetch("/api/collection/brief-email").then(function(r){ return r.ok?r.json():null; }).then(function(j){
-  if(!j) return;
-  if(j.prefs) paintBriefEmailForm(j.prefs, !!j.armed);
-  else paintBriefEmailForm(loadBriefEmailLocal(), !!j.armed);
-}).catch(function(){});
 
 var catalogue=[];
 fetch("/data/feed/catalogue.json").then(function(r){ return r.ok?r.json():null; }).then(function(doc){
@@ -1866,7 +2361,6 @@ fetch("/data/feed/catalogue.json").then(function(r){ return r.ok?r.json():null; 
   state.catalogueReads=catalogue.filter(function(row){ return row && row.headline; }).map(function(row){
     return { id:row.sku, name:row.name, headline:row.headline, asOf:row.asOf||(doc&&doc.asOf)||"", source:"Catch'em read", href:row.kind==="sealed"?("/p/"+row.sku):("/c/"+row.sku) };
   });
-  paintGuidedHits("");
 }).catch(function(){});
 fetch("/data/sets.json").then(function(r){ return r.ok?r.json():null; }).then(function(doc){
   state.setIndex=Array.isArray(doc&&doc.sets)?doc.sets:[];
@@ -2048,7 +2542,7 @@ function runSearch(page, append){
   var gen=++searchGen;
   if(q.replace(/[^a-z0-9]+/gi,"").length<2){
     box.innerHTML="";
-    if(count) count.textContent="";
+    if(count) count.textContent=q.length?"Keep typing to search.":"";
     if(more) more.hidden=true;
     syncSearchUrl();
     return;
@@ -2056,6 +2550,9 @@ function runSearch(page, append){
   if(!append){
     box.innerHTML=skeletonHtml(3);
     if(count) count.textContent="Searching.";
+  } else if(more){
+    more.disabled=true;
+    more.textContent="Loading more.";
   }
   var ofEl=document.getElementById("hit-set");
   var of=ofEl&&ofEl.value||"";
@@ -2067,6 +2564,7 @@ function runSearch(page, append){
   fetch("/api/collection/search?"+params.toString()).then(function(r){ return r.json(); }).then(function(doc){
     if(gen!==searchGen) return;
     if(!doc||doc.ok===false){
+      if(more){ more.textContent="Show more"; more.disabled=false; }
       if(!append) box.innerHTML="<p class=\\"muted\\">Search is not available. Try again.</p>";
       if(count) count.textContent="";
       return;
@@ -2087,9 +2585,11 @@ function runSearch(page, append){
     var total=Number(doc.total)||0;
     if(count) count.textContent=total===1?"1 result":(total+" results");
     syncMore(doc);
+    if(more){ more.textContent="Show more"; more.disabled=false; }
     syncSearchUrl();
   }).catch(function(){
     if(gen!==searchGen) return;
+    if(more){ more.textContent="Show more"; more.disabled=false; }
     if(!append) box.innerHTML="<p class=\\"muted\\">Search is not available. Try again.</p>";
   });
 }
@@ -2151,13 +2651,39 @@ document.getElementById("add-form").onsubmit=function(ev){
     change7:found?found.change7:null, change30:found?found.change30:null, change90:found?found.change90:null,
     set:found?(found.set||""):(q.dataset.set||""), setSlug:found?(found.setSlug||""):(q.dataset.setSlug||""),
     num:found?(found.num||""):(q.dataset.num||""),
-    listings:found&&found.listings!=null?found.listings:null, listingsAsOf:found&&found.listingsAsOf?found.listingsAsOf:""
+    listings:found&&found.listings!=null?found.listings:null, listingsAsOf:found&&found.listingsAsOf?found.listingsAsOf:"",
+    href:(kind==="sealed"?"/p/":"/c/")+sku,
+    wallet:activeWallet
   };
+  var submitBtn=ev.target.querySelector("button[type=submit]");
   signedIn().then(function(view){
     if(view && view.signedIn){
+      var prev=currentRows();
+      var merged=prev.filter(function(item){ return item.id!==sku; });
+      merged.unshift(row);
+      paint(merged, summarise(merged));
+      if(submitBtn) submitBtn.disabled=true;
+      document.getElementById("add-note").textContent="Saving.";
       fetch("/api/me",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(Object.assign({action:"holding"}, row))})
         .then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); })
-        .then(function(res){ document.getElementById("add-note").textContent=res.ok?"Saved to the account.":(res.j.error||"Not saved."); if(res.ok) paint(res.j.collection, res.j.summary); });
+        .then(function(res){
+          if(submitBtn) submitBtn.disabled=false;
+          if(res.ok){
+            document.getElementById("add-note").textContent="Saved to the account.";
+            saveOk();
+            if(res.j.collection) paint(res.j.collection, res.j.summary);
+          } else {
+            paint(prev, summarise(prev));
+            saveFailed();
+            document.getElementById("add-note").textContent=(res.j&&res.j.error)||"That did not save. Check your connection and try again.";
+          }
+        })
+        .catch(function(){
+          if(submitBtn) submitBtn.disabled=false;
+          paint(prev, summarise(prev));
+          saveFailed();
+          document.getElementById("add-note").textContent="That did not save. Check your connection and try again.";
+        });
       return;
     }
     var rows=localRows().filter(function(item){ return item.id!==sku; });
@@ -2165,8 +2691,45 @@ document.getElementById("add-form").onsubmit=function(ev){
     document.getElementById("add-note").textContent="Saved.";
   });
 };
+var walletNewBtn=document.getElementById("wallet-new");
+if(walletNewBtn) walletNewBtn.onclick=function(){ openWalletForm("create", null); };
+var walletCancelBtn=document.getElementById("wallet-cancel");
+if(walletCancelBtn) walletCancelBtn.onclick=function(){ document.getElementById("wallet-form").hidden=true; };
+var walletFormEl=document.getElementById("wallet-form");
+if(walletFormEl) walletFormEl.onsubmit=function(ev){
+  ev.preventDefault();
+  var name=document.getElementById("wallet-name").value.replace(/\s+/g," ").trim().slice(0,40);
+  var note=document.getElementById("wallet-form-note");
+  if(!name){ if(note) note.textContent="Name the wallet first."; return; }
+  var kind=document.getElementById("wallet-kind").value==="sell"?"sell":"custom";
+  signedIn().then(function(view){
+    if(view&&view.signedIn){
+      var body=walletFormMode==="rename"?{action:"wallet-rename",wallet:walletFormId,name:name}:{action:"wallet-create",name:name,kind:kind};
+      walletPost(body).then(function(j){
+        if(j&&j.ok){
+          setWallets(j.wallets||[]);
+          walletFormEl.hidden=true;
+          if(walletFormMode==="create"&&j.wallets&&j.wallets.length) activeWallet=j.wallets[j.wallets.length-1].id;
+          if(j.collection) paint(j.collection, j.summary||summarise(j.collection)); else paintWalletBar();
+        } else if(note) note.textContent=(j&&j.error)||"Not saved.";
+      }).catch(function(){ if(note) note.textContent="Not saved."; });
+      return;
+    }
+    if(walletFormMode==="rename"){
+      wallets=wallets.map(function(x){ return x.id===walletFormId?{id:x.id,name:name,kind:x.kind,share:x.share}:x; });
+    } else {
+      var nid=slugWallet(name);
+      wallets=wallets.concat([{id:nid,name:name,kind:kind,share:""}]);
+      activeWallet=nid;
+    }
+    saveLocalWallets();
+    walletFormEl.hidden=true;
+    paint(allRows, allSummary||summarise(allRows));
+  });
+};
 function onboardDismissed(){ try { return localStorage.getItem("catchem-onboard")==="done"; } catch(err){ return false; } }
 function setOnboardDone(){ try { localStorage.setItem("catchem-onboard","done"); } catch(err){} }
+var guideSeen=false;
 function syncOnboard(rows){
   var box=document.getElementById("onboard");
   if(!box) return;
@@ -2174,8 +2737,13 @@ function syncOnboard(rows){
   var show=!onboardDismissed() && n<3;
   box.hidden=!show;
   paintGuidedProgress(n);
-  if(show) paintGuidedHits((document.getElementById("guided-q")||{}).value||"");
+  if(show) guideSeen=true;
+  else if(guideSeen && n>=3 && !onboardDismissed()) finishGuided(rows);
 }
+var guideSearchLink=document.getElementById("guide-to-search");
+if(guideSearchLink) guideSearchLink.addEventListener("click", function(){
+  setTimeout(function(){ var q=document.getElementById("q"); if(q) q.focus(); }, 60);
+});
 function paintGuidedProgress(n){
   var count=document.getElementById("guided-count");
   var fill=document.getElementById("guided-fill");
@@ -2201,12 +2769,18 @@ function saveHolding(row, opts){
   if(!row||!row.sku) return Promise.resolve(null);
   return signedIn().then(function(view){
     if(view && view.signedIn){
+      var prev=currentRows();
+      var merged=prev.filter(function(item){ return item.id!==row.sku; });
+      merged.unshift(row);
+      paint(merged, summarise(merged));
       return fetch("/api/me",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(Object.assign({action:"holding"}, row))})
         .then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); })
         .then(function(res){
-          if(res.ok && res.j && res.j.collection) paint(res.j.collection, res.j.summary||summarise(res.j.collection));
+          if(res.ok && res.j && res.j.collection){ saveOk(); paint(res.j.collection, res.j.summary||summarise(res.j.collection)); }
+          else { paint(prev, summarise(prev)); saveFailed(); }
           return res;
-        });
+        })
+        .catch(function(){ paint(prev, summarise(prev)); saveFailed(); return { ok:false, j:null }; });
     }
     var rows=localRows().filter(function(item){ return item.id!==row.sku; });
     rows.unshift(row); saveLocal(rows); paint(rows, summarise(rows));
@@ -2287,7 +2861,6 @@ function cheapestAddButton(gapRow, meta){
   return "<p><button type=\\"button\\" class=\\"tap\\" data-add-cheap=\\""+esc(gapRow.id)+"\\" aria-label=\\""+esc(aria)+"\\">"+esc(label)+"</button></p><p class=\\"muted\\">"+esc(gapRow.name||"")+(gapRow.printing?" · "+esc(gapRow.printing):"")+". Source "+esc(srcLabel)+(when?", "+when:"")+".</p>";
 }
 var SAMPLE_SKUS=["tcgcsv-42402","tcgcsv-250320","tcgcsv-250332","tcgcsv-223073"];
-var POPULAR_SKUS=["tcgcsv-42402","tcgcsv-250320","tcgcsv-250332","tcgcsv-223073","tcgcsv-45214","tcgcsv-85564","tcgcsv-232082","tcgcsv-47947"];
 function sampleHoldings(){
   var bySku={};
   catalogue.forEach(function(row){ if(row&&row.sku) bySku[row.sku]=row; });
@@ -2297,88 +2870,6 @@ function sampleHoldings(){
     return holdingFromCat(hit);
   }).filter(Boolean);
 }
-function guidedSuggest(q){
-  var query=String(q||"").trim().toLowerCase();
-  var owned={};
-  (state.rows||localRows()).forEach(function(r){ if(r&&r.id) owned[r.id]=1; });
-  var views=loadViews();
-  var scored=[];
-  catalogue.forEach(function(row){
-    if(!row||!row.sku||owned[row.sku]) return;
-    if(row.kind==="sealed") return;
-    var name=String(row.name||"").toLowerCase();
-    var sku=String(row.sku||"");
-    if(query){
-      if(name.indexOf(query)<0 && sku!==query) return;
-    }
-    var score=0;
-    if(POPULAR_SKUS.indexOf(sku)>=0) score+=50;
-    if(Number(views[sku])>0) score+=20+Math.min(20, Number(views[sku]));
-    if(Number.isFinite(Number(row.change7))) score+=Math.min(15, Math.abs(Number(row.change7))/2);
-    if(Number(row.price)>0 && Number(row.price)<40) score+=5;
-    if(!query && score<=0) return;
-    scored.push({ row:row, score:score, name:name });
-  });
-  if(!query){
-    scored.sort(function(a,b){ return b.score-a.score || a.name.localeCompare(b.name); });
-    return scored.slice(0,6).map(function(x){ return x.row; });
-  }
-  scored.sort(function(a,b){ return b.score-a.score || a.name.localeCompare(b.name); });
-  return scored.slice(0,6).map(function(x){ return x.row; });
-}
-function paintGuidedHits(q){
-  var box=document.getElementById("guided-hits");
-  if(!box) return;
-  box.innerHTML="";
-  var onboard=document.getElementById("onboard");
-  if(onboard && onboard.hidden) return;
-  var query=String(q||"").trim();
-  if(query.length>=2){ paintGuidedRemote(query); return; }
-  var rows=guidedSuggest("");
-  if(!rows.length){
-    box.innerHTML="<p class=\\"muted\\">Suggestions appear when the list is on file.</p>";
-    return;
-  }
-  rows.forEach(function(row){ box.appendChild(hitButton(fromCat(row), function(){ addGuidedCard(row); })); });
-  bindHitPhotos(box);
-}
-function fromCat(row){
-  var id=String(row&&(row.sku||row.id)||"");
-  var m=id.match(/tcgcsv-(\\d+)/);
-  var setName=String(row&&row.set||"").trim();
-  return {
-    id:id, sku:id, name:row&&row.name||"", set:setName, num:row&&row.num||"",
-    kind:row&&row.kind==="sealed"?"sealed":"single",
-    price:row?row.price:null, source:"TCGplayer market", date:row&&row.asOf||"",
-    image:m?"/api/card-img?pid="+m[1]:"", placeholder:!m
-  };
-}
-function paintGuidedRemote(q){
-  var box=document.getElementById("guided-hits");
-  if(!box) return;
-  box.innerHTML=skeletonHtml(3);
-  var params=new URLSearchParams();
-  params.set("q", q);
-  params.set("page", "1");
-  fetch("/api/collection/search?"+params.toString()).then(function(r){ return r.json(); }).then(function(doc){
-    var field=document.getElementById("guided-q");
-    if(field && field.value.trim()!==q) return;
-    box.innerHTML="";
-    var hits=(doc&&doc.hits)||[];
-    if(!hits.length){ box.innerHTML="<p class=\\"muted\\">No match on file. Try another name.</p>"; return; }
-    hits.slice(0,6).forEach(function(row){
-      var cat={ sku:row.id, name:row.name, set:row.set, num:row.num, kind:row.kind, price:row.price, asOf:row.date, setSlug:"" };
-      box.appendChild(hitButton(row, function(){ addGuidedCard(cat); }));
-    });
-    bindHitPhotos(box);
-    if((Number(doc.total)||0)>6){
-      var note=document.createElement("p");
-      note.className="muted";
-      note.textContent=doc.total+" results. The add box below lists them 25 at a time.";
-      box.appendChild(note);
-    }
-  }).catch(function(){ box.innerHTML="<p class=\\"muted\\">Search is not available. Try again.</p>"; });
-}
 function finishGuided(rows){
   setOnboardDone();
   syncOnboard(rows||[]);
@@ -2387,21 +2878,6 @@ function finishGuided(rows){
   maybeCelebrate(rows||[]);
   var score=document.getElementById("score-line");
   if(score){ try { score.scrollIntoView({ behavior:(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)?"auto":"smooth", block:"nearest" }); } catch(err){} }
-}
-function addGuidedCard(catRow){
-  var row=holdingFromCat(catRow);
-  if(!row) return;
-  if(!state.goal){ state.goal="collecting"; saveGoal("collecting"); }
-  var note=document.getElementById("onboard-note");
-  saveHolding(row).then(function(res){
-    if(!(res&&res.ok)){ if(note) note.textContent="Could not save that card."; return; }
-    var rows=(res.j&&res.j.collection)||localRows();
-    var n=rows.length;
-    paintGuidedProgress(n);
-    if(note) note.textContent=n>=3 ? "Three on file." : ("Saved "+(row.name||"card")+". "+n+" of 3.");
-    if(n>=3) finishGuided(rows);
-    else paintGuidedHits((document.getElementById("guided-q")||{}).value||"");
-  }).catch(function(){ if(note) note.textContent="Could not save that card."; });
 }
 function loadSample(){
   var rows=sampleHoldings();
@@ -2436,11 +2912,6 @@ function maybeCelebrate(rows){
   el.textContent="Nice. "+rows.length+" item"+(rows.length===1?"":"s")+" on file. Your Morning Brief is ready.";
   el.className="celebrate is-on";
 }
-var guidedQ=document.getElementById("guided-q");
-if(guidedQ){
-  guidedQ.oninput=function(){ paintGuidedHits(guidedQ.value); };
-  guidedQ.onfocus=function(){ paintGuidedHits(guidedQ.value); };
-}
 var savedSort=document.getElementById("saved-sort");
 if(savedSort){
   savedSort.value=savedSortKey();
@@ -2468,8 +2939,8 @@ document.querySelectorAll("[data-kfilter]").forEach(function(btn){
   btn.onclick=function(){
     kindFilter=btn.getAttribute("data-kfilter")||"all";
     document.querySelectorAll("[data-kfilter]").forEach(function(b){ b.setAttribute("aria-pressed", b===btn?"true":"false"); });
-    var rows=shownRows.length?shownRows:(previewRows||localRows());
-    paint(rows, shownSummary||summarise(rows));
+    var rows=allRows.length?allRows:(previewRows||localRows());
+    paint(rows, allSummary||summarise(rows));
   };
 });
 document.querySelectorAll("[data-range]").forEach(function(btn){
@@ -2480,6 +2951,8 @@ document.querySelectorAll("[data-range]").forEach(function(btn){
     drawChart();
   };
 });
+var chartRetryBtn=document.getElementById("chart-retry");
+if(chartRetryBtn) chartRetryBtn.onclick=function(){ paintSeries(currentRows()); };
 var sampleHide=document.getElementById("sample-hide");
 if(sampleHide) sampleHide.onclick=function(){
   previewRows=null;
@@ -2493,25 +2966,50 @@ if(sampleBtn) sampleBtn.onclick=function(){ loadSample(); };
 var skipBtn=document.getElementById("onboard-skip");
 if(skipBtn) skipBtn.onclick=function(){ setOnboardDone(); syncOnboard(state.rows||[]); var note=document.getElementById("onboard-note"); if(note) note.textContent="Guide hidden. Add a card or sealed product any time."; };
 syncOnboard([]);
-signedIn().then(function(view){
-  var prompt=document.getElementById("sign-picks");
-  if(prompt) prompt.hidden=!!(view && view.signedIn);
-  if(view && view.signedIn){
-    var local=localRows();
-    var start=local.length?fetch("/api/me",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:"merge",rows:local})}):fetch("/api/me");
-    start.then(function(r){ return r.json(); }).then(function(j){
-      if(j && j.prefs && j.prefs.goal){ state.goal=j.prefs.goal; saveGoal(j.prefs.goal); }
-      if(j && j.prefs){ saveBriefPrefs({ pinned:j.prefs.briefPinned||[], hidden:j.prefs.briefHidden||[] }); }
-      if(j && j.collection && j.collection.length){ try { localStorage.setItem("catchem-collection","[]"); } catch(err) {} paint(j.collection, j.summary||summarise(j.collection)); }
-      else if(j && j.collection){ startPreview(); }
-      else document.getElementById("skel").hidden=true;
-    }).catch(function(){ document.getElementById("skel").hidden=true; });
-    return;
-  }
-  var rows=localRows();
-  if(rows.length) paint(rows, summarise(rows));
-  else startPreview();
-});
+function bootFail(){
+  var skel=document.getElementById("skel");
+  if(skel) skel.hidden=true;
+  var boot=document.getElementById("boot");
+  if(!boot) return;
+  boot.hidden=false;
+  boot.innerHTML="";
+  var p=document.createElement("p");
+  p.textContent="Your collection could not load. Check your connection and try again.";
+  boot.appendChild(p);
+  var btn=document.createElement("button");
+  btn.type="button";
+  btn.textContent="Retry";
+  btn.onclick=function(){ bootCollection(); };
+  boot.appendChild(btn);
+}
+function bootCollection(){
+  var boot=document.getElementById("boot");
+  if(boot){ boot.hidden=false; boot.innerHTML="<p>Loading your collection.</p>"; }
+  var skel=document.getElementById("skel");
+  if(skel) skel.hidden=false;
+  signedIn().then(function(view){
+    var prompt=document.getElementById("sign-picks");
+    if(prompt) prompt.hidden=!!(view && view.signedIn);
+    if(view && view.signedIn){
+      var local=localRows();
+      var start=local.length?fetch("/api/me",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:"merge",rows:local,wallets:localWallets()} )}):fetch("/api/me");
+      start.then(function(r){ return r.json(); }).then(function(j){
+        if(j && j.prefs && j.prefs.goal){ state.goal=j.prefs.goal; saveGoal(j.prefs.goal); }
+        if(j && j.prefs){ saveBriefPrefs({ pinned:j.prefs.briefPinned||[], hidden:j.prefs.briefHidden||[] }); }
+        if(j && j.wallets) setWallets(j.wallets);
+        if(j && j.collection && j.collection.length){ try { localStorage.setItem("catchem-collection","[]"); } catch(err) {} paint(j.collection, j.summary||summarise(j.collection)); }
+        else if(j && j.collection){ startPreview(); }
+        else bootFail();
+      }).catch(function(){ bootFail(); });
+      return;
+    }
+    setWallets(localWallets());
+    var rows=localRows();
+    if(rows.length) paint(rows, summarise(rows));
+    else startPreview();
+  });
+}
+bootCollection();
 `;
 
 const ALERT_JS = `

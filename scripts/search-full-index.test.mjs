@@ -72,9 +72,13 @@ const settle = async () => { for (let i = 0; i < 40; i++) await new Promise((r) 
   const page = renderSearch({});
   const script = (page.match(/<script type="module">([\s\S]*?)<\/script>/) || ["", ""])[1];
   t("search page script found", script.length > 1000);
+  t("search page has one filter system: no art chips row", !page.includes('id="art-chips"'));
+  t("search filter keeps the art values in the one select", ["Textured or Etched", "Holo", "Regular"].every((v) => page.includes('<option value="' + v + '">')));
+  t("search rows carry the price source line", script.includes("TCGplayer market, ") && script.includes("date not on file"));
+  t("search rows never sit in a checking state", !script.includes("Price being checked"));
   for (const [q, want] of [["215/203", "Umbreon VMAX"], ["Evolving Skies", "Umbreon VMAX"], ["151", "Mew ex"]]) {
     const log = [];
-    const { byId, document } = fakeDom(["q", "vtag", "list", "meta", "finder", "art-chips", "sugg"]);
+    const { byId, document } = fakeDom(["q", "vtag", "list", "meta", "finder", "sugg"]);
     const ctx = {
       document, fetch: fakeFetch(log), setTimeout, clearTimeout, console, Promise, URLSearchParams,
       location: { href: "/search", search: "?q=" + encodeURIComponent(q) },
@@ -103,7 +107,7 @@ console.log("search full index ok");
   const page = renderSearch({});
   const script = (page.match(/<script type="module">([\s\S]*?)<\/script>/) || ["", ""])[1];
   const log = [];
-  const ids = ["q", "vtag", "list", "meta", "finder", "art-chips", "sugg"];
+  const ids = ["q", "vtag", "list", "meta", "finder", "sugg"];
   const { byId, document } = fakeDom(ids);
   let html = "";
   Object.defineProperty(byId.list, "innerHTML", {

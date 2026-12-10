@@ -102,7 +102,7 @@ const accountBody = await accountRes.json();
 t("the holdings response has no import price", accountRes.status === 200 && accountBody.holdings.some((row) => row.id === "tcgcsv-1") && !JSON.stringify(accountBody).includes("118") && !JSON.stringify(accountBody).includes("importValue"));
 
 const page = renderCollection("stamp");
-t("the public collection page offers paste and does not print an import price", page.includes("Paste your own rows") && page.includes("catchem-import-values") && page.includes("your-import") && page.includes("About these prices") && !page.includes("Your import, $"));
+t("the public collection page offers paste and does not print an import price", page.includes("Paste your own rows") && page.includes("catchem-import-values") && page.includes("your-import") && !page.includes("Your import, $"));
 t("collection source does not name a blocked source", !memberSrc.includes("Collectr") && !memberSrc.includes("Shiny") && memberSrc.includes("Saved in this browser.") && !memberSrc.includes("rows on this device"));
 t("parser does not fetch", !/\bfetch\s*\(/.test(src));
 
