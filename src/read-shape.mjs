@@ -157,6 +157,68 @@ function marketOf(row) {
   return { priced, up, down, flat, mid, unread, rest, start: dayOf(r.start), end: dayOf(r.end) };
 }
 
+// The split of a receipt as shares, for the distribution face on
+// aggregate reads (a group of cards, no single product picture). Two
+// shapes: the full market receipt (up / down / barely moved, plus the
+// middle band when it is on the receipt), drawn as shares of the
+// counted total; or an up/down-only receipt, drawn as a split of the
+// counted moves and captioned that way. A percent is always shown.
+function distOf(row) {
+  const seg = (n, total, label, color) => ({ n, label, color, pct: Math.round((n / total) * 1000) / 10 });
+  const m = marketOf(row);
+  if (m && !m.broken && m.priced > 0) {
+    const segs = [
+      seg(m.up, m.priced, "Up", "#0B7A43"),
+      seg(m.down, m.priced, "Down", "#C2261D"),
+      seg(m.flat, m.priced, "Barely moved", "#FFD23F"),
+    ];
+    if (m.mid) segs.push(seg(m.mid, m.priced, "In the middle", "#161616"));
+    return { segs: segs.filter((s) => s.n > 0), total: m.priced, movesOnly: false };
+  }
+  const r = row && row.receipt;
+  if (r) {
+    const up = intOf(r.up);
+    const down = intOf(r.down);
+    if (up != null && down != null && up + down > 0) {
+      const total = up + down;
+      const segs = [seg(up, total, "Up", "#0B7A43"), seg(down, total, "Down", "#C2261D")].filter((s) => s.n > 0);
+      return { segs, total, movesOnly: true };
+    }
+  }
+  return null;
+}
+
+// The top movers a breadth read carries (added by the generator):
+// each with its own picture and percent move. At most three show.
+function moversOf(row) {
+  const list = row && Array.isArray(row.movers) ? row.movers : [];
+  const out = [];
+  for (const m of list) {
+    if (!m || typeof m !== "object") continue;
+    const image = isCutout(m.image);
+    const pct = Number(m.pctChange);
+    if (!image || !Number.isFinite(pct)) continue;
+    out.push({ name: one(m.name) || "Mover", image, pct });
+    if (out.length === 3) break;
+  }
+  return out;
+}
+
+function distHtml(dist, cls) {
+  const bars = dist.segs.map((s) => `<i style="width:${s.pct}%;background:${s.color}"></i>`).join("");
+  const legend = dist.segs.map((s) => `<li><span class="rs-dist-dot" style="background:${s.color}"></span>${esc(s.label)} ${esc(String(s.pct))}%</li>`).join("");
+  const cap = dist.movesOnly ? `<figcaption>of the counted moves</figcaption>` : "";
+  return `<figure class="${cls}"><div class="rs-dist-bar">${bars}</div><ul class="rs-dist-legend">${legend}</ul>${cap}</figure>`;
+}
+
+function moversHtml(movers) {
+  const items = movers.map((m) => {
+    const pct = `${m.pct > 0 ? "+" : ""}${Math.round(m.pct * 10) / 10}%`;
+    return `<figure><img alt="" src="${esc(m.image)}"><figcaption>${esc(pct)}</figcaption></figure>`;
+  }).join("");
+  return `<div class="rs-movers">${items}</div>`;
+}
+
 // Supply on the read itself: a listings receipt (listings reads), a
 // listings object (product style rows), or the tail of the listings
 // tile series. When the read carries none of these, the item's own
@@ -495,7 +557,7 @@ export function recallChoicesFor(row, level, nums) {
 
 export function lessonPath(rows, id) {
   const list = (Array.isArray(rows) ? rows : []).filter((row) => row && row.id && learningType(row));
-  if (!list.length) return { items: [], index: -1, total: 0, next: null };
+  if (!list.length) return { items: [], index: -1, total: 0, next: null, prev: null };
   let at = list.findIndex((row) => String(row.id) === String(id));
   if (at < 0) at = 0;
   const size = list.length >= 5 ? 5 : list.length >= 3 ? list.length : list.length;
@@ -504,7 +566,8 @@ export function lessonPath(rows, id) {
   const items = list.slice(start, start + width);
   const index = items.findIndex((row) => String(row.id) === String(id));
   const next = index >= 0 && index < items.length - 1 ? items[index + 1] : null;
-  return { items, index, total: items.length, next };
+  const prev = index > 0 ? items[index - 1] : null;
+  return { items, index, total: items.length, next, prev };
 }
 
 export function shapeRead(row, level = "beginner", ctx = {}) {
@@ -517,6 +580,8 @@ export function shapeRead(row, level = "beginner", ctx = {}) {
     level: use,
     type: learningType(row) || "read",
     image,
+    dist: distOf(row || {}),
+    movers: moversOf(row || {}),
     siteMark,
     tileName: image || siteMark ? "" : nameOf(row),
     plain: plainFor(row),
@@ -613,7 +678,7 @@ function numbersPanel(shape, row, item) {
   const cells = [];
   const cell = (k, v) => `<div class="rs-cell"><span class="rs-cell-k">${esc(k)}</span><span class="rs-cell-v">${esc(v)}</span></div>`;
   const l = listingsOf(row, item);
-  cells.push(cell("Listings counted", l ? `${l.n} on ${spoken(l.date)}` : "Not on file"));
+  cells.push(cell("Listings available", l ? `${l.n} on ${spoken(l.date)}` : "Not on file"));
   const s = soldOf(row, item);
   if (s) cells.push(cell("eBay sold", `${s.n} comps counted${s.median ? `, median ${s.median}` : ""}, ${spoken(s.date)}`));
   cells.push(cell("Source", source || "Not on file"));
@@ -640,7 +705,7 @@ export function readStripHtml(row) {
   const s = seriesOf(row);
   if (s.price.length < 2) return "";
   const layers = [{ key: "price", label: "Price", color: "#161616", dash: "", values: s.price, last: money(s.price[s.price.length - 1]) }];
-  if (s.listings.length >= 2) layers.push({ key: "listings", label: "Listings counted", color: "#FFD23F", dash: "6 4", values: s.listings, last: String(s.listings[s.listings.length - 1]) });
+  if (s.listings.length >= 2) layers.push({ key: "listings", label: "Listings available", color: "#FFD23F", dash: "6 4", values: s.listings, last: String(s.listings[s.listings.length - 1]) });
   if (s.sold.length >= 2) layers.push({ key: "sold", label: "eBay sold", color: "#0B7A43", dash: "", values: s.sold, last: String(s.sold[s.sold.length - 1]) });
   if (layers.length < 2) return "";
   const W = 320;
@@ -664,11 +729,17 @@ function block(title, body) {
 }
 
 function face(shape) {
-  if (shape.siteMark) {
-    return `<figure class="em-guide"><img src="/img/em/em-cutout-face.png" alt="" width="117" height="142"></figure>`;
-  }
   if (shape.image) {
     return `<img class="rs-face" alt="" src="${esc(shape.image)}" onerror="this.hidden=true;var t=this.nextElementSibling;if(t)t.hidden=false"><div class="rs-tile" hidden>${esc(shape.name)}</div>`;
+  }
+  if (shape.movers && shape.movers.length) {
+    return moversHtml(shape.movers);
+  }
+  if (shape.dist) {
+    return distHtml(shape.dist, "rs-dist");
+  }
+  if (shape.siteMark) {
+    return `<figure class="em-guide"><img src="/img/em/em-cutout-face.png" alt="" width="117" height="142"></figure>`;
   }
   return `<div class="rs-tile">${esc(shape.tileName || shape.name)}</div>`;
 }
@@ -700,6 +771,16 @@ const SHAPE_CSS = `
 .em-guide{margin:0;width:117px;height:142px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;border-radius:18px;background:#F7F5F0}
 .em-guide img{width:117px;height:142px;object-fit:contain;background:transparent;display:block}
 .rs-tile{box-sizing:border-box;width:min(220px,100%);min-height:120px;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;border-radius:16px;background:#FFD23F;color:#161616;font:700 18px/1.2 var(--sans,Inter,sans-serif)}
+.rs-dist{margin:0;width:min(320px,100%)}
+.rs-dist-bar{display:flex;height:18px;border-radius:999px;overflow:hidden;background:#F7F5F0}
+.rs-dist-bar i{display:block;height:100%}
+.rs-dist-legend{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:2px;font:600 13px/1.35 var(--sans,Inter,sans-serif)}
+.rs-dist-dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.rs-dist figcaption{margin:6px 0 0;font:500 13px/1.35 var(--sans,Inter,sans-serif)}
+.rs-movers{display:flex;gap:8px;width:min(320px,100%)}
+.rs-movers figure{margin:0;flex:1 1 0;min-width:0}
+.rs-movers img{width:100%;height:auto;display:block;border-radius:10px;background:transparent}
+.rs-movers figcaption{text-align:center;font:700 13px/1.3 var(--sans,Inter,sans-serif);font-variant-numeric:tabular-nums;margin-top:4px}
 .rs-plain,.rs-teach,.rs-recall,.rs-pos{margin:0;overflow-wrap:anywhere;max-width:100%}
 .rs-k{font-weight:700}
 .rs-block{background:#F7F5F0;border-radius:14px;padding:12px 14px;min-width:0}
@@ -744,7 +825,7 @@ const SHAPE_CSS = `
 .rs-answer[hidden]{display:none}
 .rs-path{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .rs-pos{font-weight:700}
-.rs-next,.rs-save button{min-height:44px;padding:0 16px;border-radius:999px;border:0;background:#FFD23F;color:#161616;font:600 15px/1 var(--sans,Inter,sans-serif);text-decoration:none;display:inline-flex;align-items:center;cursor:pointer}
+.rs-prev,.rs-next,.rs-save button{min-height:44px;padding:0 16px;border-radius:999px;border:0;background:#FFD23F;color:#161616;font:600 15px/1 var(--sans,Inter,sans-serif);text-decoration:none;display:inline-flex;align-items:center;cursor:pointer}
 .rs-save{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .rs-save p{margin:0;flex:1 1 100%;overflow-wrap:anywhere}
 `.trim();
@@ -844,6 +925,9 @@ export function renderReadShape(row, ctx = {}) {
   const next = path.next && path.next.id
     ? `<a class="rs-next" href="/feed/r/${encodeURIComponent(readSlug(path.next))}">Next read</a>`
     : `<a class="rs-next" href="/feed?v=learning">Next read</a>`;
+  const prev = path.prev && path.prev.id
+    ? `<a class="rs-prev" href="/feed/r/${encodeURIComponent(readSlug(path.prev))}">Previous read</a>`
+    : `<a class="rs-prev" href="/feed">Previous read</a>`;
   const teach = `<div class="rs-teachstrip"><p class="rs-teach"><a href="/feed?v=learning">Want to learn this? Open Learning, one short lesson at a time,</a> <a href="${path.next && path.next.id ? "/feed/r/" + encodeURIComponent(readSlug(path.next)) : "/feed?v=learning"}">Teach me</a> if you want more.</p></div>`;
   // The visible sentence, links included, must still read as TEACH_LINE.
   const depths = LEVELS.map((level) => {
@@ -864,7 +948,7 @@ export function renderReadShape(row, ctx = {}) {
     return `<button type="button" data-level="${level}" aria-pressed="${level === "beginner" ? "true" : "false"}">${label}</button>`;
   }).join("");
   const signals = ctx.signalHtml ? `<div class="rs-signals">${ctx.signalHtml}</div>` : "";
-  return `<article id="read-shape" class="rs-shape" data-read-shape="1" data-level="beginner" data-id="${esc(base.id)}" data-sku="${esc(base.sku)}" data-name="${esc(base.name)}"><style>${SHAPE_CSS}</style><div class="rs-levels" role="group" aria-label="Level">${switches}</div>${pwHtml}<div class="rs-side">${face(base)}${numbersPanel(base, row, ctx.item)}${signals}</div><div class="rs-main"><p class="rs-plain"><span class="rs-k">In plain words:</span> ${esc(base.plain)}</p>${readChartHtml(row && row.chart, row)}${readStripHtml(row)}${depths}<div class="rs-path">${pos ? `<p class="rs-pos">${esc(pos)}</p>` : ""}${next}</div><div class="rs-save"><p>Save to your collection. A calm return in 1, 3, or 7 days.</p><button type="button" data-return="1">1 day</button><button type="button" data-return="3">3 days</button><button type="button" data-return="7">7 days</button><p data-save-note></p></div>${teach}${recalls}</div><script>${SHAPE_JS}</script></article>`;
+  return `<article id="read-shape" class="rs-shape" data-read-shape="1" data-level="beginner" data-id="${esc(base.id)}" data-sku="${esc(base.sku)}" data-name="${esc(base.name)}"><style>${SHAPE_CSS}</style><div class="rs-levels" role="group" aria-label="Level">${switches}</div>${pwHtml}<div class="rs-side">${face(base)}${numbersPanel(base, row, ctx.item)}${signals}</div><div class="rs-main"><p class="rs-plain"><span class="rs-k">In plain words:</span> ${esc(base.plain)}</p>${readChartHtml(row && row.chart, row)}${readStripHtml(row)}${depths}<div class="rs-path">${prev}${pos ? `<p class="rs-pos">${esc(pos)}</p>` : ""}${next}</div><div class="rs-save"><p>Save to your collection. A calm return in 1, 3, or 7 days.</p><button type="button" data-return="1">1 day</button><button type="button" data-return="3">3 days</button><button type="button" data-return="7">7 days</button><p data-save-note></p></div>${teach}${recalls}</div><script>${SHAPE_JS}</script></article>`;
 }
 
 // The chip row on a feed card face: the pathway when the read carries
@@ -886,9 +970,13 @@ export function learningListCard(row) {
   const title = parts ? parts.name : raw;
   const href = row.id ? `/feed/r/${encodeURIComponent(readSlug(row))}` : "";
   const image = isCutout(row.image);
+  const dist = image ? null : distOf(row);
+  const distPic = dist
+    ? `<div style="width:84px;flex:none;align-self:center" role="img" aria-label="How the counted cards split"><div style="display:flex;height:16px;border-radius:999px;overflow:hidden;background:#F7F5F0">${dist.segs.map((s) => `<i style="display:block;height:100%;width:${s.pct}%;background:${s.color}"></i>`).join("")}</div></div>`
+    : "";
   const pic = image
     ? `<img class="fv-thumb" alt="" width="84" height="116" src="${esc(image)}">`
-    : `<div class="rs-tile" style="width:84px;min-height:116px;flex:none">${esc(nameOf(row))}</div>`;
+    : distPic || `<div class="rs-tile" style="width:84px;min-height:116px;flex:none">${esc(nameOf(row))}</div>`;
   const head = href ? `<h2><a href="${esc(href)}">${esc(title)}</a></h2>` : `<h2>${esc(title)}</h2>`;
   const setLine = parts ? `<p class="fv-set">${esc(parts.setLine)}</p>` : "";
   const blurb = parts ? parts.sentence : plainFor(row);
@@ -926,7 +1014,7 @@ export function scoreRead(row, ctx = {}) {
   const shapes = LEVELS.map((level) => shapeRead(row, level, ctx));
   const numbers = shapes[0].numbers.join("\n");
   if (!shapes.every((s) => s.numbers.join("\n") === numbers)) miss.push("numbers");
-  if (!html.includes('class="rs-face"') && !html.includes('class="rs-tile"') && !html.includes('class="em-guide"')) miss.push("image");
+  if (!html.includes('class="rs-face"') && !html.includes('class="rs-tile"') && !html.includes('class="em-guide"') && !html.includes('class="rs-dist"') && !html.includes('class="rs-movers"')) miss.push("image");
   if (!html.includes("In plain words:")) miss.push("plain");
   if (!html.includes("1 The numbers") || !html.includes("2 What this means") || !html.includes("3 The example")) miss.push("blocks");
   if (shapes.some((s) => s.numbers.length > 3 || s.meaning.length > 3 || s.example.length > 3 || s.numbers.length < 1)) miss.push("lines");

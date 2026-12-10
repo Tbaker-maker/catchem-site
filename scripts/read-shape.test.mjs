@@ -1,7 +1,7 @@
 // Read shape: 8 structural points, three levels, Learning filter, wrapping chips.
 import { readFileSync } from "node:fs";
 import { renderFeed } from "../src/ui.mjs";
-import { rowsForView, switcherHtml } from "../src/feed-views.mjs";
+import { rowsForView, switcherHtml, viewListHtml } from "../src/feed-views.mjs";
 import { learningType, lessonPath, readSlug as readSlugOf, renderReadShape, scoreRead, shapeRead, TEACH_LINE, textOf } from "../src/read-shape.mjs";
 
 let fail = 0;
@@ -57,7 +57,9 @@ for (const row of [move, grading, market, destruction, lesson, fact]) {
 
 t("numbers box is the same at every level", ["beginner", "novice", "advanced"].map((level) => shapeRead(move, level, { rows }).numbers.join("|")).every((line, _, all) => line === all[0]));
 
-t("Learning keeps only the five types", rowsForView(rows, "learning").map((r) => r.id).join() === "deep-printings-sample,grade-sample,breadth-sample,pack-sample,lesson-sample");
+t("Learning keeps only real learning rows, never other views' reads", rowsForView(rows, "learning").map((r) => r.id).join() === "lesson-sample");
+t("an empty Learning view says what belongs there", viewListHtml([move, grading], "learning").includes("Learning reads teach the numbers behind the prices. The first ones are on the way."));
+t("a zero-count view gets no pill", !switcherHtml({ learning: { count: 0, ship: true } }, "top").includes('data-feed-view="learning"'));
 t("a partial destruction read is not a destruction lesson", learningType({ id: "x", destruction: { floor: 4 } }) === "");
 t("the switcher lists Learning", switcherHtml({}, "learning").includes(">Learning<") && switcherHtml({}, "top").includes('href="/feed?v=learning"'));
 
@@ -69,10 +71,13 @@ t("shape order ends with the teach line, then the recall", body.indexOf("1 The n
 t("the take line is not on the read", !html.includes("A take is our read") && !body.includes("A take is our read") && !html.includes("rs-take"));
 t("beginner is the default", html.includes('data-level="beginner" aria-pressed="true"'));
 t("a printing spread does not print the stray percent", !html.includes("99999") && !html.includes("Up "));
-t("a site mark is one paper guide, not a yellow tile", renderReadShape(market, { rows }).includes('class="em-guide"') && renderReadShape(market, { rows }).includes("background:#F7F5F0") && !renderReadShape(market, { rows }).includes('class="rs-tile"') && !renderReadShape(market, { rows }).includes('class="rs-face"') && (renderReadShape(market, { rows }).match(/class="em-guide"/g) || []).length === 1);
+t("a market read with a site mark shows its split, not a tile or a guide", renderReadShape(market, { rows }).includes('class="rs-dist"') && !renderReadShape(market, { rows }).includes('class="em-guide"') && !renderReadShape(market, { rows }).includes('class="rs-tile"') && !renderReadShape(market, { rows }).includes('class="rs-face"'));
+const bareMark = { id: "mark-sample", name: "Quiet week", image: "https://catchemtcg.com/og.png", source: "TCGplayer market" };
+t("a site mark with nothing to chart is one paper guide, not a yellow tile", renderReadShape(bareMark, { rows }).includes('class="em-guide"') && renderReadShape(bareMark, { rows }).includes("background:#F7F5F0") && !renderReadShape(bareMark, { rows }).includes('class="rs-tile"') && !renderReadShape(bareMark, { rows }).includes('class="rs-face"') && (renderReadShape(bareMark, { rows }).match(/class="em-guide"/g) || []).length === 1);
 t("catalogue image stays, with no white box", html.includes('class="rs-face"') && html.includes("background:transparent"));
 t("save is 1, 3, or 7 days and uses the collection save", html.includes('data-return="1"') && html.includes('data-return="3"') && html.includes('data-return="7"') && html.includes("/api/me") && html.includes("catchem-collection") && !/streak/i.test(html));
 t("path and next stay in one place", html.includes("Read 1 of 5") && html.includes(">Next read<"));
+t("previous sits before position and next, and falls back to the feed", html.includes('class="rs-prev" href="/feed"') && html.indexOf('class="rs-prev"') < html.indexOf("Read 1 of 5") && html.indexOf("Read 1 of 5") < html.indexOf('class="rs-next"'));
 const path = lessonPath(rows, move.id);
 t("path length is 3 to 5", path.total >= 3 && path.total <= 5 && path.next && path.next.id);
 t("a market read names the part left out of the buckets", renderReadShape(market, { rows }).includes("3 not in those counts"));
@@ -87,7 +92,7 @@ const page = renderFeed({ reads: rows }, move.id, "Updated", { page: "read" });
 t("the read page leads with the shape and has no legacy sheet or duplicate numbers in the html", page.includes('id="read-shape"') && !page.includes('id="read-sheet"') && !page.includes('class="rs-numbers"') && !page.includes('<div class="skel-card"') && page.includes("In plain words:") && page.includes('document.getElementById("read-shape")'));
 
 const feed = renderFeed({ reads: rows, viewRows: rows }, "", "Updated", { view: "learning" });
-t("the Learning filter renders the five cards", (feed.match(/data-row-view="learning"/g) || []).length === 5);
+t("the Learning filter renders only the learning card", (feed.match(/data-row-view="learning"/g) || []).length === 1);
 
 const cut = {
   ...move,
@@ -135,11 +140,11 @@ const panelMove = {
 };
 const panelHtml = renderReadShape(panelMove, { rows });
 t("the panel lead shows the price large and the percent as a pill with its period", panelHtml.includes('class="rs-price">$11.00<') && panelHtml.includes('class="rs-pct up">Up 10% over 7 days<'));
-t("the panel is a label-over-value grid, never space-between rows", panelHtml.includes('class="rs-grid"') && panelHtml.includes('class="rs-cell-k">Listings counted<') && !panelHtml.includes("rs-data-row"));
-t("listings counted with no data anywhere says Not on file", panelHtml.includes('class="rs-cell-k">Listings counted</span><span class="rs-cell-v">Not on file<'));
+t("the panel is a label-over-value grid, never space-between rows", panelHtml.includes('class="rs-grid"') && panelHtml.includes('class="rs-cell-k">Listings available<') && !panelHtml.includes("rs-data-row"));
+t("listings available with no data anywhere says Not on file", panelHtml.includes('class="rs-cell-k">Listings available</span><span class="rs-cell-v">Not on file<'));
 t("no sold cell when no sold stats exist anywhere", !panelHtml.includes("eBay sold"));
 const filledHtml = renderReadShape(panelMove, { rows, item: { listings: { n: 22, day: "2026-12-08" }, sold: { n: 9, median: 10.5, first: "2026-11-20", last: "2026-12-07" } } });
-t("listings counted fills from the item data with its date", filledHtml.includes('class="rs-cell-k">Listings counted</span><span class="rs-cell-v">22 on Dec 8, 2026<'));
+t("listings available fills from the item data with its date", filledHtml.includes('class="rs-cell-k">Listings available</span><span class="rs-cell-v">22 on Dec 8, 2026<'));
 t("sold fills from the item data with comp count, median, and last date", filledHtml.includes('class="rs-cell-k">eBay sold</span><span class="rs-cell-v">9 comps counted, median $10.50, Dec 7, 2026<'));
 t("thin item sold stats stay off the panel, as on the item page", !renderReadShape(panelMove, { rows, item: { sold: { n: 3, median: 10.5, first: "2026-11-20", last: "2026-12-07" } } }).includes("eBay sold"));
 t("the panel source and as-of cells ride along", panelHtml.includes('class="rs-cell-k">Source</span><span class="rs-cell-v">TCGplayer market<') && panelHtml.includes('class="rs-cell-k">As of</span><span class="rs-cell-v">Dec 8, 2026<'));
