@@ -1031,6 +1031,7 @@ if(s) parkHeatScroll(s);
 })();
 </script>
 <script>
+function __name(t,v){try{Object.defineProperty(t,"name",{value:v,configurable:true})}catch(e){}return t}
 ${aliasInstall.toString()}
 var aliasApi=aliasInstall();
 var aliasExpand=aliasApi.aliasExpand;
