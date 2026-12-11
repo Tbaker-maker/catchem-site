@@ -241,8 +241,9 @@ export function catalogRows({ sets = null, products = [], listings = null } = {}
 export function exploreView(rows, query = {}) {
   const words = queryWords(query.q);
   const kind = KINDS.includes(query.kind) ? query.kind : "";
-  // Best match is the default. With no search it reads A to Z.
-  const sort = query.sort === "date" ? "date" : query.sort === "name" ? "name" : "match";
+  // A search defaults to best match. With no search, newest date first.
+  const asked = query.sort === "date" || query.sort === "name" || query.sort === "match" ? query.sort : "";
+  const sort = asked || (words.length ? "match" : "date");
   let page = Number(query.page);
   if (!Number.isFinite(page) || page < 1) page = 1;
   page = Math.floor(page);
@@ -308,7 +309,8 @@ function pageHref(view, page) {
   const params = new URLSearchParams();
   if (view.q) params.set("q", view.q);
   if (view.kind) params.set("kind", view.kind);
-  if (view.sort !== "match") params.set("sort", view.sort);
+  const implicit = view.q ? "match" : "date";
+  if (view.sort !== implicit) params.set("sort", view.sort);
   if (page > 1) params.set("page", String(page));
   const text = params.toString();
   return text ? "/explore?" + text : "/explore";
@@ -444,7 +446,7 @@ function exMiss(img){
 }
 </script><main id="main" tabindex="-1" class="wrap ex">
 <h1>Explore</h1>
-<p class="ex-lead">Sets, sealed products, and singles. A set shows its release date. A product shows the price file date.</p>
+<p class="ex-lead">Sets, sealed products, and singles. A set shows its release date.</p>
 <form class="ex-form" method="get" action="/explore" role="search">
 <label for="ex-q">Search<input id="ex-q" name="q" type="search" value="${esc(view.q)}" placeholder="Name" autocomplete="off"></label>
 <label for="ex-kind">Kind<select id="ex-kind" name="kind">${kindOptions}</select></label>

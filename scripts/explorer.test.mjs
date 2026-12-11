@@ -35,6 +35,10 @@ t("every rendered row includes its source and a labeled date", found.every((row)
 const base = found.find((row) => row.includes("Base Set"));
 t("a set release is not labeled as the price date, and a set card carries no orphan price source line", !!base && base.includes("Released 1999-01-09") && !base.includes("Prices as of") && !base.includes("Source:") && !base.includes("Date: 1999-01-09"));
 t("a product date is the price file date", found.filter((row) => row.includes('data-date-kind="prices"')).every((row) => /Prices as of \d{4}-\d{2}-\d{2}/.test(row) && row.includes("Source: TCGplayer market")));
+t("no query opens newest first and does not use the insider line", (() => {
+  const names = [...all.matchAll(/<h2>(?:<a [^>]*>)?([^<]+)/g)].map((m) => m[1]);
+  return names.join("|") === "151 Elite Trainer Box|Pikachu|Abra|Kadabra|Booster Box|Hidden Tin|Base Set" && all.includes('<option value="date" selected>Date</option>') && !all.includes("A product shows the price file date.");
+})());
 
 const searched = renderExplore(rows, { q: "pika" });
 t("search narrows rows", searched.includes("Pikachu") && !searched.includes("Kadabra") && !searched.includes("Abra") && !searched.includes("Base Set") && !searched.includes("Booster Box"));
