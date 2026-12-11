@@ -23,7 +23,7 @@ t("the wall slot sits in the hero and the feature tools follow it", heroHtml.inc
 t("an empty wall takes no space", /\.wall:empty\{display:none\}/.test(css));
 t("the Updated pill keeps the ids the page script fills", heroHtml.includes('<p class="beta" id="fresh"><span class="pill" id="fresh-line"></span></p>'));
 t("the hero CSS has no hex color and no raw rgb", !/#[0-9A-Fa-f]{3,8}\b/.test(css.replace(/&#\d+;/g, "")) && !/rgba?\(/.test(css));
-t("the Post Office Closed Beta tile stays", index.includes('<span class="po-beta">Closed Beta</span>') && index.includes("Email and social tools, rebuilt. Closed beta."));
+t("the Post Office tile is off the public homepage", !index.includes('id="po-beta-tile"') && !index.includes("Email and social tools, rebuilt. Closed beta."));
 t("the Get on the list footer is neutral and not urgent", !index.includes("Get on the list") && !index.includes("Join the list") && index.includes('<h2 id="list-h">Email updates</h2>') && index.includes(">Subscribe</button>") && !/last chance|hurry|don't miss|limited|only \d+|spots left/i.test(index));
 // Breakpoints. Phone under 760, iPad portrait 760 to 1023, iPad landscape and desktop from 1024.
 t("phone, tablet and desktop keep a three card fan at -7, 0 and 7", /\.fan-l\{[^}]*transform:[^}]*rotate\(-7deg\)/.test(css) && /\.fan-c\{[^}]*transform:rotate\(0deg\)/.test(css) && /\.fan-r\{[^}]*transform:[^}]*rotate\(7deg\)/.test(css) && /\.em-fan\{[^}]*height:46%[^}]*translate\(-50%,-74%\)/.test(css) && /\.fan-card \.art\{[^}]*aspect-ratio:63 \/ 88/.test(css) && !/\.wc[1-6]/.test(css));
@@ -32,7 +32,7 @@ t("landscape tablet and desktop use two columns and the same three card fan", /@
 t("the top nav shows from 1024 and the dock hides there", /@media \(min-width:1024px\)\{\.dock\{display:none\}/.test(index) && /@media \(max-width:1023px\)\{\s*\.menu-btn\{display:inline-flex/.test(index) && /@media \(min-width:1024px\)\{\s*\.site-bar\{height:auto;min-height:calc\(56px \+ env\(safe-area-inset-top, 0px\)\)\}\s*\.menu-btn\{display:none\}/.test(index));
 t("search button and field are at least 44px", /\.hero-search input\{[^}]*min-height:48px/.test(css) && /\.hero-search button\{[^}]*min-height:48px/.test(css));
 t("fan chips use muted heat colors, prices stay ink, and the brand token stays", TOKENS.brand === "#FFD23F" && /\.fan-card\{[^}]*var\(--shadow\)/.test(css) && /\.chip\.mv-up\{background:var\(--heat-up\)/.test(css) && /\.chip\.mv-down\{background:var\(--heat-down\)/.test(css) && /\.fan-card \.price\{[^}]*color:var\(--ink\)/.test(css));
-t("the pack teaser asks the question and invents no count", heroHtml.includes('href="/pack-destruction">How many packs are gone?') && !/135 million|115M|never be opened again/i.test(index));
+t("the pack line is quiet and invents no count", heroHtml.includes("Pack Destruction is on the way.") && !heroHtml.includes('href="/pack-destruction"') && !/135 million|115M|never be opened again/i.test(index));
 const logo = logoHtml("/");
 t("the home logo is the shared sticker, one tight word, no letter highlight", index.includes(logo) && logo.includes('class="logo-apos"') && logo.includes(">catch<") && logo.includes('class="logo-word logo-em">em<') && !logo.includes("logo-mark") && !/>catch'em</.test(logo) && /\.logo\{[^}]*font-weight:800[^}]*letter-spacing:-.055em[^}]*background:var\(--brand\)[^}]*border:2\.5px solid var\(--ink\)[^}]*border-radius:16px[^}]*box-shadow:3px 3px 0 var\(--ink\)/.test(index));
 if (fail) process.exit(1);
