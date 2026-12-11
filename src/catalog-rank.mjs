@@ -1,41 +1,14 @@
 // Browser copy of the catalogue matcher. Loaded on first search focus, not with the page.
+import { aliasExpand, aliasPairs } from "./search-alias.mjs";
 export function createRank() {
 // Collector search. Browser-safe. No prices are invented here.
-
-const ALIASES = [
-  [/moonbreon|moonbrean|moonbreom|moon brionne|moonbrionne|moon brion/g, "umbreon vmax alternate 215"],
-  [/van gogh pikachu|vangogh pikachu|van gogh|grey felt hat/g, "pikachu grey felt hat"],
-  [/poke center|pokemon center|pc etb/g, "pokemon center elite trainer box"],
-  [/prismatics/g, "prismatic evolutions"],
-  [/crowns edith/g, "crown zenith"],
-  [/\bsv151\b/g, "151"],
-  [/\betv\b|\be t v\b/g, "elite trainer box"],
-  [/\betb\b/g, "elite trainer box"],
-  [/\bbb\b/g, "booster box"],
-  [/\bsir\b/g, "special illustration"],
-  [/\bsar\b/g, "special art"],
-  [/\bir\b/g, "illustration rare"],
-  [/\btg\b/g, "trainer gallery"],
-  [/alt art|\balt\b/g, "alternate"],
-  [/1st edition|first edition|\b1st\b/g, "1st edition"],
-  [/\bpe\b/g, "prismatic evolutions"],
-  [/\bes\b/g, "evolving skies"],
-  [/\blo\b/g, "lost origin"],
-  [/\bfs\b/g, "fusion strike"],
-  [/\bneo genesis\b/g, "neo genesis"],
-  [/\b151\b/g, "151"],
-  [/\bupc\b/g, "ultra premium collection"],
-  [/\bcz\b/g, "crown zenith"],
-  [/\bzard\b/g, "charizard"],
-  [/charzard/g, "charizard"],
-];
 
 const STOP = new Set(["the", "a", "of", "and", "card"]);
 
 function expandQuery(q) {
   let s = fold(q);
   s = s.replace(/mini tins/g, "mini tin").replace(/booster boxes/g, "booster box").replace(/elite trainer boxes/g, "elite trainer box");
-  for (const [re, to] of ALIASES) s = s.replace(re, to);
+  s = aliasExpand(s);
   s = s.replace(/(\d+)\s*\/\s*(\d+)/g, "$1 $2");
   return s;
 }
@@ -171,6 +144,7 @@ function scoreRow(query, row, codes = null) {
 // Relevance tier, highest first. A nickname that names one card, then an exact
 // name or card number, then a name that starts with the query, then every word
 // in the name or number, then every word in the name, number or set, then the rest.
+const ALIASES = aliasPairs();
 const NICKNAMES = [ALIASES[0][0], ALIASES[1][0]];
 const TYPE_WORDS = new Set(["elite", "trainer", "box", "booster", "bundle", "pack", "packs", "tin", "mini", "ultra", "premium", "collection", "blister"]);
 

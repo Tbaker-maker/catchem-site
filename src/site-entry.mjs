@@ -28,7 +28,7 @@ export default {
       try {
         return await sealedPulseResponse(request, env);
       } catch {
-        return new Response("The sealed market pulse did not load.", {
+        return new Response("The heatmap did not load.", {
           status: 503,
           headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
         });

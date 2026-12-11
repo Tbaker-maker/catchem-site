@@ -7,6 +7,8 @@ import { TOKENS } from "./design.mjs";
 import { ALLOWED_IMAGE_HOSTS, allowedImageUrl, BRAND } from "./brand.mjs";
 import { sealedCutoutSrc } from "./catalogue-image.mjs";
 import { ownerBootTag, poSlot } from "./post-office/owner.mjs";
+import { aliasExpand, aliasPairs, didYouMean } from "./search-alias.mjs";
+import { createRank } from "./catalog-rank.mjs";
 
 export const AS_OF = "2026-10-27";
 export const SOURCE = "TCGplayer market";
@@ -289,7 +291,8 @@ function isoAsOf(value) {
 function dataDateLine(asOf) {
   const iso = isoAsOf(asOf);
   if (!iso) return "";
-  return `<p class="bv-asof" data-as-of="${esc(iso)}"><span>Data date</span> ${esc(iso)}.</p>`;
+  const shown = prettyDay(iso) || iso;
+  return `<p class="bv-asof" data-as-of="${esc(iso)}"><span>Data date</span> ${esc(shown)}.</p>`;
 }
 
 function brandBand(asOf) {
@@ -584,19 +587,42 @@ export function heatmapHtml(rows = PULSE_SAMPLE, opts = {}) {
   const typeOpts = types.map((key) => `<option value="${esc(key)}">${esc(TYPE_LABEL[key])}</option>`).join("");
   const eraOpts = eras.map((name) => `<option value="${esc(name)}">${esc(name)}</option>`).join("");
   const bandOpts = HEAT_BANDS.map((band) => `<option value="${esc(band[0])}">${esc(band[1])}</option>`).join("");
+  const chip = (key, value, label) => `<button type="button" class="bv-chip" data-filter="${esc(key)}" data-value="${esc(value)}">${esc(label)}</button>`;
+  const typeChips = chip("type", "", "All types") + types.map((key) => chip("type", key, TYPE_LABEL[key])).join("");
+  const eraChips = chip("era", "", "All eras") + eras.map((name) => chip("era", name, name)).join("");
+  const moveChips = chip("move", "", "All moves") + chip("move", "up", "Up") + chip("move", "down", "Down") + chip("move", "flat", "Flat");
+  const bandChips = chip("band", "", "All prices") + HEAT_BANDS.map((band) => chip("band", band[0], band[1])).join("");
+  const rangeChips = chip("range", "all", "All months") + chip("range", "6", "Last 6 months") + chip("range", "3", "Last 3 months");
+  const sortChips = chip("sort", "file", "On file") + chip("sort", "name", "Name") + chip("sort", "price", "Highest price") + chip("sort", "move", "Biggest move");
   const tools = `<div class="bv-tools">${poSlot("heatmap", "sealed")}
-      <div class="filters bv-filters" aria-label="Filter the heatmap">
-        <input id="heat-q" type="search" enterkeyhint="search" placeholder="Search sets or products" aria-label="Search sets or products" autocomplete="off">
-        <select id="heat-type" aria-label="Product type"><option value="">All types</option>${typeOpts}</select>
-        <select id="heat-era" aria-label="Era"><option value="">All eras</option>${eraOpts}</select>
-        <select id="heat-move" aria-label="Latest move"><option value="">All moves</option><option value="up">Up</option><option value="down">Down</option><option value="flat">Flat</option></select>
-        <select id="heat-band" aria-label="Price band"><option value="">All prices</option>${bandOpts}</select>
-        <select id="heat-range" aria-label="Months on the grid"><option value="all">All months</option><option value="6">Last 6 months</option><option value="3">Last 3 months</option></select>
-        <select id="heat-sort" aria-label="Sort rows"><option value="file">On file</option><option value="name">Name</option><option value="price">Highest price</option><option value="move">Biggest move</option></select>
-        <label class="bv-toggle"><input id="heat-hide-empty" type="checkbox" checked> Hide empty rows</label>
-        <button type="button" id="heat-clear" class="bv-clear" hidden>Clear</button>
+      <div class="bv-search">
+        <input id="heat-q" class="bv-q" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="heat-finder" enterkeyhint="search" placeholder="Search sets or products" aria-label="Search sets or products" autocomplete="off">
+        <div id="heat-finder" class="bv-finder" role="listbox" hidden></div>
+        <p id="heat-didyou" class="bv-didyou" hidden>Did you mean</p>
       </div>
-      ${viewSwitch}
+      <div class="bv-toolrow">
+        <button type="button" id="heat-filters" class="bv-filters-btn" aria-expanded="false" aria-controls="heat-filter-panel">Filters</button>
+        <button type="button" id="heat-hide-empty" class="bv-switch" role="switch" aria-checked="true">Hide empty rows <span class="bv-switch-state">On</span></button>
+        ${viewSwitch}
+      </div>
+      <div id="heat-pills" class="bv-pills"></div>
+      <div id="heat-filter-panel" class="bv-panel" hidden>
+        <div class="bv-group" role="group" aria-labelledby="heat-type-lab"><p id="heat-type-lab">Product type</p>${typeChips}</div>
+        <div class="bv-group" role="group" aria-labelledby="heat-era-lab"><p id="heat-era-lab">Era</p>${eraChips}</div>
+        <div class="bv-group" role="group" aria-labelledby="heat-move-lab"><p id="heat-move-lab">Latest move</p>${moveChips}</div>
+        <div class="bv-group" role="group" aria-labelledby="heat-band-lab"><p id="heat-band-lab">Price</p>${bandChips}</div>
+        <div class="bv-group" role="group" aria-labelledby="heat-range-lab"><p id="heat-range-lab">Months</p>${rangeChips}</div>
+        <div class="bv-group" role="group" aria-labelledby="heat-sort-lab"><p id="heat-sort-lab">Sort</p>${sortChips}</div>
+        <div class="bv-native">
+          <select id="heat-type" aria-label="Product type"><option value="">All types</option>${typeOpts}</select>
+          <select id="heat-era" aria-label="Era"><option value="">All eras</option>${eraOpts}</select>
+          <select id="heat-move" aria-label="Latest move"><option value="">All moves</option><option value="up">Up</option><option value="down">Down</option><option value="flat">Flat</option></select>
+          <select id="heat-band" aria-label="Price band"><option value="">All prices</option>${bandOpts}</select>
+          <select id="heat-range" aria-label="Months on the grid"><option value="all">All months</option><option value="6">Last 6 months</option><option value="3">Last 3 months</option></select>
+          <select id="heat-sort" aria-label="Sort rows"><option value="file">On file</option><option value="name">Name</option><option value="price">Highest price</option><option value="move">Biggest move</option></select>
+        </div>
+      </div>
+      <button type="button" id="heat-clear" class="bv-clear" hidden>Clear all</button>
       <p class="bv-count" id="heat-count">Showing ${rows.length} products</p>
       <p class="bv-empty" id="heat-empty" hidden>Nothing matches these filters.</p>
     </div>`;
@@ -615,13 +641,14 @@ export function heatmapHtml(rows = PULSE_SAMPLE, opts = {}) {
     ? `${esc(monthLabel(last.ym))} so far, sealed market median ${esc(medText)}`
     : `${esc(monthLabel(last.ym))} sealed market median ${esc(medText)}`;
   return `<section class="bv-card" id="heat">
+    <p class="bv-median" id="heat-median">${medLead}. ${sourceBit}.</p>
     ${tools}
     <div class="bv-scroll">
       <div class="bv-heat" style="--m:${months.length}">${head}${body}</div>
     </div>
     ${charts}
     ${legend}
-    <p class="bv-note">${medLead}. ${sourceBit}. A month with no price of its own says No reading. A repeated price stays out of the median. A month before release is blank. These rows are on file.</p>
+    <p class="bv-note">A month with no price of its own says No reading. A repeated price stays out of the median. A month before release is blank. These rows are on file.</p>
   </section>`;
 }
 
@@ -651,6 +678,29 @@ export const BRAND_CSS = `
 .bv-hh-label{display:none}
 .bv-name{display:flex;gap:8px;align-items:flex-end;min-height:76px;position:sticky;left:0;background:var(--surface);z-index:2;overflow:visible;padding-right:6px;box-shadow:6px 0 8px -6px rgba(0,0,0,.55)}
 .bv-tools{margin:0 0 12px}
+.bv-search{position:relative;margin:0 0 8px}
+.bv-q{box-sizing:border-box;width:100%;max-width:420px;height:44px;min-height:44px;border-radius:14px;border:1px solid ${BRAND.line};background:var(--paper);color:${BRAND.ink};font:15px/1.2 ${BRAND.font};padding:0 12px}
+.bv-finder{position:absolute;z-index:40;left:0;right:0;max-width:420px;top:48px;background:var(--surface);border:1px solid ${BRAND.line};border-radius:16px;max-height:280px;overflow:auto;padding:6px}
+.bv-finder[hidden]{display:none}
+.bv-finder a{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 8px;border-radius:12px;color:${BRAND.ink};text-decoration:underline;text-underline-offset:2px}
+.bv-finder img{width:36px;height:50px;object-fit:contain;background:var(--paper);border-radius:6px;flex:none}
+.bv-finder b,.bv-finder span{display:block}
+.bv-didyou{margin:6px 0 0;color:${BRAND.ink};font:15px/1.3 ${BRAND.font}}
+.bv-didyou[hidden]{display:none}
+.bv-didyou button{min-height:44px;margin-left:6px;padding:0 12px;border-radius:999px;border:1px solid ${BRAND.ink};background:var(--paper);color:${BRAND.ink};font:600 15px/1 ${BRAND.font}}
+.bv-toolrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bv-filters-btn,.bv-switch,.bv-chip,.bv-pill,.bv-clear{min-height:44px;border-radius:999px;border:1px solid ${BRAND.line};background:var(--paper);color:${BRAND.ink};font:600 15px/1 ${BRAND.font};padding:0 14px}
+.bv-filters-btn[aria-expanded="true"],.bv-chip.is-on,.bv-switch[aria-checked="true"]{background:${BRAND.gold};color:${BRAND.ink};border-color:${BRAND.ink}}
+.bv-panel{display:grid;gap:10px;margin:8px 0;padding:12px;border:1px solid ${BRAND.line};border-radius:16px;background:var(--paper)}
+.bv-panel[hidden]{display:none}
+.bv-group{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bv-group p{flex:1 0 100%;margin:0;font:600 13px/1.2 ${BRAND.font};color:${BRAND.ink}}
+.bv-pills{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
+.bv-pills:empty{display:none}
+.bv-native{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.bv-median{margin:0 0 12px;color:${BRAND.ink};font:600 18px/1.35 ${BRAND.font}}
+@media (max-width:390px){.bv-q{max-width:none}.bv-finder{max-width:none}.bv-toolrow{width:100%}}
+@media (min-width:1280px){.bv-q{max-width:420px}.bv-toolrow{flex-wrap:nowrap}}
 .bv-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .bv-filters input[type=search],.bv-filters select,.bv-filters .bv-clear{min-height:44px;border-radius:14px;border:1px solid ${BRAND.line};background:var(--paper);color:${BRAND.ink};font:15px/1.2 ${BRAND.font};padding:0 12px}
 .bv-filters input[type=search]{flex:1 1 220px;min-width:180px}
@@ -850,7 +900,7 @@ export function brandPageFromDoc(doc, opts = {}) {
     date: prettyDay(asOf),
     href: "https://catchemtcg.com/heatmap",
   };
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sealed Market Pulse</title><style>${ROOT_CSS}${BRAND_CSS}
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Heatmap</title><style>${ROOT_CSS}${BRAND_CSS}
 .bv-skip{position:absolute;left:8px;top:-60px;z-index:1000;background:var(--paper);color:var(--ink);padding:8px 12px;border-radius:6px}
 .bv-skip:focus{top:8px}
 </style></head><body class="bv-page">
@@ -864,7 +914,7 @@ ${brandBand(asOf)}
   <a href="/reads">Reads</a>
 </nav>
 <main id="main" tabindex="-1">
-<p class="bv-kicker">Sealed Market Pulse</p>
+<p class="bv-kicker">Heatmap</p>
 <h1>${esc(marketHeading(last.ym, asOf))}</h1>
 <p class="bv-src">${esc(source)}.</p>
 ${heat}
@@ -981,6 +1031,12 @@ if(s) parkHeatScroll(s);
 })();
 </script>
 <script>
+${aliasExpand.toString()}
+${aliasPairs.toString()}
+${didYouMean.toString()}
+var heatRank=(${createRank.toString()})();
+</script>
+<script>
 (function(){
   var heat=document.querySelector(".bv-heat");
   if(!heat) return;
@@ -1039,15 +1095,66 @@ if(s) parkHeatScroll(s);
     });
     return best;
   }
+  function hideOn(){
+    if(!hideEl) return true;
+    if(hideEl.getAttribute("role")==="switch") return hideEl.getAttribute("aria-checked")!=="false";
+    return !!hideEl.checked;
+  }
+  function setHide(on){
+    if(!hideEl) return;
+    if(hideEl.getAttribute("role")==="switch"){
+      hideEl.setAttribute("aria-checked", on?"true":"false");
+      var state=hideEl.querySelector(".bv-switch-state");
+      if(state) state.textContent=on?"On":"Off";
+    } else hideEl.checked=!!on;
+  }
+  function optionLabel(el){
+    if(!el||!el.options||el.selectedIndex<0) return "";
+    return el.options[el.selectedIndex].textContent||"";
+  }
+  function paintChrome(){
+    var box=document.getElementById("heat-pills");
+    if(box){
+      var items=[];
+      function add(key, fallback, label){
+        if(!label||label===fallback) return;
+        items.push('<button type="button" class="bv-pill" data-filter="'+key+'" data-value="">'+label+' <span>Remove</span></button>');
+      }
+      add("type","All types", optionLabel(typeEl));
+      add("era","All eras", optionLabel(eraEl));
+      add("move","All moves", optionLabel(moveEl));
+      add("band","All prices", optionLabel(bandEl));
+      add("range","All months", optionLabel(rangeEl));
+      add("sort","On file", optionLabel(sortEl));
+      box.innerHTML=items.join("");
+    }
+    var chips=document.querySelectorAll(".bv-chip");
+    for(var ci=0;ci<chips.length;ci++){
+      var btn=chips[ci];
+      var key=btn.getAttribute("data-filter");
+      var val=btn.getAttribute("data-value");
+      var el=key==="type"?typeEl:key==="era"?eraEl:key==="move"?moveEl:key==="band"?bandEl:key==="range"?rangeEl:sortEl;
+      btn.classList.toggle("is-on", !!el && el.value===val);
+    }
+    var hint=document.getElementById("heat-didyou");
+    if(hint && typeof didYouMean==="function"){
+      var say=didYouMean(qEl?qEl.value:"");
+      if(say){
+        hint.hidden=false;
+        hint.innerHTML='Did you mean <button type="button" data-q="'+say+'">'+say+'</button>';
+      } else hint.hidden=true;
+    }
+  }
   function apply(){
-    var q=fold(qEl&&qEl.value);
+    var raw=qEl&&qEl.value||"";
+    var q=fold(typeof aliasExpand==="function"?aliasExpand(fold(raw)):raw);
     var type=typeEl?typeEl.value:"";
     var era=eraEl?eraEl.value:"";
     var move=moveEl?moveEl.value:"";
     var band=bandEl?bandEl.value:"";
     var range=rangeEl?rangeEl.value:"all";
     var sort=sortEl?sortEl.value:"file";
-    var hide=hideEl?hideEl.checked:true;
+    var hide=hideOn();
     var vis=monthsOn();
     var visSet={};
     vis.forEach(function(m){ visSet[m]=1; });
@@ -1105,8 +1212,9 @@ if(s) parkHeatScroll(s);
     });
     if(countEl) countEl.textContent="Showing "+shown+" of "+total+" products";
     if(emptyEl) emptyEl.hidden=shown!==0;
-    var active=!!(q||type||era||move||band||(range&&range!=="all")||(sort&&sort!=="file")||(hideEl&&!hideEl.checked));
+    var active=!!(raw||type||era||move||band||(range&&range!=="all")||(sort&&sort!=="file")||!hide);
     if(clearBtn) clearBtn.hidden=!active;
+    paintChrome();
     if(s) parkHeatScroll(s);
   }
   function resetAll(){
@@ -1114,12 +1222,58 @@ if(s) parkHeatScroll(s);
     [typeEl,eraEl,moveEl,bandEl].forEach(function(el){ if(el) el.value=""; });
     if(rangeEl) rangeEl.value="all";
     if(sortEl) sortEl.value="file";
-    if(hideEl) hideEl.checked=true;
+    setHide(true);
+    var finder=document.getElementById("heat-finder");
+    if(finder){ finder.hidden=true; finder.innerHTML=""; }
+    if(qEl) qEl.setAttribute("aria-expanded","false");
     apply();
   }
-  [typeEl,eraEl,moveEl,bandEl,rangeEl,sortEl,hideEl].forEach(function(el){ if(el) el.addEventListener("change", apply); });
-  if(qEl) qEl.addEventListener("input", apply);
+  [typeEl,eraEl,moveEl,bandEl,rangeEl,sortEl].forEach(function(el){ if(el) el.addEventListener("change", apply); });
+  if(hideEl && hideEl.getAttribute("role")==="switch") hideEl.addEventListener("click", function(){ setHide(!hideOn()); apply(); });
+  else if(hideEl) hideEl.addEventListener("change", apply);
+  if(qEl) qEl.addEventListener("input", function(){ apply(); clearTimeout(suggest.t); suggest.t=setTimeout(suggest, 80); });
   if(clearBtn) clearBtn.addEventListener("click", resetAll);
+  var filtersBtn=document.getElementById("heat-filters");
+  var panel=document.getElementById("heat-filter-panel");
+  if(filtersBtn&&panel) filtersBtn.addEventListener("click", function(){
+    var open=panel.hidden;
+    panel.hidden=!open;
+    filtersBtn.setAttribute("aria-expanded", open?"true":"false");
+  });
+  var card=document.getElementById("heat");
+  if(card) card.addEventListener("click", function(ev){
+    var mean=ev.target.closest&&ev.target.closest("#heat-didyou button");
+    if(mean&&qEl){ qEl.value=mean.getAttribute("data-q")||""; apply(); suggest(); return; }
+    var chip=ev.target.closest&&ev.target.closest("[data-filter]");
+    if(!chip) return;
+    var key=chip.getAttribute("data-filter");
+    var val=chip.getAttribute("data-value")||"";
+    var map={type:typeEl,era:eraEl,move:moveEl,band:bandEl,range:rangeEl,sort:sortEl};
+    if(map[key]){ map[key].value=val; apply(); }
+  });
+  var finderBox=document.getElementById("heat-finder");
+  var liteP=null;
+  function suggest(){
+    if(!finderBox||!qEl||typeof heatRank==="undefined") return;
+    var q=qEl.value.trim();
+    if(q.length<2){ finderBox.hidden=true; finderBox.innerHTML=""; qEl.setAttribute("aria-expanded","false"); return; }
+    if(!liteP) liteP=fetch("/data/search-lite.json").then(function(r){ return r.ok?r.json():[]; }).catch(function(){ return []; });
+    liteP.then(function(rows){
+      if(!qEl||qEl.value.trim()!==q) return;
+      var hits=heatRank.rankCatalog(q, rows, 6)||[];
+      if(!hits.length){ finderBox.hidden=true; finderBox.innerHTML=""; qEl.setAttribute("aria-expanded","false"); return; }
+      finderBox.hidden=false;
+      qEl.setAttribute("aria-expanded","true");
+      finderBox.innerHTML=hits.map(function(r){
+        var href=(r[5]==="sealed"?"/p/":"/c/")+encodeURIComponent(r[0]);
+        var pid=String(r[0]||"").match(/[0-9]+$/);
+        var img=pid?'<img alt="" width="36" height="50" src="/api/card-img?pid='+pid[0]+'">':"";
+        var name=String(r[1]||"").replace(/[&<>]/g,"");
+        var set=String(r[2]||"").replace(/[&<>]/g,"");
+        return '<a role="option" href="'+href+'">'+img+'<span><b>'+name+'</b><span>'+set+'</span></span></a>';
+      }).join("");
+    });
+  }
   function setView(chart){
     if(scrollEl) scrollEl.hidden=!!chart;
     if(chartsEl) chartsEl.hidden=!chart;

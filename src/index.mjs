@@ -1811,7 +1811,7 @@ const worker = {
       }
       const kind = pageKind(url.pathname);
       if (kind === "heatmap") {
-        return new Response("<!doctype html><title>Heatmap</title><h1>Heatmap</h1><p>The sealed market pulse is served at this path.</p>", { status: 200, headers: { "content-type": "text/html; charset=utf-8" } });
+        return new Response("<!doctype html><title>Heatmap</title><h1>Heatmap</h1><p>Month by month sealed prices, on file.</p>", { status: 200, headers: { "content-type": "text/html; charset=utf-8" } });
       }
       let reads = null;
       if (kind === "reads") {

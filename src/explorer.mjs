@@ -6,6 +6,7 @@ import { ROOT_CSS, logoHtml } from "./design.mjs";
 import { loadJson, bucketRows } from "./data.mjs";
 import { queryShardIds } from "./search-shards.mjs";
 import { createRank } from "./catalog-rank.mjs";
+import { aliasExpand } from "./search-alias.mjs";
 import { feedFaceSrc, sealedCutoutSrc } from "./catalogue-image.mjs";
 import { setTile, SET_TILE_CSS } from "./set-tile.mjs";
 import { publishedLogoPath } from "./open-set-logos.mjs";
@@ -18,7 +19,7 @@ function fold(s) {
 
 // Words of the query, after the same nicknames the search box knows (ETB, UPC, bb).
 function queryWords(q) {
-  return fold(expandQuery(clean(q))).split(" ").filter(Boolean);
+  return fold(expandQuery(aliasExpand(clean(q)))).split(" ").filter(Boolean);
 }
 
 // A row matches when every query word is in its name, set or card number.
