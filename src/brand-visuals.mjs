@@ -7,7 +7,7 @@ import { TOKENS } from "./design.mjs";
 import { ALLOWED_IMAGE_HOSTS, allowedImageUrl, BRAND } from "./brand.mjs";
 import { sealedCutoutSrc } from "./catalogue-image.mjs";
 import { ownerBootTag, poSlot } from "./post-office/owner.mjs";
-import { aliasExpand, aliasPairs, didYouMean } from "./search-alias.mjs";
+import { aliasInstall } from "./search-alias.mjs";
 import { createRank } from "./catalog-rank.mjs";
 
 export const AS_OF = "2026-10-27";
@@ -1031,9 +1031,11 @@ if(s) parkHeatScroll(s);
 })();
 </script>
 <script>
-${aliasExpand.toString()}
-${aliasPairs.toString()}
-${didYouMean.toString()}
+${aliasInstall.toString()}
+var aliasApi=aliasInstall();
+var aliasExpand=aliasApi.aliasExpand;
+var aliasPairs=aliasApi.aliasPairs;
+var didYouMean=aliasApi.didYouMean;
 var heatRank=(${createRank.toString()})();
 </script>
 <script>
