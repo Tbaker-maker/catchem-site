@@ -213,8 +213,10 @@ function distHtml(dist, cls) {
 
 function moversHtml(movers) {
   const items = movers.map((m) => {
-    const pct = `${m.pct > 0 ? "+" : ""}${Math.round(m.pct * 10) / 10}%`;
-    return `<figure><img alt="" src="${esc(m.image)}"><figcaption>${esc(pct)}</figcaption></figure>`;
+    const mag = Math.abs(Math.round(Number(m.pct) * 10) / 10);
+    const shown = Number.isInteger(mag) ? String(mag) : mag.toFixed(1);
+    const dir = m.pct > 0 ? "Up" : m.pct < 0 ? "Down" : "Flat";
+    return `<figure><img alt="" src="${esc(m.image)}"><figcaption>${esc(dir + " " + shown + "%")}</figcaption></figure>`;
   }).join("");
   return `<div class="rs-movers">${items}</div>`;
 }
@@ -570,12 +572,28 @@ export function lessonPath(rows, id) {
   return { items, index, total: items.length, next, prev };
 }
 
+const STORY_SHAPES = ["Climb", "Collapse", "Long Flat", "Comeback", "Crowd", "Quiet", "Split", "Anchor", "Season"];
+
+function substanceOf(row) {
+  if (!row || typeof row !== "object") return null;
+  const plain = one(row.plain);
+  const meaning = one(row.meaning);
+  const teach = one(row.teach);
+  const recallRaw = one(row.recall);
+  const recall = recallRaw.endsWith("?") ? recallRaw : "";
+  const watch = one(row.watch);
+  const story = STORY_SHAPES.includes(row.shape) ? row.shape : "";
+  if (!plain && !meaning && !teach && !recall && !watch && !story) return null;
+  return { plain, meaning, teach, recall, watch, story };
+}
+
 export function shapeRead(row, level = "beginner", ctx = {}) {
   const use = LEVELS.includes(level) ? level : "beginner";
   const nums = lines(numbersFor(row || {}));
   const path = lessonPath(ctx.rows || [], row && row.id);
   const siteMark = isSiteMark(row && row.image);
   const image = siteMark ? "" : isCutout(row && row.image);
+  const sub = substanceOf(row);
   return {
     level: use,
     type: learningType(row) || "read",
@@ -584,13 +602,15 @@ export function shapeRead(row, level = "beginner", ctx = {}) {
     movers: moversOf(row || {}),
     siteMark,
     tileName: image || siteMark ? "" : nameOf(row),
-    plain: plainFor(row),
+    plain: sub && sub.plain ? sub.plain : plainFor(row),
     numbers: nums,
-    meaning: lines(meaningFor(row || {}, use, nums)),
+    meaning: sub && sub.meaning ? [sub.meaning] : lines(meaningFor(row || {}, use, nums)),
     example: lines(exampleFor(row || {}, use)),
-    teach: TEACH_LINE,
-    recall: recallFor(row || {}, use, nums),
-    recallChoices: recallChoicesFor(row || {}, use, nums),
+    teach: sub && sub.teach ? sub.teach : TEACH_LINE,
+    recall: sub && sub.recall ? sub.recall : recallFor(row || {}, use, nums),
+    recallChoices: sub && sub.recall ? [] : recallChoicesFor(row || {}, use, nums),
+    watch: sub && sub.watch ? sub.watch : "",
+    story: sub && sub.story ? sub.story : "",
     path,
     id: row && row.id ? String(row.id) : "",
     sku: row && /^tcgcsv-\d+$/.test(String(row.sku || "")) ? String(row.sku) : "",
@@ -929,6 +949,15 @@ export function renderReadShape(row, ctx = {}) {
     ? `<a class="rs-prev" href="/feed/r/${encodeURIComponent(readSlug(path.prev))}">Previous read</a>`
     : `<a class="rs-prev" href="/feed">Previous read</a>`;
   const teach = `<div class="rs-teachstrip"><p class="rs-teach"><a href="/feed?v=learning">Want to learn this? Open Learning, one short lesson at a time,</a> <a href="${path.next && path.next.id ? "/feed/r/" + encodeURIComponent(readSlug(path.next)) : "/feed?v=learning"}">Teach me</a> if you want more.</p></div>`;
+  const lesson = base.teach && base.teach !== TEACH_LINE
+    ? `<section class="rs-block"><h2>The lesson</h2><p class="rs-lesson">${esc(base.teach)}</p></section>`
+    : "";
+  const watch = base.watch
+    ? `<section class="rs-block"><h2>What to watch</h2><p class="rs-watch">${esc(base.watch)}</p></section>`
+    : "";
+  const story = base.story
+    ? `<p class="rs-story"><span class="rs-chip">${esc(base.story)}</span></p>`
+    : "";
   // The visible sentence, links included, must still read as TEACH_LINE.
   const depths = LEVELS.map((level) => {
     const shape = byLevel[level];
@@ -948,7 +977,7 @@ export function renderReadShape(row, ctx = {}) {
     return `<button type="button" data-level="${level}" aria-pressed="${level === "beginner" ? "true" : "false"}">${label}</button>`;
   }).join("");
   const signals = ctx.signalHtml ? `<div class="rs-signals">${ctx.signalHtml}</div>` : "";
-  return `<article id="read-shape" class="rs-shape" data-read-shape="1" data-level="beginner" data-id="${esc(base.id)}" data-sku="${esc(base.sku)}" data-name="${esc(base.name)}"><style>${SHAPE_CSS}</style><div class="rs-levels" role="group" aria-label="Level">${switches}</div>${pwHtml}<div class="rs-side">${face(base)}${numbersPanel(base, row, ctx.item)}${signals}</div><div class="rs-main"><p class="rs-plain"><span class="rs-k">In plain words:</span> ${esc(base.plain)}</p>${readChartHtml(row && row.chart, row)}${readStripHtml(row)}${depths}<div class="rs-path">${prev}${pos ? `<p class="rs-pos">${esc(pos)}</p>` : ""}${next}</div><div class="rs-save"><p>Save to your collection. A calm return in 1, 3, or 7 days.</p><button type="button" data-return="1">1 day</button><button type="button" data-return="3">3 days</button><button type="button" data-return="7">7 days</button><p data-save-note></p></div>${teach}${recalls}</div><script>${SHAPE_JS}</script></article>`;
+  return `<article id="read-shape" class="rs-shape" data-read-shape="1" data-level="beginner" data-id="${esc(base.id)}" data-sku="${esc(base.sku)}" data-name="${esc(base.name)}"><style>${SHAPE_CSS}</style><div class="rs-levels" role="group" aria-label="Level">${switches}</div>${story}${pwHtml}<div class="rs-side">${face(base)}${numbersPanel(base, row, ctx.item)}${signals}</div><div class="rs-main"><p class="rs-plain"><span class="rs-k">In plain words:</span> ${esc(base.plain)}</p>${readChartHtml(row && row.chart, row)}${readStripHtml(row)}${depths}${watch}<div class="rs-path">${prev}${pos ? `<p class="rs-pos">${esc(pos)}</p>` : ""}${next}</div><div class="rs-save"><p>Save to your collection. A calm return in 1, 3, or 7 days.</p><button type="button" data-return="1">1 day</button><button type="button" data-return="3">3 days</button><button type="button" data-return="7">7 days</button><p data-save-note></p></div>${lesson}${teach}${recalls}</div><script>${SHAPE_JS}</script></article>`;
 }
 
 // The chip row on a feed card face: the pathway when the read carries

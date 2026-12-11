@@ -226,8 +226,11 @@ export function signalMarkup(card, escape, opts) {
     } else if (price && Number(price.days) > 0) {
       const dir = price.dir === "up" ? "up" : price.dir === "down" ? "down" : "flat";
       const color = dir === "up" ? "var(--up)" : dir === "down" ? "var(--down)" : "var(--dim)";
-      const arrow = dir === "up" ? "▲ " : dir === "down" ? "▼ " : "";
-      const pct = dir === "flat" ? "Flat" : arrow + Number(price.pct) + "%";
+      const mag = Math.abs(Number(price.pct));
+      const rounded = Math.round(mag * 10) / 10;
+      const shown = Number.isInteger(rounded) ? String(rounded) : String(rounded);
+      const word = dir === "up" ? "Up" : dir === "down" ? "Down" : "Flat";
+      const pct = word === "Flat" ? "Flat" : word + " " + shown + "%";
       const days = Math.round(Number(price.days));
       const windowLabel = priceWindowLabel(price);
       const from = cash(price.from) && day(price.fromDate) ? "from " + cash(price.from) + ", " + day(price.fromDate) : "";
@@ -246,7 +249,11 @@ export function signalMarkup(card, escape, opts) {
       // "Steady" beside a 7% move read as two answers. The word shows only when it
       // agrees with the number: a pace word, or Steady on a flat count.
       const word = /^(Draining|Stacking)$/.test(String(listed.word)) ? String(listed.word) : (dir === "flat" ? "Steady" : "");
-      const arrow = dir === "up" ? "▲ " : dir === "down" ? "▼ " : "";
+      const mag = Math.abs(Number(listed.pct));
+      const rounded = Math.round(mag * 10) / 10;
+      const shown = Number.isInteger(rounded) ? String(rounded) : String(rounded);
+      const dirWord = dir === "up" ? "Up" : dir === "down" ? "Down" : "Flat";
+      const pctText = dirWord === "Flat" ? "Flat" : dirWord + " " + shown + "%";
       const days = Math.round(Number(listed.days));
       const band = Array.isArray(listed.band) && listed.band.length === 2;
       const src = "eBay listings counted, " + day(listed.from) + " to " + day(listed.to);
@@ -259,7 +266,7 @@ export function signalMarkup(card, escape, opts) {
       const backSrc = (ltg || lst) ? "Source: eBay listings counted, " + when : src;
       out.push(tile(
         "Listings counted: " + (word ? word + ", " : "") + said + " over " + days + " days. " + (ltg ? tagWords(ltg) + " " : "") + (lst ? stageWords(lst, true) + " " : "") + (band ? "The shaded band is this product's usual range. " : "") + backSrc + ".",
-        '<span class="tl-k">Listings counted</span><span class="tl-v">' + (word ? '<span class="tl-w">' + e(word) + '</span>' : '') + '<span class="tl-n">' + e(arrow + Number(listed.pct) + "%") + '</span><span class="tl-d">' + days + "D</span></span>" + spark(listed.spark, band ? listed.band : null, "var(--accent)") + (pills ? '<span class="tl-tags">' + pills + "</span>" : ""),
+        '<span class="tl-k">Listings counted</span><span class="tl-v">' + (word ? '<span class="tl-w">' + e(word) + '</span>' : '') + '<span class="tl-n">' + e(pctText) + '</span><span class="tl-d">' + days + "D</span></span>" + spark(listed.spark, band ? listed.band : null, "var(--accent)") + (pills ? '<span class="tl-tags">' + pills + "</span>" : ""),
         '<span class="tl-k">Listings counted</span>' + (extra || '<span class="tl-p">eBay listings counted each night.' + (band ? " The shaded band is this product's usual range." : "") + "</span>") + '<span class="tl-s">' + e(backSrc) + "</span>",
         true));
     }

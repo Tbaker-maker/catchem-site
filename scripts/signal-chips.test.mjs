@@ -67,7 +67,7 @@ const tiles = {
   price: { dir: "up", pct: 7.2, days: 7, from: 19.32, fromDate: "2026-10-11", spark: [19.32, 19.19, 19.39, 19.88, 19.59, 19.53, 20.09, 20.71], source: "TCGplayer market", asOf: "2026-10-18" },
 };
 const tiled = signalRowHtml({ signals: all.signals, tiles }, { href: "/feed/r/x" });
-t("a read with tiles shows the Data and Price tiles", (tiled.match(/class="tl[ "]/g) || []).length === 2 && tiled.includes("Since Oct 2026") && !/Price \d+D/.test(tiled) && tiled.includes("▲ 7.2%") && tiled.includes("from $19.32, Oct 11") && tiled.includes("2.5 yrs on file"));
+t("a read with tiles shows the Data and Price tiles", (tiled.match(/class="tl[ "]/g) || []).length === 2 && tiled.includes("Since Oct 2026") && !/Price \d+D/.test(tiled) && tiled.includes("Up 7.2%") && !tiled.includes("▲ 7.2%") && !tiled.includes("+7.2%") && tiled.includes("from $19.32, Oct 11") && tiled.includes("2.5 yrs on file"));
 const longPrice = signalRowHtml({ tiles: { price: { dir: "up", pct: 10, days: 950, from: 4, fromDate: "2024-02-08", spark: [4, 5, 6], source: "TCGplayer market", asOf: "2026-09-15" } } });
 const priceLabels = (html) => (html.match(/<span class="tl-k">[^<]*<\/span>/g) || []).join(" ");
 t("a long price window uses the first month, not a day count", longPrice.includes("Since Feb 2024") && !/\d+D/.test(priceLabels(longPrice)));
@@ -79,7 +79,7 @@ t("tiles never sit inside a link", !/<a [^>]*>[^]*class="tl/.test(tiled));
 t("tiles replace the pills and the dots", !tiled.includes("sig-row") && !tiled.includes("sig-strength"));
 t("no listings tile without listings counted", !tiled.includes("Listings counted"));
 const box = signalRowHtml({ tiles: { ...tiles, listings: { word: "Draining", dir: "down", pct: 12, days: 7, spark: [41, 41, 40, 39, 38, 37, 36], band: [38, 41], from: "2026-10-12", to: "2026-10-18" } } });
-t("a product with listings counted gets a wide listings tile with a band", box.includes("tl wide") && box.includes("Draining") && box.includes("▼ 12%") && box.includes("7D") && box.includes("<rect") && box.includes("eBay listings counted, Oct 12 to Oct 18"));
+t("a product with listings counted gets a wide listings tile with a band", box.includes("tl wide") && box.includes("Draining") && box.includes("Down 12%") && !box.includes("▼ 12%") && !box.includes("-12%") && box.includes("7D") && box.includes("<rect") && box.includes("eBay listings counted, Oct 12 to Oct 18"));
 t("the listings tile has no seller tag or stage pips", !/sellers|Building|Slowing|Stalled|Reversing/.test(box));
 t("tile copy passes the rules", !/[\u2013\u2014]| - |\bsold\b|\bsales\b|\bNM\b/i.test(box.replace(/<[^>]+>/g, " ")));
 t("tile css: rounded, 44px plus, no layout shift, reduced motion", css.includes(".tl-face{grid-area:1/1") && css.includes("min-height:112px") && css.includes("border-radius:20px") && css.includes("prefers-reduced-motion:reduce") && css.includes(".tl-back{transform:none;opacity:0}"));
