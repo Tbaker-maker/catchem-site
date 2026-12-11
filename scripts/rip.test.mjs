@@ -50,7 +50,9 @@ const body = ripBody(doc, {
 t("ranking order", body.indexOf("Prismatic Pack") < body.indexOf("Journey Together Booster Box") && body.indexOf("Journey Together Booster Box") < body.indexOf("Thin Product"));
 t("file numbers", body.includes("$96.48") && body.includes("$191.93") && body.includes("-49.7%") && body.includes("9.1%") && body.includes("$69.66") && body.includes("22%"));
 t("labels and dates", body.includes("Average pull value") && body.includes("Chance an opening beats the price") && body.includes("Typical opening") && body.includes("As of Oct 13, 2026") && body.includes("Pull rates updated Oct 12, 2026") && body.includes("TCGplayer market, Oct 13, 2026"));
-t("image and set link", body.includes('href="/sets/sv09"') && body.includes("https://images.pokemontcg.io/sv9/logo.png") && body.includes("/img/sv8pt5/logo.png"));
+t("image and set link", body.includes('href="/sets/sv09"') && !body.includes("https://images.pokemontcg.io/sv9/logo.png") && !body.includes("/img/sv8pt5/logo.png"));
+t("one explainer and one As of line", body.includes('id="rip-explainer"') && body.includes("Estimated rip value is a history-based estimate") && (visible(body).match(/As of/g) || []).length === 1);
+t("search, sort, and Filters button", body.includes('id="rip-q"') && body.includes('id="rip-sort"') && body.includes('id="rip-filters"') && body.includes("Clear all") && body.includes('id="rip-pills"') && body.includes("Did you mean") && body.includes("aliasExpand"));
 const thin = body.split('data-type="etb"')[1] || "";
 t("empty fields stay off the thin row", !thin.includes("Average pull value") && !thin.includes("Chance an opening beats the price") && !thin.includes("Typical opening") && !thin.includes("ROI") && thin.includes("$40.00"));
 t("filters", body.includes('aria-label="Era"') && body.includes("Violet") && body.includes("Booster box") && body.includes("Under $25") && body.includes("$100 to $249") && body.includes("Sword"));
@@ -142,13 +144,29 @@ t("route copy stays clean", !/[\u2014\u2013]/.test(visible(html)) && !BANNED.tes
 
 // Thumbnails: the rows on screen at load fetch first, the rest wait. Every image reserves its size.
 {
-  const many = { rows: Array.from({ length: 12 }, (_, i) => ({ id: "r" + i, name: "Product " + i, set: "S", setSlug: "s", subtype: "booster-box", price: 10 + i })) };
-  const html = ripBody(many, { logos: { s: "/img/s/logo.png" } });
+  const many = { rows: Array.from({ length: 12 }, (_, i) => ({ id: "tcgcsv-" + (8000 + i), name: "Product " + i, set: "S", setSlug: "s", subtype: "booster-box", price: 10 + i })) };
+  const images = {};
+  for (let i = 0; i < 12; i++) images["tcgcsv-" + (8000 + i)] = "/img/demo/p" + i + ".png";
+  const html = ripBody(many, { logos: { s: "/img/s/logo.png" }, images });
   const tags = html.match(/<img [^>]*>/g) || [];
-  t("12 rows give 12 logos", tags.length === 12);
-  t("the first 6 rip logos are eager and high priority", tags.slice(0, 6).every((x) => x.includes('loading="eager"') && x.includes('fetchpriority="high"')));
+  t("12 rows give 12 product images", tags.length === 12 && tags.every((x) => x.includes("/data/editor/tcg/demo/p")) && !html.includes("/img/s/logo.png"));
+  t("the first 6 rip images are eager and high priority", tags.slice(0, 6).every((x) => x.includes('loading="eager"') && x.includes('fetchpriority="high"')));
   t("the rest are lazy", tags.slice(6).every((x) => x.includes('loading="lazy"') && !x.includes("fetchpriority")));
-  t("every rip logo has width and height", tags.every((x) => x.includes('width="88"') && x.includes('height="56"')));
+  t("every rip image has width and height", tags.every((x) => x.includes('width="88"') && x.includes('height="56"')));
+}
+{
+  const pictured = ripBody({
+    rows: [
+      { id: "sv8pt5-etb", name: "Prismatic ETB", set: "Prismatic", setSlug: "sv8pt5", subtype: "etb", price: 80 },
+      { id: "plain-box", name: "Plain Box", set: "S", setSlug: "s", subtype: "booster-box", price: 40 },
+    ],
+  }, {
+    logos: { sv8pt5: "/img/sv8pt5/logo.png", s: "https://images.pokemontcg.io/s/logo.png" },
+    cutouts: { products: [{ id: "sv8pt5-etb", pass: true, file: "cutouts/sv8pt5-etb.webp", width: 400, height: 280 }] },
+  });
+  const etb = pictured.slice(pictured.indexOf('data-name="Prismatic ETB"'), pictured.indexOf('data-name="Plain Box"'));
+  t("a passing cutout is the product image", etb.includes("/data/cutouts/sv8pt5-etb.webp") && !pictured.includes("/logo.png"));
+  t("a row with no cutout is a name tile, not a blank or a set logo", pictured.includes("Plain Box") && pictured.includes('class="tile tile-sealed"') && !pictured.includes("images.pokemontcg.io"));
 }
 
 if (fail) { console.log(`rip: ${fail} failed`); process.exit(1); }
