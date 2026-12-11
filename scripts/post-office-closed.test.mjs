@@ -19,7 +19,7 @@ t("the flag is off unless the value is on", postOfficeOn({}) === false && postOf
 
 const home = await readFile(join(root, "index.html"), "utf8");
 const homeHrefs = [...home.matchAll(/href="([^"]*post-office[^"]*)"/g)].map((m) => m[1]);
-t("a closed home shows Closed Beta on the tile and the nav does not link Post Office", home.includes("Closed Beta") && home.includes("Email and social tools, rebuilt. Closed beta.") && homeHrefs.length === 1 && homeHrefs[0] === "/post-office" && !home.includes('href="/post-office">Make a post') && !home.includes("/post-office/app") && !home.includes("Post Office editor") && !home.includes("Post Office is open"));
+t("the public homepage has no Post Office tile", homeHrefs.length === 0 && !home.includes('id="po-beta-tile"') && !home.includes("Closed Beta") && !home.includes("Email and social tools, rebuilt. Closed beta.") && !home.includes('href="/post-office">Make a post') && !home.includes("/post-office/app") && !home.includes("Post Office editor") && !home.includes("Post Office is open"));
 
 const fetchImpl = async (url) => {
   const u = String(url);
@@ -80,9 +80,9 @@ const homeAssets = {
 };
 const homeOff = await (await worker.fetch(new Request("https://catchemtcg.com/"), { ...env, ASSETS: homeAssets })).text();
 const homeOffHrefs = [...homeOff.matchAll(/href="([^"]*post-office[^"]*)"/g)].map((m) => m[1]);
-t("served home stays Closed Beta on the tile and never reaches the editor", homeOff.includes("Closed Beta") && homeOff.includes("Email and social tools, rebuilt. Closed beta.") && homeOffHrefs.length === 1 && homeOffHrefs[0] === "/post-office" && !homeOff.includes("/post-office/app") && !homeOff.includes("Post Office editor"));
+t("served home has no Post Office tile and never reaches the editor", !homeOff.includes('id="po-beta-tile"') && !homeOff.includes("Closed Beta") && !homeOff.includes("Email and social tools, rebuilt. Closed beta.") && homeOffHrefs.length === 0 && !homeOff.includes("/post-office/app") && !homeOff.includes("Post Office editor"));
 const homeOn = await (await worker.fetch(new Request("https://catchemtcg.com/"), { ...env, ASSETS: homeAssets, POST_OFFICE: "on" })).text();
-t("an open home has no Closed Beta text", !homeOn.includes("Closed Beta") && !homeOn.includes("Email and social tools, rebuilt. Closed beta.") && homeOn.includes('href="/post-office">Make a post') && homeOn.includes("Every card and every artist. Pick one and the post is ready for X or Facebook.") && !homeOn.includes('class="po-beta"'));
+t("an open flag adds the nav link and still leaves the homepage tile off", !homeOn.includes("Closed Beta") && !homeOn.includes("Email and social tools, rebuilt. Closed beta.") && !homeOn.includes('id="po-beta-tile"') && homeOn.includes('href="/post-office">Make a post') && !homeOn.includes('class="po-beta"'));
 
 const notes = await readFile(join(root, "docs/post-office-show-causes.md"), "utf8");
 for (const name of ["All", "Compare", "IR / SIR first", "30th Celebration", "Connecting art", "Gold Star", "SIR", "Futuristic", "BWR"]) {

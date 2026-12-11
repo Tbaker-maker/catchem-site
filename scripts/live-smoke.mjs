@@ -19,12 +19,12 @@ const pw = loadPlaywright();
 
 // min = how many of `sel` must exist, so an empty list or grid fails.
 export const PAGES = [
-  // Home tools: five .home-feat sections, each with a preview in its .shot box. Four previews are screenshots;
-  // the Feed preview is live HTML (.feed-preview, Biz #036, because the old feed.jpg had a baked date).
+  // Home tools: six .home-feat sections, each with a live preview in its .shot box.
+  // Discord is .home-discord and is not counted here. The Feed preview is live HTML (Biz #036).
   { path: "/", checks: [
     { sel: ".hero h1", min: 1 },
-    { sel: ".home-feat", min: 5 },
-    { sel: ".home-feat .shot img, .home-feat .shot .feed-preview", min: 5 },
+    { sel: ".home-feat", min: 6 },
+    { sel: ".home-feat .shot img, .home-feat .shot .feed-preview", min: 6 },
     { sel: ".home-feat", each: ".shot img, .shot .feed-preview" },
     { sel: ".hero-search input", min: 1 },
   ], scrollTop: true },
