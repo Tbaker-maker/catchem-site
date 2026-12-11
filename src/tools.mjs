@@ -21,7 +21,7 @@ export const TOOLS = [
   },
   {
     href: "/heatmap",
-    title: "Sealed Market Pulse",
+    title: "Heatmap",
     line: "Sealed month changes, dated.",
   },
   {

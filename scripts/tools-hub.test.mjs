@@ -12,7 +12,7 @@ const BANNED = banGuard("tools", /Collectr|\bNM\b|coming soon|placeholder/i);
 
 const INTENDED = [
   ["/explore", "Explore", "Sets, sealed products, and singles, each with a dated source."],
-  ["/heatmap", "Sealed Market Pulse", "Sealed month changes, dated."],
+  ["/heatmap", "Heatmap", "Sealed month changes, dated."],
   ["/reads", "Your reads", "Dated reads on cards, sets, and sealed you follow."],
   ["/releases", "Release calendar", "Upcoming Pokémon TCG releases with a confirmed date and source."],
   ["/pack-destruction", "Pack Destruction", "How many packs are gone, as an estimate."],

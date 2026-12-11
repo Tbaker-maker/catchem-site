@@ -1,9 +1,14 @@
 import { createRank } from "./catalog-rank.mjs";
+import { aliasInstall } from "./search-alias.mjs";
 import { queryShardIds } from "./search-shards.mjs";
 
 export function homeFinderSource() {
   return `(function(){
 function __name(t,v){try{Object.defineProperty(t,"name",{value:v,configurable:true})}catch(e){}return t}
+${aliasInstall.toString()}
+var aliasApi=aliasInstall();
+var aliasExpand=aliasApi.aliasExpand;
+var aliasPairs=aliasApi.aliasPairs;
 var rankApi=(${createRank.toString()})();
 var queryShardIds=${queryShardIds.toString()};
 var input=document.getElementById("home-q");
