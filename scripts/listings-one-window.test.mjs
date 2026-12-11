@@ -46,7 +46,7 @@ t("two nights only: the chip has the count and no arrow", shortStrip.includes("1
 // Tile: "Steady" with ▲7% was two answers.
 const tile = (word, dir, pct) => signalRowHtml({ tiles: { listings: { word, dir, pct, days: 11, spark: [128, 130, 137], band: [128, 131], from: "2026-10-23", to: "2026-11-10" } } });
 const up = tile("Steady", "up", 7);
-t("a 7% move is not called Steady", !up.includes("Steady") && up.includes("▲ 7%") && up.includes("11D") && up.includes("Listings counted: up 7 percent over 11 days."));
+t("a 7% move is not called Steady", !up.includes("Steady") && up.includes("Up 7%") && !up.includes("▲ 7%") && up.includes("11D") && up.includes("Listings counted: up 7 percent over 11 days."));
 t("a flat count keeps Steady", tile("Steady", "flat", 0).includes("Steady"));
 t("a pace word stays", tile("Stacking", "up", 33).includes("Stacking"));
 

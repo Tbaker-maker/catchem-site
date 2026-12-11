@@ -149,5 +149,28 @@ t("sold fills from the item data with comp count, median, and last date", filled
 t("thin item sold stats stay off the panel, as on the item page", !renderReadShape(panelMove, { rows, item: { sold: { n: 3, median: 10.5, first: "2026-11-20", last: "2026-12-07" } } }).includes("eBay sold"));
 t("the panel source and as-of cells ride along", panelHtml.includes('class="rs-cell-k">Source</span><span class="rs-cell-v">TCGplayer market<') && panelHtml.includes('class="rs-cell-k">As of</span><span class="rs-cell-v">Dec 8, 2026<'));
 
+const layered = {
+  id: "layered-sample",
+  name: "Layeredmon",
+  headline: "Layeredmon is $11.00 tonight.",
+  asOf: "2026-12-08",
+  source: "TCGplayer market",
+  price: 11,
+  plain: "Layeredmon climbed to $11.00 over the year on file.",
+  meaning: "The climb is the story because the price now sits above where the year started.",
+  teach: "A percent is meaningless without its window and its starting price.",
+  recall: "What is tonight's price: $11.00 or $9.00?",
+  watch: "Watch the top at $11.00.",
+  shape: "Climb",
+};
+const layeredHtml = renderReadShape(layered, { rows });
+t("a layered read shows plain, meaning, teach, recall, watch, and shape", layeredHtml.includes("Layeredmon climbed to $11.00") && layeredHtml.includes("The climb is the story because") && layeredHtml.includes("A percent is meaningless without its window") && layeredHtml.includes("What is tonight") && layeredHtml.includes("$11.00 or $9.00?") && layeredHtml.includes("Watch the top at $11.00.") && layeredHtml.includes(">Climb<"));
+t("a layered read keeps one numbers box across levels", ["beginner", "novice", "advanced"].map((level) => shapeRead(layered, level, { rows }).numbers.join("|")).every((line, _, all) => line === all[0]));
+const bare = { id: "unlayered-sample", name: "Plainmon", headline: "Plainmon is $4.00 tonight.", asOf: "2026-12-08", source: "TCGplayer market", price: 4 };
+const bareHtml = renderReadShape(bare, { rows });
+t("an unlayered read has no empty watch or shape slot", !bareHtml.includes("What to watch") && !bareHtml.includes('class="rs-story"') && !bareHtml.includes("The lesson") && bareHtml.includes("In plain words:"));
+const badRecall = { ...bare, id: "bad-recall", recall: "This is not a question", shape: "Not a shape" };
+t("a recall that does not end in a question and an unknown shape stay off", !renderReadShape(badRecall, { rows }).includes("This is not a question") && !renderReadShape(badRecall, { rows }).includes("Not a shape"));
+
 if (fail) { console.log(fail + " failed"); process.exit(1); }
 console.log("read shape ok");
