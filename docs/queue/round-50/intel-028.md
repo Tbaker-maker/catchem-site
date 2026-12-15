@@ -1,3 +1,5 @@
+SUPERSEDED Dec 15: use intel-028-v3.md in this folder (Re-issue v3). Do not paste this file.
+
 FOR: Intel #028 (mobile chat: RD)
 If this prompt was already received or started, ignore this copy and do not do the work a second time.
 Re-issue, Dec 15: replaces the earlier Intel #028 text.
