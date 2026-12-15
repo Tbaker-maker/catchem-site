@@ -1,0 +1,512 @@
+{
+  "generatedBy": "scripts/build-pack-destruction.mjs",
+  "source": {
+    "title": "Pack Destruction Gate 9 package - Dec 10 2026",
+    "driveFileId": "1S5qyGDvURSVmTwv6FIbV2YxTGR44tgPB",
+    "prepared": "Dec 10, 2026",
+    "sha256": "b0e4130db367aac6785290932269e27cd85b014a20efb5beafaa948a6540c3a6"
+  },
+  "method": "Estimated packs opened = graded copies of one chase card (PSA + CGC + BGS + SGC) divided by the grading rate, times packs per pull of that chase card.",
+  "gradingRate": {
+    "central": "30%",
+    "band": "25% to 35%",
+    "label": "Catch'em estimate, no source measures this"
+  },
+  "warnings": [
+    "Every figure is an estimate, not a count.",
+    "Pop counts graded cards, not packs."
+  ],
+  "rows": [
+    {
+      "rank": 1,
+      "set": "Evolving Skies",
+      "chaseCard": "Umbreon VMAX #215",
+      "graded": {
+        "total": 40509,
+        "readDate": "5 Dec 2026",
+        "psaOnlyFloor": false,
+        "perGrader": {
+          "PSA": 32250,
+          "CGC": 3152,
+          "BGS": 4772,
+          "SGC": 335
+        },
+        "source": "UltraBall via GemRate"
+      },
+      "pullRate": {
+        "oneInPacks": 2000,
+        "source": "Poke-life",
+        "date": null,
+        "dateNote": "pull rate read date not stated per row in the package",
+        "sample": {
+          "hits": 24,
+          "packs": 7979,
+          "text": "24 hits in 7,979 packs"
+        },
+        "packageText": "1 in 2,000 (Poke-life, 24 hits in 7,979 packs)"
+      },
+      "estimate": {
+        "unit": "packs opened, millions",
+        "floor": {
+          "value": "231M",
+          "gradingRate": "35%"
+        },
+        "average": {
+          "value": "270M",
+          "gradingRate": "30%"
+        },
+        "ceiling": {
+          "value": "324M",
+          "gradingRate": "25%"
+        },
+        "label": "sensitivity range"
+      }
+    },
+    {
+      "rank": 2,
+      "set": "Prismatic Evolutions",
+      "chaseCard": "Umbreon ex #161 SIR",
+      "graded": {
+        "total": 28005,
+        "readDate": "Nov 2026",
+        "psaOnlyFloor": false,
+        "perGrader": {
+          "PSA": 23733,
+          "restAllGraders": "not split per grader in the package"
+        },
+        "source": "TCG Quant tally, 15 Nov 2026; cross-checked UltraBall 5 Dec 2026"
+      },
+      "pullRate": {
+        "oneInPacks": 1441,
+        "source": "Poke-life",
+        "date": null,
+        "dateNote": "pull rate read date not stated per row in the package",
+        "sample": {
+          "hits": 28,
+          "packs": 1271,
+          "text": "28 hits in 1,271 packs"
+        },
+        "packageText": "1 in 1,441 (Poke-life, 28 hits in 1,271 packs)"
+      },
+      "estimate": {
+        "unit": "packs opened, millions",
+        "floor": {
+          "value": "115M",
+          "gradingRate": "35%"
+        },
+        "average": {
+          "value": "135M",
+          "gradingRate": "30%"
+        },
+        "ceiling": {
+          "value": "161M",
+          "gradingRate": "25%"
+        },
+        "label": "sensitivity range"
+      }
+    },
+    {
+      "rank": 4,
+      "set": "Surging Sparks",
+      "chaseCard": "Pikachu ex #238 SIR",
+      "graded": {
+        "total": 35443,
+        "readDate": "5 Dec 2026",
+        "psaOnlyFloor": false,
+        "perGrader": {
+          "PSA": 32648,
+          "CGC": 1413,
+          "BGS": 1309,
+          "SGC": 73
+        },
+        "source": "UltraBall via GemRate"
+      },
+      "pullRate": {
+        "oneInPacks": 897,
+        "source": "Poke-life",
+        "date": null,
+        "dateNote": "pull rate read date not stated per row in the package",
+        "sample": {
+          "hits": 138,
+          "packs": 11254,
+          "text": "138 hits in 11,254 packs"
+        },
+        "packageText": "1 in 897 (Poke-life, 138 hits in 11,254 packs)"
+      },
+      "estimate": {
+        "unit": "packs opened, millions",
+        "floor": {
+          "value": "91M",
+          "gradingRate": "35%"
+        },
+        "average": {
+          "value": "106M",
+          "gradingRate": "30%"
+        },
+        "ceiling": {
+          "value": "127M",
+          "gradingRate": "25%"
+        },
+        "label": "sensitivity range"
+      }
+    },
+    {
+      "rank": 5,
+      "set": "Paldean Fates",
+      "chaseCard": "Mew ex #232 SIR",
+      "graded": {
+        "total": 57940,
+        "readDate": "PSA 6 Dec 2026; CGC/BGS 4 Dec 2026",
+        "psaOnlyFloor": false,
+        "perGrader": {
+          "PSA": 52681,
+          "CGC": 3223,
+          "BGS": 2036,
+          "SGC": null
+        },
+        "source": "GemTCG (PSA), Holoterminal (CGC/BGS)"
+      },
+      "pullRate": {
+        "oneInPacks": 465,
+        "source": "TCGplayer",
+        "date": null,
+        "dateNote": "pull rate read date not stated per row in the package",
+        "sample": {
+          "hits": null,
+          "packs": null,
+          "minimumPacks": 1500,
+          "text": "1,500+ packs"
+        },
+        "packageText": "1 in 465 (TCGplayer, 1,500+ packs)"
+      },
+      "estimate": {
+        "unit": "packs opened, millions",
+        "floor": {
+          "value": "77M",
+          "gradingRate": "35%"
+        },
+        "average": {
+          "value": "90M",
+          "gradingRate": "30%"
+        },
+        "ceiling": {
+          "value": "108M",
+          "gradingRate": "25%"
+        },
+        "label": "sensitivity range"
+      }
+    },
+    {
+      "rank": 6,
+      "set": "Scarlet & Violet, 151",
+      "chaseCard": "Charizard ex #199 SIR",
+      "graded": {
+        "total": 118646,
+        "readDate": "5 Dec 2026",
+        "psaOnlyFloor": false,
+        "perGrader": {
+          "PSA": 107582,
+          "CGC": 6451,
+          "BGS": 3836,
+          "SGC": 777
+        },
+        "source": "UltraBall via GemRate"
+      },
+      "pullRate": {
+        "oneInPacks": 225,
+        "source": "TCGplayer",
+        "date": null,
+        "dateNote": "pull rate read date not stated per row in the package",
+        "sample": {
+          "hits": null,
+          "packs": null,
+          "minimumPacks": 1500,
+          "text": "1,500+ packs"
+        },
+        "packageText": "1 in 225 (TCGplayer, 1,500+ packs; resolved by Tyler Dec 8, 2026)"
+      },
+      "estimate": {
+        "unit": "packs opened, millions",
+        "floor": {
+          "value": "76M",
+          "gradingRate": "35%"
+        },
+        "average": {
+          "value": "89M",
+          "gradingRate": "30%"
+        },
+        "ceiling": {
+          "value": "107M",
+          "gradingRate": "25%"
+        },
+        "label": "sensitivity range"
+      }
+    },
+    {
+      "rank": 8,
+      "set": "Mega Evolution",
+      "chaseCard": "Mega Lucario ex #179 SIR",
+      "graded": {
+        "total": 25100,
+        "readDate": "2 Dec 2026",
+        "psaOnlyFloor": false,
+        "perGrader": {
+          "PSA": 23213,
+          "CGC": 869,
+          "BGS": 1006,
+          "SGC": 12
+        },
+        "source": "CardTrack"
+      },
+      "pullRate": {
+        "oneInPacks": 1010,
+        "source": "TCGplayer",
+        "date": null,
+        "dateNote": "pull rate read date not stated per row in the package",
+        "sample": {
+          "hits": null,
+          "packs": null,
+          "minimumPacks": 5000,
+          "text": "5,000+ packs"
+        },
+        "packageText": "1 in 1,010 (TCGplayer, 5,000+ packs)"
+      },
+      "estimate": {
+        "unit": "packs opened, millions",
+        "floor": {
+          "value": "72M",
+          "gradingRate": "35%"
+        },
+        "average": {
+          "value": "85M",
+          "gradingRate": "30%"
+        },
+        "ceiling": {
+          "value": "101M",
+          "gradingRate": "25%"
+        },
+        "label": "sensitivity range"
+      }
+    },
+    {
+      "rank": 9,
+      "set": "Twilight Masquerade",
+      "chaseCard": "Greninja ex #214 SIR",
+      "graded": {
+        "total": 25895,
+        "readDate": "PSA 6 Dec 2026; CGC/BGS/SGC 28 Oct 2026",
+        "psaOnlyFloor": false,
+        "perGrader": {
+          "PSA": 23914,
+          "CGC": 1158,
+          "BGS": 727,
+          "SGC": 96
+        },
+        "source": "GemTCG (PSA), Holoscope (rest)"
+      },
+      "pullRate": {
+        "oneInPacks": 940,
+        "source": "TCGplayer",
+        "date": null,
+        "dateNote": "pull rate read date not stated per row in the package",
+        "sample": {
+          "hits": null,
+          "packs": null,
+          "minimumPacks": 8000,
+          "text": "8,000+ packs"
+        },
+        "packageText": "1 in 940 (TCGplayer, 8,000+ packs)"
+      },
+      "estimate": {
+        "unit": "packs opened, millions",
+        "floor": {
+          "value": "70M",
+          "gradingRate": "35%"
+        },
+        "average": {
+          "value": "81M",
+          "gradingRate": "30%"
+        },
+        "ceiling": {
+          "value": "97M",
+          "gradingRate": "25%"
+        },
+        "label": "sensitivity range"
+      }
+    },
+    {
+      "rank": 10,
+      "set": "Lost Origin",
+      "chaseCard": "Giratina V #186",
+      "graded": {
+        "total": 28667,
+        "readDate": "5 Dec 2026",
+        "psaOnlyFloor": false,
+        "perGrader": {
+          "PSA": 24643,
+          "CGC": 2096,
+          "BGS": 1680,
+          "SGC": 248
+        },
+        "source": "UltraBall via GemRate"
+      },
+      "pullRate": {
+        "oneInPacks": 800,
+        "source": "Poke-life",
+        "date": null,
+        "dateNote": "pull rate read date not stated per row in the package",
+        "sample": {
+          "hits": 40,
+          "packs": 8000,
+          "text": "40 hits in 8,000 packs"
+        },
+        "packageText": "1 in 800 (Poke-life, 40 hits in 8,000 packs)"
+      },
+      "estimate": {
+        "unit": "packs opened, millions",
+        "floor": {
+          "value": "66M",
+          "gradingRate": "35%"
+        },
+        "average": {
+          "value": "76M",
+          "gradingRate": "30%"
+        },
+        "ceiling": {
+          "value": "92M",
+          "gradingRate": "25%"
+        },
+        "label": "sensitivity range"
+      }
+    },
+    {
+      "rank": 11,
+      "set": "Obsidian Flames",
+      "chaseCard": "Charizard ex #223 SIR",
+      "graded": {
+        "total": 66412,
+        "readDate": "PSA 6 Dec 2026; CGC/BGS 4 Dec 2026",
+        "psaOnlyFloor": false,
+        "perGrader": {
+          "PSA": 59240,
+          "CGC": 5261,
+          "BGS": 1911,
+          "SGC": null
+        },
+        "source": "GemTCG (PSA), Holoterminal (CGC/BGS)"
+      },
+      "pullRate": {
+        "oneInPacks": 192,
+        "source": "TCGplayer",
+        "date": null,
+        "dateNote": "pull rate read date not stated per row in the package",
+        "sample": {
+          "hits": null,
+          "packs": null,
+          "minimumPacks": 8000,
+          "text": "8,000+ packs"
+        },
+        "packageText": "1 in 192 (TCGplayer, 8,000+ packs)"
+      },
+      "estimate": {
+        "unit": "packs opened, millions",
+        "floor": {
+          "value": "36M",
+          "gradingRate": "35%"
+        },
+        "average": {
+          "value": "43M",
+          "gradingRate": "30%"
+        },
+        "ceiling": {
+          "value": "51M",
+          "gradingRate": "25%"
+        },
+        "label": "sensitivity range"
+      }
+    },
+    {
+      "rank": 14,
+      "set": "Scarlet & Violet (base)",
+      "chaseCard": "Gardevoir ex #245 SIR",
+      "graded": {
+        "total": 21354,
+        "readDate": "PSA 5 Dec 2026; CGC/BGS 3 Dec 2026",
+        "psaOnlyFloor": false,
+        "perGrader": {
+          "PSA": 18864,
+          "CGC": 1901,
+          "BGS": 589,
+          "SGC": null
+        },
+        "source": "GemTCG (PSA), Holoterminal (CGC/BGS)"
+      },
+      "pullRate": {
+        "oneInPacks": 317,
+        "source": "TCGplayer",
+        "date": null,
+        "dateNote": "pull rate read date not stated per row in the package",
+        "sample": {
+          "hits": null,
+          "packs": null,
+          "minimumPacks": 8000,
+          "text": "8,000+ packs"
+        },
+        "packageText": "1 in 317 (TCGplayer, 8,000+ packs)"
+      },
+      "estimate": {
+        "unit": "packs opened, millions",
+        "floor": {
+          "value": "19M",
+          "gradingRate": "35%"
+        },
+        "average": {
+          "value": "23M",
+          "gradingRate": "30%"
+        },
+        "ceiling": {
+          "value": "27M",
+          "gradingRate": "25%"
+        },
+        "label": "sensitivity range"
+      }
+    }
+  ],
+  "held": [
+    {
+      "rank": 3,
+      "set": "Destined Rivals",
+      "chaseCard": "Team Rocket's Mewtwo ex #231 SIR",
+      "reason": "held: pull rate sample size not on file",
+      "packagePullRate": "1 in 1,009 (Poke-life SIR table; sample size not recorded, see Gate 3 note)",
+      "packageNote": "sample size not recorded in the package"
+    },
+    {
+      "rank": 7,
+      "set": "Crown Zenith",
+      "chaseCard": "Giratina VSTAR #GG69",
+      "reason": "held: pull rate sample size not on file",
+      "packagePullRate": "1 in 500 (Poke-life, 95% range 316 to 865; sample size not recorded, see Gate 3 note)",
+      "packageNote": "sample size not recorded in the package"
+    },
+    {
+      "rank": 12,
+      "set": "Journey Together",
+      "chaseCard": "Lillie's Clefairy ex #184 SIR",
+      "reason": "held: pull rate sample size not on file",
+      "packagePullRate": "1 in 519 (Poke-life SIR table; sample size not recorded, see Gate 3 note)",
+      "packageNote": "sample size not recorded in the package"
+    },
+    {
+      "rank": 13,
+      "set": "Shining Fates",
+      "chaseCard": "Charizard VMAX #SV107",
+      "reason": "held: pull rate sample size not on file",
+      "packagePullRate": "1 in 163 (Poke-life, 95% range 137 to 196; sample size not recorded, see Gate 3 note)",
+      "packageNote": "stays held until a sample size is recorded"
+    }
+  ],
+  "notes": [
+    "Prismatic Evolutions: the package gives PSA 23733 and rest all graders; the per-grader split is not broken out, and the graded total 28005 is the figure used"
+  ]
+}
