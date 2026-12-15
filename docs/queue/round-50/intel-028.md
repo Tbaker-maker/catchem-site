@@ -6,8 +6,9 @@ GOAL
 The heatmap shows price movement. Colour shows the direction of the move. Tile size shows the size of the percent move in either direction. Every set (all 55) stays on the map with a minimum tappable tile of at least 44px. Grid stays a first-class view, and the default, beside Tiles and Chart. The direction control is All / Risers only / Fallers only; in a one-direction mode the other side quiets but stays visible and tappable.
 
 SOURCE OF TRUTH
-https://docs.google.com/document/d/1h3r_3xXWLqylH8TI_hV4ID9gvwTe2Zo3bMkjauhOorY
-If the Google link asks you to sign in, read the repo copy instead: catchem-site/docs/queue/round-50/intel-028.md. If you can't open either, say so; never pretend you read it. Don't invent decisions, permissions or missing context. Current code and live evidence decide what's actually built. Surface conflicts.
+https://docs.google.com/document/d/1cozR5CES0FnMQ6nC-Nw3OFglZmuN_KZV43v8igjdorI
+If the Google link asks you to sign in, read the repo copy instead: catchem-data-private/docs/SOURCE_OF_TRUTH.md (the Google Doc stays the master). If you can't open either, say so; never pretend you read it. Don't invent decisions, permissions or missing context. Current code and live evidence decide what's actually built. Surface conflicts.
+Repo copy of this prompt: catchem-site/docs/queue/round-50/intel-028.md
 
 MISSION
 Perfect Catch'em's accurate all-Pokemon tracking and reads. Accuracy and safety outrank green badges. Build and ship working features to main (one clean PR per job, CI green, ready for Main to merge) rather than stopping at plans, audits, or summaries. Check current main and existing PRs first; continue existing work instead of duplicating it.
