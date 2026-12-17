@@ -22,7 +22,7 @@ COPY RULING (Tyler, final)
 
 LANE
 Repo: Tbaker-maker/catchem-site (live at catchemtcg.com), main d47d1a23a5d1dd6066665575b1f3ce9486938e9b (Dec 15, 2026). Line numbers below are from that main; re-grep when you start, because Round 50 merges will move them.
-Start order: this chat also has Biz #039 (Round 50 v3). Finish Biz #039 through its last merge first, then start this job. If Biz #039 was never pasted into this chat, start this job now and say so in your reply.
+Start order (Tyler, Dec 16: this homepage goes live tonight and jumps the queue): if a Biz #039 PR is open right now, finish only that one PR to merge, then start this job immediately, ahead of Biz #039's remaining jobs. Resume Biz #039 after step 4 here. If Biz #039 was never pasted into this chat, start this job now and say so in your reply.
 You own: the homepage hero, fan, featured read, quick links, Pack Destruction strip and the home Discord card line. Files: index.html (hero, the new blocks, the pack line at :358 and the Discord card at :408-412 only), src/home-wall.mjs, src/home-finder.mjs, new src/home-landing.mjs (create it for the pick rule and the featured read), the home paint calls in src/index.mjs (around :1885-1894 and :1918-1924), and new tests.
 Other chats own (do not edit their files or lines; if you find banned copy inside them, list it in your reply for that chat):
 - Intel #028 (mobile chat: RD): /heatmap and the landing mini heatmap, src/brand-visuals.mjs and src/home-pulse.mjs. Intel #028 adds a <div id="home-pulse"></div> slot to index.html. Keep that slot exactly as Intel lands it; if it is not on main yet, leave room for it under the quick links and do not add it yourself.
