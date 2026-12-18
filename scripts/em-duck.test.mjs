@@ -15,10 +15,13 @@ t("resting Em is one third of the card and her lower body is tucked", /\.em-fan\
 t("duck peeks and returns to the tucked rest", heroCss.includes("@keyframes em-duck") && heroCss.includes("0%{transform:translate(-50%,-74%)}") && heroCss.includes("100%{transform:translate(-50%,-74%)}") && heroCss.includes("16%{transform:translate(-50%,-62%)}") && heroCss.includes("72%{transform:translate(-50%,-62%)}") && heroCss.includes(".em-fan.is-duck{animation:em-duck 2.2s"));
 t("reduced motion plays no duck", /prefers-reduced-motion:reduce\)\{\*\{transition:none!important\}\.em-fan,\.em-fan\.is-duck\{animation:none!important\}/.test(index));
 const wallSrc = readFileSync(new URL("../src/home-wall.mjs", import.meta.url), "utf8");
-t("the duck uses the cutout already on the card", wallSrc.includes('src="/img/em/em-cutout-face.png"') && !index.includes("avatar-1796502072606718506") && !wallSrc.includes("avatar-1796502072606718506"));
+const landSrc = readFileSync(new URL("../src/home-landing.mjs", import.meta.url), "utf8");
+t("the duck uses the cutout already on the card", landSrc.includes('src="/img/em/em-cutout-face.png"') && !index.includes("avatar-1796502072606718506") && !wallSrc.includes("avatar-1796502072606718506") && !landSrc.includes("avatar-1796502072606718506"));
 
 const row = (id, name, price, changePct, kind = "single") => ({
-  id, name, set: "Fake Set", price, changePct, windowDays: 7, href: (kind === "sealed" ? "/p/" : "/c/") + id, image: "",
+  id, name, set: name, price, changePct, windowDays: 7, href: (kind === "sealed" ? "/p/" : "/c/") + id, image: "",
+  listings: { n: 12, day: "2026-12-01" },
+  sold: { n: 8, median: 20, first: "2026-11-01", last: "2026-12-01" },
 });
 const doc = {
   asOf: "2026-12-02",

@@ -58,7 +58,7 @@ const logo = openLogo("sv3pt5");
 t("151 logo is the stored TCGdex file", !!(logo && logo.type === "image/webp" && logo.bytes.length > 1000 && logo.source.includes("https://assets.tcgdex.net/en/sv/sv03.5/logo.webp")));
 
 const home = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-const feedBlock = home.slice(home.indexOf('id="tool-feed"'), home.indexOf('id="tool-explore"'));
+const feedBlock = home.slice(home.indexOf('id="tool-feed"'), home.indexOf('id="tool-rip"'));
 t("the feed preview is html with no baked date", feedBlock.includes('class="feed-preview"') && !feedBlock.includes("/img/home/feed.jpg") && !feedBlock.includes("Make a post") && !/Updated/.test(feedBlock));
 t("the feed preview copy is plain, with no morning file", feedBlock.includes("<p>New reads every morning, each one dated.</p>") && !feedBlock.includes("morning file"));
 

@@ -74,8 +74,8 @@ const env = { ASSETS: { fetch: async () => new Response(indexHtml, { status: 200
 const home = await (await worker.fetch(new Request("https://catchemtcg.com/"), env)).text();
 t("home search has a button, a suggestion list, and still offers the feed", home.includes('id="home-q"') && home.includes('id="home-finder"') && home.includes(">Search</button>") && home.includes("catchem-finder") && home.includes('href="/feed">Open the Feed') && !home.includes('class="actions"'));
 t("the catalogue index is not requested until the box is focused", home.indexOf("feed/search/manifest") > home.indexOf("function manifest") && home.includes('addEventListener("focus"'));
-t("home suggestions do not add another feed link", (home.match(/href="\/feed"/g) || []).length === 3);
-// Dec 12: the Feed preview's Next is a cycle button now, not a fourth href="/feed" link; the preview read links to its own page.
+t("home suggestions do not add another feed link", (home.match(/href="\/feed"/g) || []).length === 4);
+// The Feed preview Next is a cycle button, not another href="/feed". Nav, dock, the Feed tile and the quick link are the four.
 t("the Feed preview Next is a cycle button, not a /feed link", home.includes('a.className="fp-next"') && !home.includes('a.href="/feed"; a.textContent="Next"'));
 t("no em dash in the new search copy", !/\u2014|\u2013/.test(home.slice(home.indexOf("hero-search"), home.indexOf("hero-search") + 2500)));
 const finderAt = home.indexOf("catchem-finder");

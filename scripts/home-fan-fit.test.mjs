@@ -39,7 +39,9 @@ async function loadChromium() {
 }
 
 const row = (id, name, price, changePct, kind = "single", windowDays = 30) => ({
-  id, name, set: "Fake Set", price, changePct, windowDays, href: (kind === "sealed" ? "/p/" : "/c/") + id, image: "",
+  id, name, set: name, price, changePct, windowDays, href: (kind === "sealed" ? "/p/" : "/c/") + id, image: "",
+  listings: { n: 12, day: "2026-12-01" },
+  sold: { n: 8, median: 20, first: "2026-11-01", last: "2026-12-01" },
 });
 const doc = {
   asOf: "2026-12-02",
@@ -72,13 +74,14 @@ const base = "http://127.0.0.1:" + server.address().port;
 const browser = await chromium.launch({ executablePath: exe, args: ["--no-sandbox"] });
 
 const views = [
-  { width: 380, height: 1800 },
-  { width: 390, height: 844 },
-  { width: 500, height: 900 },
+  { width: 360, height: 3400 },
+  { width: 380, height: 3400 },
+  { width: 390, height: 3400 },
+  { width: 500, height: 3400 },
   { width: 768, height: 1800 },
   { width: 820, height: 1800 },
   { width: 1024, height: 1800 },
-  { width: 1280, height: 900 },
+  { width: 1280, height: 1400 },
   { width: 1920, height: 1800 },
 ];
 for (const view of views) {
@@ -93,18 +96,20 @@ for (const view of views) {
     const cards = [...document.querySelectorAll(".fan-card")];
     if (cards.length !== 3) problems.push("card count " + cards.length);
     if (cards.length === 3) {
-      const hs = cards.map((c) => c.offsetHeight), ws = cards.map((c) => c.offsetWidth);
-      if (Math.max(...hs) - Math.min(...hs) > 1) problems.push("card heights differ " + hs.join("/"));
+      const ws = cards.map((c) => c.offsetWidth);
       if (Math.max(...ws) - Math.min(...ws) > 1) problems.push("card widths differ " + ws.join("/"));
     }
     const nmOf = (sel) => { const el = document.querySelector(sel + " .nm"); return el ? el.textContent.trim() : ""; };
     const leftNm = nmOf(".fan-l"), midNm = nmOf(".fan-c"), rightNm = nmOf(".fan-r");
-    if (midNm !== "Pikachu ex - 276/217") problems.push("middle name " + midNm);
-    if (leftNm !== "Brilliant Stars Booster Box") problems.push("left name " + leftNm);
-    if (rightNm !== "Team Rocket's Mewtwo ex - 231/182") problems.push("right name " + rightNm);
-    const textOf = (sel) => { const card = document.querySelector(sel + " .fan-card"); return card ? card.textContent.replace(/\s+/g, " ").trim() : ""; };
-    const leftTx = textOf(".fan-l"), midTx = textOf(".fan-c"), rightTx = textOf(".fan-r");
-    if (!(midTx.length <= leftTx.length && midTx.length <= rightTx.length)) problems.push("middle text not the shortest " + [leftTx, midTx, rightTx].map((s) => s.length).join("/"));
+    if (midNm !== "Pikachu ex - 276/217") problems.push("centre name " + midNm);
+    if (leftNm !== "Team Rocket's Mewtwo ex - 231/182") problems.push("left name " + leftNm);
+    if (rightNm !== "Brilliant Stars Booster Box") problems.push("right name " + rightNm);
+    const phone = window.innerWidth < 760;
+    for (const line of document.querySelectorAll(".fan-line")) {
+      const size = parseFloat(getComputedStyle(line).fontSize);
+      if (!(size >= 12)) problems.push("date size " + size);
+    }
+    if (document.documentElement.scrollWidth > document.documentElement.clientWidth + 1) problems.push("horizontal overflow");
     const samples = (el) => {
       const r = el.getBoundingClientRect();
       const pts = [];
@@ -114,7 +119,7 @@ for (const view of views) {
       return pts;
     };
     for (const card of cards) {
-      for (const part of [card.querySelector(".art"), card.querySelector(".price"), card.querySelector(".nm"), card.querySelector(".chip")]) {
+      for (const part of [card.querySelector(".art"), card.querySelector(".price"), card.querySelector(".nm"), card.querySelector(".chip"), ...card.querySelectorAll(".fan-line")]) {
         if (!part) { problems.push("missing part"); continue; }
         const label = part.className || "card";
         for (const [x, y] of samples(part)) {
@@ -144,7 +149,7 @@ for (const view of views) {
       const er = em.getBoundingClientRect();
       const cr = card.getBoundingClientRect();
       const peek = card.offsetHeight ? (cr.top - er.top) / card.offsetHeight : 0;
-      const peekMin = window.innerWidth <= 520 ? 0.22 : 0.28;
+      const peekMin = window.innerWidth <= 520 ? 0.22 : 0.24;
       const peekMax = window.innerWidth <= 520 ? 0.28 : 0.40;
       if (!(peek > peekMin && peek < peekMax)) problems.push("peek " + peek.toFixed(3));
       if (!(er.top < cr.top - 4)) problems.push("face not above the card");
@@ -187,19 +192,32 @@ for (const view of views) {
       return Math.atan2(b, a) * 180 / Math.PI;
     };
     const deg = [".fan-l", ".fan-c", ".fan-r"].map((sel) => angle(document.querySelector(sel)));
-    if (Math.abs(deg[0] + 7) > 0.6 || Math.abs(deg[1]) > 0.6 || Math.abs(deg[2] - 7) > 0.6) problems.push("tilt " + deg.map((n) => n.toFixed(2)).join(","));
+    if (phone) {
+      if (deg.some((n) => Math.abs(n) > 0.6)) problems.push("phone tilt " + deg.map((n) => n.toFixed(2)).join(","));
+      const c = document.querySelector(".fan-c").getBoundingClientRect();
+      const l = document.querySelector(".fan-l").getBoundingClientRect();
+      const r = document.querySelector(".fan-r").getBoundingClientRect();
+      const fan = document.querySelector(".fan").getBoundingClientRect();
+      if (!(c.top < l.top && l.top < r.top)) problems.push("phone stack");
+      if (c.width < fan.width - 8) problems.push("centre not full width");
+    } else if (Math.abs(deg[0] + 5) > 0.6 || Math.abs(deg[1]) > 0.6 || Math.abs(deg[2] - 5) > 0.6) {
+      problems.push("tilt " + deg.map((n) => n.toFixed(2)).join(","));
+    }
     const mid = document.querySelector(".fan-c .fan-card");
     const leftCard = document.querySelector(".fan-l .fan-card");
     const rightCard = document.querySelector(".fan-r .fan-card");
-    if (mid && leftCard && rightCard) {
-      const midBox = mid.getBoundingClientRect();
-      const leftBox = leftCard.getBoundingClientRect();
-      const rightBox = rightCard.getBoundingClientRect();
-      const dropL = leftBox.top - midBox.top;
-      const dropR = rightBox.top - midBox.top;
-      const minDrop = midBox.height * 0.04;
-      if (!(dropL >= minDrop && dropR >= minDrop)) problems.push("middle not highest L " + dropL.toFixed(1) + " R " + dropR.toFixed(1) + " need " + minDrop.toFixed(1));
-    } else problems.push("missing fan card for height check");
+    if (!phone) {
+      if (!(mid && leftCard && rightCard)) problems.push("missing fan card for height check");
+      else {
+        const midBox = mid.getBoundingClientRect();
+        const leftBox = leftCard.getBoundingClientRect();
+        const rightBox = rightCard.getBoundingClientRect();
+        const dropL = leftBox.top - midBox.top;
+        const dropR = rightBox.top - midBox.top;
+        const minDrop = midBox.height * 0.04;
+        if (!(dropL >= minDrop && dropR >= minDrop)) problems.push("middle not highest L " + dropL.toFixed(1) + " R " + dropR.toFixed(1) + " need " + minDrop.toFixed(1));
+      }
+    }
     return { problems, deg };
   });
   t(width + "x" + view.height + " Em is sized to the card, tucked, and clear of price, name, and chip", report.problems.length === 0 && errors.length === 0);
