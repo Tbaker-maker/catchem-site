@@ -13,7 +13,7 @@ const t = (name, cond) => { if (cond) console.log("  ok ", name); else { fail++;
 
 t("no smooth scrolling on the page", !/scroll-behavior\s*:\s*smooth/.test(html));
 const imgs = [...html.matchAll(/<img\b[^>]*src="\/img\/home\/[^"]+"[^>]*>/g)].map((m) => m[0]);
-t("no home screenshots remain, and every live preview reserves its box without an image", imgs.length === 0 && !html.includes("/img/home/") && (html.match(/class="feed-preview"/g) || []).length === 5 && /\.home-feat \.feed-preview\{[^}]*min-height:148px/.test(html));
+t("no home screenshots remain, and every live preview reserves its box without an image", imgs.length === 0 && !html.includes("/img/home/") && (html.match(/class="feed-preview"/g) || []).length === 6 && /\.home-feat \.feed-preview\{[^}]*min-height:148px/.test(html));
 for (const tag of imgs) {
   const w = tag.match(/\swidth="(\d+)"/), h = tag.match(/\sheight="(\d+)"/), ar = tag.match(/style="aspect-ratio:(\d+)\/(\d+)"/);
   const name = tag.match(/src="([^"]+)"/)[1];

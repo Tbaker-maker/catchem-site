@@ -6,7 +6,9 @@ let fail = 0;
 const t = (name, ok) => { console.log((ok ? "ok   " : "FAIL ") + name); if (!ok) fail++; };
 
 const row = (id, name, price, changePct, kind = "single", windowDays = 30) => ({
-  id, name, set: "Fake Set", price, changePct, windowDays, href: (kind === "sealed" ? "/p/" : "/c/") + id, image: "",
+  id, name, set: name, price, changePct, windowDays, href: (kind === "sealed" ? "/p/" : "/c/") + id, image: "",
+  listings: { n: 12, day: "2026-12-01" },
+  sold: { n: 8, median: 20, first: "2026-11-01", last: "2026-12-01" },
 });
 const doc = {
   asOf: "2026-12-02",
@@ -25,13 +27,13 @@ const held = pickWall(doc, cut, { ids: { "tcgcsv-101": 1 } });
 t("a held price is left out", !held.some((p) => p.id === "tcgcsv-101") && held.length === 6 && held[0].id === "tcgcsv-102");
 
 const html = wallHtml(doc, cut, null);
-t("each card shows its price in cents and its own window", html.includes("$2,667.74") && html.includes("$4,050.00") && html.includes("<small>7d</small>") && html.includes("<small>30d</small>"));
-t("the chip sign matches the change", /chip mv-up"[^>]*>\u25B2 22%/.test(html) && /chip mv-down"[^>]*>\u25BC 26\.8%/.test(html));
-t("the wall stamp carries the year", html.includes("TCGplayer market, Dec 2, 2026."));
+t("each card shows its price in cents and its own window", html.includes("$307.50") && html.includes("$440.48") && html.includes("$521.46") && html.includes("<small>7d</small>") && html.includes("<small>30d</small>"));
+t("the chip sign matches the change", /chip mv-up"[^>]*>\u25B2 99\.1%/.test(html) && /chip mv-down"[^>]*>\u25BC 26\.8%/.test(html));
+t("the wall stamp carries the year", html.includes("as of Dec 2, 2026."));
 t("names are escaped", html.includes("Fake &lt;Card&gt; &amp; F") && !html.includes("<Card>"));
-t("the fan prints three cards, two eager and one lazy, with one Em on the highest shown move", (html.match(/class="fan-card"/g) || []).length === 3 && html.includes('class="fan-slot fan-l em-home"') && html.includes('class="fan-slot fan-c"') && html.includes('class="fan-slot fan-r"') && (html.match(/fetchpriority="high"/g) || []).length === 2 && (html.match(/loading="lazy"/g) || []).length === 1 && (html.match(/class="em-fan"/g) || []).length === 1 && html.indexOf('class="fan-slot fan-l em-home"') < html.indexOf("em-cutout-face.png") && html.indexOf("em-cutout-face.png") < html.indexOf('class="fan-slot fan-c"') && !html.includes("has-em-fan") && !html.includes("tcgcsv-303") && !html.includes("$532.29"));
+t("the fan prints three cards, two eager and one lazy, with Em on the centre mover", (html.match(/class="fan-card"/g) || []).length === 3 && html.includes('class="fan-slot fan-c em-home"') && (html.match(/fetchpriority="high"/g) || []).length === 2 && (html.match(/loading="lazy"/g) || []).length === 1 && (html.match(/class="em-fan"/g) || []).length === 1 && html.includes("12 listings available, Dec 1, 2026") && html.includes("eBay sold median $20.00") && !html.includes("unavailable"));
 const visible = html.replace(/<[^>]+>/g, " ");
-t("no dash, no sold, no advice, no condition label", !/[\u2014\u2013]/.test(visible) && !/\bsold\b/i.test(visible) && flagLine(visible).length === 0 && !/\bNM\b/.test(visible));
+t("dated sold is labelled, listings stay available, no dash and no advice", !/[\u2014\u2013]/.test(visible) && !/listings counted/i.test(visible) && flagLine(visible).length === 0 && !/\bNM\b/.test(visible) && /\beBay sold median\b/.test(visible));
 t("no hex color or rgb value in the markup", !/#[0-9A-Fa-f]{6}\b/.test(html) && !/rgba?\(/.test(html));
 
 t("under three usable rows draws nothing and invents nothing", wallHtml({ asOf: "2026-12-02", singlesRising: [doc.singlesRising[0]] }, cut, null) === HOME_WALL_MARK);
@@ -51,10 +53,11 @@ const makeFetch = (rows) => async (url) => {
   return new Response("no", { status: 404 });
 };
 const painted = await paintHomeWall(page, makeFetch(allRows));
-t("a price the product page is holding back never shows on the wall", !painted.includes("$4,050.00") && painted.includes("$2,667.74"));
+t("a held live price stays off the fan", !painted.includes("$4,050.00") && painted.includes("$307.50"));
 const priced = new Map(allRows.map((r) => [r.id, { ...r, price: doc.sealedRising.concat(doc.singlesRising, doc.singlesFalling).find((x) => x.id === r.id).price }]));
 const full = wallHtml(doc, cut, null, priced);
-t("with every card row priced, pick keeps the case and the second box, and the fan prints the first three", pickWall(doc, cut, null, priced).some((p) => p.id === "tcgcsv-301") && pickWall(doc, cut, null, priced).some((p) => p.id === "tcgcsv-303") && full.includes("$2,667.74") && full.includes("$4,050.00") && !full.includes("$2,838.93"));
+t("the floor list still keeps a priced case and the second box", pickWall(doc, cut, null, priced).some((p) => p.id === "tcgcsv-301") && pickWall(doc, cut, null, priced).some((p) => p.id === "tcgcsv-303"));
+t("the fan centres the largest move, not the old first three", full.includes('class="fan-slot fan-c em-home"') && full.includes("$307.50") && !full.includes("$2,838.93"));
 t("a card row at a different price than movers.json is left out", !pickWall(doc, cut, null, new Map(allRows.map((r) => [r.id, { ...r, price: 1 }]))).length);
 t("a good read fills the slot", painted.includes('class="fan-slot fan-l"') && painted.includes('class="fan-slot fan-c em-home"') && painted.includes('class="fan-slot fan-r"') && painted.includes("wall-src") && (painted.match(/class="em-fan"/g) || []).length === 1);
 
@@ -69,25 +72,22 @@ function emHome(html) {
   const m = String(html).match(/class="(fan-slot [^"]*em-home[^"]*)"/);
   return m ? m[1] : "";
 }
-t("the left card gets the only Em when its move is the highest", emHome(fanOf([12, 4, -3])) === "fan-slot fan-l em-home" && (fanOf([12, 4, -3]).match(/class="em-fan"/g) || []).length === 1 && !fanOf([12, 4, -3]).includes("fan-c em-home") && !fanOf([12, 4, -3]).includes("fan-r em-home"));
-t("the middle card gets the only Em when its move is the highest", emHome(fanOf([4, 12, -3])) === "fan-slot fan-c em-home" && (fanOf([4, 12, -3]).match(/class="em-fan"/g) || []).length === 1);
-t("the right card gets the only Em when its move is the highest", emHome(fanOf([-3, 4, 12])) === "fan-slot fan-r em-home" && (fanOf([-3, 4, 12]).match(/class="em-fan"/g) || []).length === 1);
+t("the largest move is the centre card and it carries Em", emHome(fanOf([12, 4, -3])) === "fan-slot fan-c em-home" && emHome(fanOf([4, 12, -3])) === "fan-slot fan-c em-home" && emHome(fanOf([-3, 4, 12])) === "fan-slot fan-c em-home" && (fanOf([12, 4, -3]).match(/class="em-fan"/g) || []).length === 1);
 t("a tie or no finite move falls back to the middle card", emSlotIndex([{ pct: 9 }, { pct: 9 }, { pct: 1 }]) === 1 && emSlotIndex([{ pct: Number.NaN }, { pct: Number.NaN }, { pct: Number.NaN }]) === 1 && emHome(fanOf([9, 9, 1])) === "fan-slot fan-c em-home" && (fanOf([9, 9, 1]).match(/class="em-fan"/g) || []).length === 1);
 
-const fo = (names) => fanOrder(names.map((name) => ({ name }))).map((r) => r.name).join("|");
-t("fan order puts the shortest name in the middle, from any rank", fo(["Long Name One", "Tiny", "Long Name Two"]) === "Long Name One|Tiny|Long Name Two" && fo(["Tiny", "Long Name One", "Long Name Two"]) === "Long Name One|Tiny|Long Name Two" && fo(["Long Name One", "Long Name Two", "Tiny"]) === "Long Name One|Tiny|Long Name Two");
-t("fan order tie for shortest goes to the higher ranked card", fo(["Abcd", "Longer Name", "Wxyz"]) === "Longer Name|Abcd|Wxyz");
-t("fan order measures the trimmed name", fo(["  Ab  ", "Longer Name", "Medium Name"]) === "Longer Name|  Ab  |Medium Name");
+const fo = (rows) => fanOrder(rows).map((r) => r.name).join("|");
+t("fan order puts the largest absolute move in the centre", fo([{ name: "Left", pct: 4, id: "a" }, { name: "Mid", pct: 12, id: "b" }, { name: "Right", pct: -9, id: "c" }]) === "Right|Mid|Left");
+t("fan order keeps a two card fan with the leader in the centre slot", fo([{ name: "Low", pct: 2, id: "a" }, { name: "High", pct: 8, id: "b" }]) === "Low|High");
 const nameOrder = (h) => [...String(h).matchAll(/<div class="nm">([^<]*)<\/div>/g)].map((m) => m[1]).join("|");
 const fanNames = (rows) => wallHtml({ asOf: "2026-12-02", singlesRising: rows }, null, null);
-t("the card with the least text prints in the middle slot and the others keep mover order on the sides", nameOrder(fanNames([row("tcgcsv-101", "A Very Long Card Name Here", 10, 30), row("tcgcsv-102", "Short", 10, 20), row("tcgcsv-103", "Medium Name", 10, 10)])) === "A Very Long Card Name Here|Short|Medium Name" && nameOrder(fanNames([row("tcgcsv-101", "Tiny", 10, 30), row("tcgcsv-102", "A Longer Name", 10, 20), row("tcgcsv-103", "Another Long Name", 10, 10)])) === "A Longer Name|Tiny|Another Long Name");
+t("the printed fan centres the largest move", nameOrder(fanNames([row("tcgcsv-101", "A Very Long Card Name Here", 10, 30), row("tcgcsv-102", "Short", 10, 20), row("tcgcsv-103", "Medium Name", 10, 10)])) === "Short|A Very Long Card Name Here|Medium Name");
 t("Em follows the highest move into the middle when the shortest name carries it", emHome(fanNames([row("tcgcsv-101", "Longest Name Of All", 10, 5), row("tcgcsv-102", "Middle Length", 10, 4), row("tcgcsv-103", "Tiny", 10, 40)])) === "fan-slot fan-c em-home" && (fanNames([row("tcgcsv-101", "Longest Name Of All", 10, 5), row("tcgcsv-102", "Middle Length", 10, 4), row("tcgcsv-103", "Tiny", 10, 40)]).match(/class="em-fan"/g) || []).length === 1);
 
 t("card text is the price, the name, and the move line under the name", cardText({ name: "Fake Card A", price: 2667.74, pct: 22, win: 30 }) === "$2,667.74 Fake Card A \u25B2 22% 30d" && cardText({ name: "Fake Card F", price: 521.46, pct: -26.8, win: 7 }) === "$521.46 Fake Card F \u25BC 26.8% 7d" && cardText({ name: "  Ab  " }) === "Ab");
 const foFull = (rows) => fanOrder(rows).map((r) => r.name).join("|");
-t("fan order measures the combined text, not the name alone", foFull([{ name: "Ab", price: 4050, pct: 1024.6, win: 90 }, { name: "Medium Name", price: 5, pct: 1, win: 7 }, { name: "Another Longer Name", price: 5, pct: 2, win: 7 }]) === "Ab|Medium Name|Another Longer Name");
-t("fan order tie on combined text goes to the higher ranked card", foFull([{ name: "Abcd", price: 5, pct: 1, win: 7 }, { name: "Longer Name", price: 5, pct: 1, win: 7 }, { name: "Wxyz", price: 5, pct: 1, win: 7 }]) === "Longer Name|Abcd|Wxyz");
-t("the card with the least combined text prints in the middle even when its name is not the shortest", nameOrder(fanNames([row("tcgcsv-101", "Ab", 4050, 1024.6, "single", 90), row("tcgcsv-102", "Medium Name", 5, 1, "single", 7), row("tcgcsv-103", "Another Longer Name", 5, 2, "single", 7)])) === "Ab|Medium Name|Another Longer Name");
+t("fan order ranks by the absolute move, not the length of the name", foFull([{ name: "Ab", price: 4050, pct: 2, id: "a", win: 90 }, { name: "Medium Name", price: 5, pct: 40, id: "b", win: 7 }, { name: "Another Longer Name", price: 5, pct: -9, id: "c", win: 7 }]) === "Another Longer Name|Medium Name|Ab");
+t("fan order tie on the move goes to the lower id in the centre", foFull([{ name: "Abcd", price: 5, pct: 1, id: "b", win: 7 }, { name: "Longer Name", price: 5, pct: 1, id: "a", win: 7 }, { name: "Wxyz", price: 5, pct: 1, id: "c", win: 7 }]) === "Abcd|Longer Name|Wxyz");
+t("the largest move prints in the centre even when its name is the shortest", nameOrder(fanNames([row("tcgcsv-101", "Ab", 4050, 90, "single", 90), row("tcgcsv-102", "Medium Name", 5, 1, "single", 7), row("tcgcsv-103", "Another Longer Name", 5, 2, "single", 7)])) === "Another Longer Name|Ab|Medium Name");
 
 if (fail) process.exit(1);
 console.log("home-wall ok");

@@ -1890,7 +1890,7 @@ const worker = {
         headers.set("cache-control", "no-store");
         headers.set("cdn-cache-control", "no-store");
         const office = paintHomePostOffice(addFeedEntry(paintPublicHtml(await asset.text(), url.pathname, env)), postOfficeOn(env));
-        const pulsed = await paintHomeWall(await paintHomePulse(paintHomeBriefStrip(office), fetchImpl), fetchImpl);
+        const pulsed = await paintHomeWall(await paintHomePulse(paintHomeBriefStrip(office), fetchImpl), fetchImpl, env);
         return new Response(ensureAffiliation(withChartKit(await withToday(await withMeter(pulsed, fetchImpl), fetchImpl))), { status: asset.status, headers });
       }
       return new Response(asset.body, { status: asset.status, statusText: asset.statusText, headers });
@@ -1919,7 +1919,7 @@ const worker = {
       headers.set("cache-control", "no-store");
       headers.set("cdn-cache-control", "no-store");
       const raw = paintPublicHtml(await asset.text(), url.pathname, env);
-      const homed = norm(url.pathname) === "/" ? await paintHomeWall(await paintHomePulse(paintHomeBriefStrip(paintHomePostOffice(raw, postOfficeOn(env))), fetchImpl), fetchImpl) : raw;
+      const homed = norm(url.pathname) === "/" ? await paintHomeWall(await paintHomePulse(paintHomeBriefStrip(paintHomePostOffice(raw, postOfficeOn(env))), fetchImpl), fetchImpl, env) : raw;
       const body = norm(url.pathname) === "/" ? withChartKit(await withToday(await withMeter(homed, fetchImpl), fetchImpl)) : homed;
       return new Response(ensureAffiliation(body), { status: asset.status, statusText: asset.statusText, headers });
     }

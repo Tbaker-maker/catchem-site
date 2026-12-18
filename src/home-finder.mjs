@@ -9,6 +9,7 @@ ${aliasInstall.toString()}
 var aliasApi=aliasInstall();
 var aliasExpand=aliasApi.aliasExpand;
 var aliasPairs=aliasApi.aliasPairs;
+var didYouMean=aliasApi.didYouMean;
 var rankApi=(${createRank.toString()})();
 var queryShardIds=${queryShardIds.toString()};
 var input=document.getElementById("home-q");
@@ -71,7 +72,21 @@ async function suggest(){
   paint(rankApi.rankCatalog(q, rows, 8));
   if(!liteRows) lite().then(function(body){ liteRows=body; if(input.value.trim()===q){ rows=liteRows; paint(rankApi.rankCatalog(q, rows, 8)); } }).catch(function(){});
 }
-input.addEventListener("input", function(){ active=-1; clearTimeout(timer); timer=setTimeout(suggest, 80); });
+function showHint(){
+  var hint=document.getElementById("home-didyou");
+  if(!hint) return;
+  var say=didYouMean(input.value.trim());
+  if(!say){ hint.hidden=true; hint.textContent=""; return; }
+  hint.hidden=false;
+  hint.textContent="";
+  hint.appendChild(document.createTextNode("Did you mean "));
+  var btn=document.createElement("button");
+  btn.type="button";
+  btn.textContent=say;
+  btn.addEventListener("click", function(){ input.value=say; active=-1; suggest(); });
+  hint.appendChild(btn);
+}
+input.addEventListener("input", function(){ active=-1; clearTimeout(timer); timer=setTimeout(function(){ suggest(); showHint(); }, 80); });
 async function go(ev){
   var q=input.value.trim();
   if(q.length<2) return;

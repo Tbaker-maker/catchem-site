@@ -18,6 +18,9 @@ jobs:
       - run: node scripts/biz-036.test.mjs
       - run: node scripts/chart-contrast.test.mjs
       - run: node scripts/home-wall.test.mjs
+      - run: node scripts/home-landing-picks.test.mjs
+      - run: node scripts/home-landing-featured.test.mjs
+      - run: node scripts/home-landing-copy.test.mjs
       - run: node scripts/advice-rules.test.mjs
       - run: node scripts/price-check.test.mjs
       - run: node scripts/jp-news.test.mjs

@@ -28,7 +28,7 @@
 .logo-word{flex:none;color:var(--ink);background:none;letter-spacing:inherit;font-weight:inherit}
 .logo-em{background:none;padding:0;margin:0}
 .logo-dot{flex:none;width:.30em;height:.30em;border-radius:50%;background:var(--brand);border:2px solid currentColor;margin-left:.14em;align-self:flex-end;margin-bottom:.14em}
-.logo-apos{flex:none;width:.60em;height:auto;overflow:visible;transform:translateY(-.36em);margin:0 -.13em 0 -.05em;position:relative;z-index:1}
+.logo-plain{flex:none;font-weight:800;line-height:1;transform:translateY(-.08em);margin:0 .01em}
 :root{--r:12px}
 
 *{box-sizing:border-box}
@@ -91,24 +91,26 @@ a,a:visited,a:hover{color:var(--ink);text-decoration:underline;text-underline-of
 .btn-ghost{border-color:var(--line-2);color:var(--text)}
 .btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
 
-/* Product fan: three full cards, tilted -7, 0, +7, with a gap so none covers another.
-   The middle card sits highest. The side cards sit lower, like a hand of cards. */
+/* Product fan. Desktop: #2 left, #1 centre, #3 right. Sides tilt 5 degrees.
+   Phone: #1 full width on top, then #2, then #3. */
 .wall{position:relative;margin:8px 0 0}
 .wall:empty{display:none}
-.fan{position:relative;display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch;gap:18px 14px;width:100%;max-width:980px;margin:0 auto;padding:clamp(120px,22vw,220px) 8px 0;height:auto}
-.fan-slot{position:relative;flex:1 1 0;min-width:0;max-width:300px;display:flex}
-.fan-l{transform:translateY(clamp(22px,5vw,36px)) rotate(-7deg);transform-origin:center bottom;z-index:1}
-.fan-c{transform:rotate(0deg);transform-origin:center bottom;z-index:2}
-.fan-r{transform:translateY(clamp(22px,5vw,36px)) rotate(7deg);transform-origin:center bottom;z-index:1}
-.fan-card{position:relative;z-index:2;display:block;flex:1 1 0;min-width:0;background:var(--paper);border:2.5px solid var(--ink);border-radius:22px;box-shadow:var(--shadow);padding:8px 8px 10px;color:var(--ink);text-decoration:none}
+.fan{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));justify-items:center;align-items:start;gap:18px 20px;width:100%;max-width:980px;margin:0 auto;padding:clamp(260px,30vw,340px) 8px 0;height:auto}
+.fan-slot{position:relative;width:100%;max-width:300px;display:flex}
+.fan-l{transform:translateY(48px) rotate(-5deg);transform-origin:center bottom;z-index:1}
+.fan-c{transform:none;transform-origin:center bottom;z-index:2}
+.fan-r{transform:translateY(48px) rotate(5deg);transform-origin:center bottom;z-index:1}
+.fan-card{position:relative;z-index:2;display:block;flex:1 1 auto;min-width:0;background:var(--paper);border:2.5px solid var(--ink);border-radius:22px;box-shadow:var(--shadow);padding:8px 8px 10px;color:var(--ink);text-decoration:none}
 .fan-card:hover,.fan-card:visited,.fan-card:active{color:var(--ink);text-decoration:none}
 .fan-card .art{border-radius:14px;border:2px solid var(--ink);aspect-ratio:63 / 88;display:grid;place-items:center;overflow:hidden;background:var(--paper)}
 .fan-card .art img.fan-photo{width:100%;height:100%;object-fit:contain;display:block}
 .fan-card .price{font-weight:800;font-size:1rem;margin-top:8px;color:var(--ink);line-height:1.1}
-.fan-card .nm{font-weight:700;font-size:.78rem;color:var(--ink);line-height:1.25;margin-top:4px;overflow-wrap:anywhere}
+.fan-card .nm{font-weight:700;font-size:.9rem;color:var(--ink);line-height:1.3;margin-top:4px;overflow-wrap:anywhere}
+.fan-line{margin:6px 0 0;font:600 13px/1.35 var(--sans);color:var(--ink)}
 .fan-slot.em-home{z-index:4}
 .em-fan{position:absolute;z-index:1;width:auto;height:46%;max-width:100%;aspect-ratio:1170 / 1416;left:50%;top:0;transform:translate(-50%,-74%);pointer-events:auto;border:0;background:transparent;object-fit:contain;object-position:center bottom}
 .em-fan.is-duck{animation:em-duck 2.2s ease-in forwards}
+.em-aside{width:88px;height:auto;flex:none;display:block}
 @media (max-width:520px){.em-fan{transform:translate(-50%,-78%)}.em-fan.is-duck{animation-name:em-duck-phone}}
 @keyframes em-duck{
   0%{transform:translate(-50%,-74%)}
@@ -122,14 +124,40 @@ a,a:visited,a:hover{color:var(--ink);text-decoration:underline;text-underline-of
   72%{transform:translate(-50%,-66%)}
   100%{transform:translate(-50%,-78%)}
 }
-.chip{display:inline-flex;align-items:center;gap:3px;border-radius:999px;padding:3px 8px;margin-top:8px;font:700 12px/1.2 var(--sans);white-space:nowrap;color:var(--ink);border:1px solid var(--ink);max-width:100%}
+.chip{display:inline-flex;align-items:center;gap:3px;border-radius:999px;padding:3px 8px;margin-top:8px;font:700 13px/1.2 var(--sans);white-space:nowrap;color:var(--ink);border:1px solid var(--ink);max-width:100%}
 .chip small{font-weight:600;color:var(--ink)}
 .chip.mv-up{background:var(--heat-up);color:var(--ink)}
 .chip.mv-down{background:var(--heat-down);color:var(--ink)}
-.wall-src{position:static;flex:1 0 100%;margin:calc(14px + clamp(22px,5vw,36px)) 0 0;color:var(--dim);font:500 13px/1.3 var(--sans);text-align:center}
-.pack-tease{margin:14px 0 0;text-align:center}
-.pack-tease a{font:800 1.15rem/1.2 var(--display);color:var(--ink)}
-@media (max-width:380px){.fan{gap:14px 8px;padding-inline:2px}.fan-card{padding:6px}.fan-card .price{font-size:.92rem}.chip{font-size:11px;padding:2px 6px}}
+.wall-src{position:static;grid-column:1 / -1;margin:18px 0 0;color:var(--dim);font:500 13px/1.35 var(--sans);text-align:center}
+@media (max-width:759px){
+  .fan{display:flex;flex-direction:column;align-items:stretch;gap:16px;padding:220px 0 0;max-width:none}
+  .fan-slot{max-width:none}
+  .fan-l,.fan-c,.fan-r{transform:none}
+  .fan-c{order:1}
+  .fan-l{order:2}
+  .fan-r{order:3}
+  .wall-src{order:4}
+}
+.quick-links{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}
+.quick-links a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--ink);background:var(--surface);color:var(--ink);text-decoration:none;font:600 14px/1.2 var(--sans)}
+.finder-didyou{margin:8px 0 0;color:var(--ink);font:500 15px/1.3 var(--sans)}
+.finder-didyou[hidden]{display:none}
+.finder-didyou button{min-height:44px;margin-left:6px;padding:0 12px;border-radius:999px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);font:600 15px/1 var(--sans);cursor:pointer}
+.pack-tease{margin:14px 0 0}
+.pack-tease a{display:inline-flex;align-items:center;min-height:44px;font:600 14px/1.35 var(--sans);color:var(--dim)}
+.home-read{margin:20px 0 8px}
+.home-read-row{display:flex;align-items:flex-start;gap:12px;margin:20px 0 8px}
+.home-read-link{display:block;min-height:44px;padding:16px;border-radius:20px;background:var(--surface);border:1px solid var(--line);color:var(--ink);text-decoration:none}
+.home-read-link .k{margin:0 0 6px;font:600 13px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+.home-read-link h2{margin:0 0 8px;font:700 22px/1.25 var(--display);color:var(--ink)}
+.home-read-fig,.home-read-note{margin:6px 0 0;font:600 15px/1.4 var(--sans);color:var(--ink)}
+.home-read-img{width:88px;height:120px;object-fit:contain;display:block;margin:0 0 8px}
+.home-em-only{margin:12px 0}
+.tool-grid{display:grid;grid-template-columns:1fr;gap:14px}
+.research-tag{display:inline-flex;align-items:center;min-height:24px;margin-left:8px;padding:0 8px;border-radius:999px;border:1px solid var(--ink);font:700 11px/1 var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--ink)}
+@media (min-width:760px){.tool-grid{grid-template-columns:1fr 1fr}}
+@media (min-width:1280px){.tool-grid{grid-template-columns:1fr 1fr 1fr}}
+.tool-grid .home-feat{border:1px solid var(--line);border-radius:20px;background:var(--surface)}
 @media (max-width:759px){.wrap{padding:0 16px}}
 @media (max-width:480px){.hero-search .s-ic{display:none}.hero-search input{padding:0 8px 0 14px}.hero-search button{padding:0 20px}}
 
@@ -195,10 +223,7 @@ a,a:visited,a:hover{color:var(--ink);text-decoration:underline;text-underline-of
 .po-quiet .tile p{margin:0;color:var(--dim);max-width:36em}
 .po-quiet .tile .more{margin-top:0;padding-top:0}
 @media (min-width:1024px){
-  .home-feat{flex-direction:row;align-items:center;gap:40px;padding:56px 0}
-  .home-feat:nth-of-type(even){flex-direction:row-reverse}
-  .home-feat .copy{flex:0 0 36%;min-width:0}
-  .home-feat .shot{flex:1;min-width:0}
+  .tool-grid .home-feat,.tool-grid .home-feat:nth-of-type(even){flex-direction:column;align-items:stretch;gap:16px;padding:20px}
   .home-feat h2,.home-discord h2{font-size:32px}
 }
 @media (min-width:1280px){
@@ -332,7 +357,7 @@ footer a{color:var(--ink);text-decoration:underline;text-underline-offset:2px;mi
 <body>
 <a class="skip" href="#top">Skip to content</a>
 <header class="site-bar">
-  <a class="logo" href="/" aria-label="Catch'em home"><span class="logo-word">catch</span><svg class="logo-apos" viewBox="0 0 32 38" aria-hidden="true" focusable="false"><path d="M16 10 V5" stroke="#161616" stroke-width="3" stroke-linecap="round"/><path d="M15 6 C10 1 4 1 2 2 C2 7 7 10 15 8 Z" fill="#5DBB4A" stroke="#161616" stroke-width="2.2" stroke-linejoin="round"/><path d="M17 6 C22 1 28 1 30 2 C30 7 25 10 17 8 Z" fill="#5DBB4A" stroke="#161616" stroke-width="2.2" stroke-linejoin="round"/><circle cx="16" cy="24" r="11.5" fill="#FFD02E" stroke="#161616" stroke-width="2.6"/><ellipse cx="11.6" cy="23" rx="1.7" ry="2.8" fill="#161616"/><ellipse cx="20.4" cy="23" rx="1.7" ry="2.8" fill="#161616"/><ellipse cx="8.6" cy="27.6" rx="2.1" ry="1.25" fill="#F28BA8"/><ellipse cx="23.4" cy="27.6" rx="2.1" ry="1.25" fill="#F28BA8"/><path d="M12.8 28.4 Q16 30.8 19.2 28.4" fill="none" stroke="#161616" stroke-width="2" stroke-linecap="round"/></svg><span class="logo-word logo-em">em</span><span class="logo-dot" aria-hidden="true"></span></a>
+  <a class="logo" href="/" aria-label="Catch'em home"><span class="logo-word">catch</span><span class="logo-word logo-plain" aria-hidden="true">'</span><span class="logo-word logo-em">em</span><span class="logo-dot" aria-hidden="true"></span></a>
   <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
   <nav id="site-nav">
     <a href="/feed">Feed</a><a href="/explore">Explore</a><a href="/rip">Rip value</a><a href="/heatmap">Heatmap</a><a href="/collection">Collection</a><a href="/search">Search</a><details class="nav-more"><summary>More</summary><div class="nav-more-list"><p class="nav-group">Prices</p><a href="/sets">Sets</a><a href="/watch">Watch</a><a href="/indexes">Indexes</a><a href="/weekly">Weekly</a><a href="/promos">Promos</a><a href="/compare">Compare</a><a href="/artists">Artists</a><p class="nav-group">Tools</p><a href="/tools">Tools</a><a href="/scanner">Scanner</a><a href="/alerts">Alerts</a><a href="/releases">Releases</a><a href="/reads">Reads</a><p class="nav-group">Learn</p><a href="/methodology">Methodology</a><a href="/status">Status</a><a href="/corrections">Corrections</a></div></details>
@@ -344,7 +369,7 @@ footer a{color:var(--ink);text-decoration:underline;text-underline-offset:2px;mi
 <header class="hero">
   <div class="hero-copy">
     <h1>The Pokédex of <span class="hl">prices.</span></h1>
-    <p class="lede">Look up about <span id="lede-n">31,000</span> cards and sealed products, free, no account.</p>
+    <p class="lede" id="home-lede">Look up cards and sealed products, free, no account.</p>
     <form class="hero-search" action="/search" method="get" role="search">
       <svg class="s-ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg>
       <input id="home-q" name="q" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="home-finder" aria-label="Search every card and product" placeholder="Search a card or box" autocomplete="off">
@@ -352,41 +377,31 @@ footer a{color:var(--ink);text-decoration:underline;text-underline-offset:2px;mi
       <div id="home-finder" class="finder" role="listbox" hidden></div>
     </form>
     <p class="beta" id="fresh"><span class="pill" id="fresh-line"></span></p>
+    <p id="home-didyou" class="finder-didyou" hidden></p>
+    <nav class="quick-links" aria-label="Quick links">
+      <a href="/feed">More market reads</a>
+      <a href="/rip">Open it or keep it sealed?</a>
+      <a href="/heatmap">Compare sealed prices</a>
+    </nav>
+    <p class="pack-tease"><a href="/pack-destruction">Research preview: Pack Destruction estimates how many packs were opened per set. Each estimate is labelled as an estimate on its page.</a></p>
   </div>
   <div class="hero-stage">
     <div class="wall" id="home-wall"></div>
-    <p class="pack-tease"><a href="/pack-destruction">How many packs are gone?</a></p>
+    
   </div>
 </header>
+<div id="home-featured"></div>
 
 <div class="home-tools" id="home-tools">
-<section class="home-feat" id="tool-feed">
+<div class="tool-grid">
+<section class="home-feat" id="tool-collection">
   <div class="copy">
-    <p class="k">Feed</p>
-    <h2>Daily reads, published each morning.</h2>
-    <a class="go" href="/feed">Open the Feed</a>
+    <p class="k">Collection assistance</p>
+    <h2>Track your collection.</h2>
+    <a class="go" href="/collection">Open Collection</a>
   </div>
-  <div class="shot"><div class="feed-preview" id="feed-preview"><p class="fp-k">Feed</p><p>New reads every morning, each one dated.</p></div></div>
+  <div class="shot"><div class="feed-preview"><p class="fp-k">Collection</p><p>Your cards and sealed products, tracked over time.</p></div></div>
 </section>
-
-<section class="home-feat" id="tool-explore">
-  <div class="copy">
-    <p class="k">Explore and search</p>
-    <h2>Search the catalog by name, set or number.</h2>
-    <a class="go" href="/explore">Explore the catalog</a>
-  </div>
-  <div class="shot"><div class="feed-preview"><p class="fp-k">Explore</p><p>Search by name, set or number.</p></div></div>
-</section>
-
-<section class="home-feat" id="tool-rip">
-  <div class="copy">
-    <p class="k">Rip value</p>
-    <h2>Dated pull rates for a pack or box, next to its price.</h2>
-    <a class="go" href="/rip">Open Rip value</a>
-  </div>
-  <div class="shot"><div class="feed-preview"><p class="fp-k">Rip value</p><p>Dated pull rates next to the price of a pack or box.</p></div></div>
-</section>
-
 <section class="home-feat" id="tool-heatmap">
   <div class="copy">
     <p class="k">Heatmap</p>
@@ -395,19 +410,42 @@ footer a{color:var(--ink);text-decoration:underline;text-underline-offset:2px;mi
   </div>
   <div class="shot"><div class="feed-preview"><p class="fp-k">Heatmap</p><p>Sealed prices, month by month, in one grid.</p></div></div>
 </section>
-
-<section class="home-feat" id="tool-collection">
+<section class="home-feat" id="tool-explore">
   <div class="copy">
-    <p class="k">Collection</p>
-    <h2>Track your collection.</h2>
-    <a class="go" href="/collection">Open Collection</a>
+    <p class="k">Explore</p>
+    <h2>Search the catalog by name, set or number.</h2>
+    <a class="go" href="/explore">Explore the catalog</a>
   </div>
-  <div class="shot"><div class="feed-preview"><p class="fp-k">Collection</p><p>Your cards and sealed products, tracked over time.</p></div></div>
+  <div class="shot"><div class="feed-preview"><p class="fp-k">Explore</p><p>Search by name, set or number.</p></div></div>
 </section>
-
+<section class="home-feat" id="tool-feed">
+  <div class="copy">
+    <p class="k">Feed</p>
+    <h2>Daily reads, published each morning.</h2>
+    <a class="go" href="/feed">Open the Feed</a>
+  </div>
+  <div class="shot"><div class="feed-preview" id="feed-preview"><p class="fp-k">Feed</p><p>New reads every morning, each one dated.</p></div></div>
+</section>
+<section class="home-feat" id="tool-rip">
+  <div class="copy">
+    <p class="k">Rip Value</p>
+    <h2>Dated pull rates for a pack or box, next to its price.</h2>
+    <a class="go" href="/rip">Open Rip value</a>
+  </div>
+  <div class="shot"><div class="feed-preview"><p class="fp-k">Rip value</p><p>Dated pull rates next to the price of a pack or box.</p></div></div>
+</section>
+<section class="home-feat" id="tool-pack">
+  <div class="copy">
+    <p class="k">Pack Destruction <span class="research-tag">Research preview</span></p>
+    <h2>Estimates of packs opened per set.</h2>
+    <a class="go" href="/pack-destruction">Open Pack Destruction</a>
+  </div>
+  <div class="shot"><div class="feed-preview"><p class="fp-k">Pack Destruction</p><p>Each estimate is labelled as an estimate on its page.</p></div></div>
+</section>
+</div>
 <section class="home-discord" id="tool-discord">
   <p class="k">Discord</p>
-  <h2>An inclusive community for collectors and investors alike.</h2>
+  <h2>A friendly place for Pokemon collectors to talk cards, sets and prices.</h2>
   <a class="go" href="https://discord.gg/fUSjxDX4Hy" rel="noopener">Join the Discord</a>
 </section>
 <section class="po-quiet" aria-label="Post Office">
