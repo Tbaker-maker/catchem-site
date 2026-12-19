@@ -74,10 +74,10 @@ const base = "http://127.0.0.1:" + server.address().port;
 const browser = await chromium.launch({ executablePath: exe, args: ["--no-sandbox"] });
 
 const views = [
-  { width: 360, height: 3400 },
-  { width: 380, height: 3400 },
-  { width: 390, height: 3400 },
-  { width: 500, height: 3400 },
+  { width: 360, height: 780 },
+  { width: 380, height: 844 },
+  { width: 390, height: 844 },
+  { width: 500, height: 900 },
   { width: 768, height: 1800 },
   { width: 820, height: 1800 },
   { width: 1024, height: 1800 },
@@ -149,7 +149,7 @@ for (const view of views) {
       const er = em.getBoundingClientRect();
       const cr = card.getBoundingClientRect();
       const peek = card.offsetHeight ? (cr.top - er.top) / card.offsetHeight : 0;
-      const peekMin = window.innerWidth <= 520 ? 0.22 : 0.24;
+      const peekMin = window.innerWidth <= 520 ? 0.16 : 0.24;
       const peekMax = window.innerWidth <= 520 ? 0.28 : 0.40;
       if (!(peek > peekMin && peek < peekMax)) problems.push("peek " + peek.toFixed(3));
       if (!(er.top < cr.top - 4)) problems.push("face not above the card");
@@ -193,13 +193,22 @@ for (const view of views) {
     };
     const deg = [".fan-l", ".fan-c", ".fan-r"].map((sel) => angle(document.querySelector(sel)));
     if (phone) {
-      if (deg.some((n) => Math.abs(n) > 0.6)) problems.push("phone tilt " + deg.map((n) => n.toFixed(2)).join(","));
-      const c = document.querySelector(".fan-c").getBoundingClientRect();
-      const l = document.querySelector(".fan-l").getBoundingClientRect();
-      const r = document.querySelector(".fan-r").getBoundingClientRect();
-      const fan = document.querySelector(".fan").getBoundingClientRect();
-      if (!(c.top < l.top && l.top < r.top)) problems.push("phone stack");
-      if (c.width < fan.width - 8) problems.push("centre not full width");
+      // Tyler, Dec 18: homepage featured cards stay compact, all three visible together as the fan. Never stacked.
+      if (Math.abs(deg[0] + 6) > 0.6 || Math.abs(deg[1]) > 0.6 || Math.abs(deg[2] - 6) > 0.6) problems.push("phone fan tilt " + deg.map((n) => n.toFixed(2)).join(","));
+      const c = document.querySelector(".fan-c .fan-card").getBoundingClientRect();
+      const l = document.querySelector(".fan-l .fan-card").getBoundingClientRect();
+      const r = document.querySelector(".fan-r .fan-card").getBoundingClientRect();
+      if (!(l.right <= c.left + 2 && c.right <= r.left + 2)) problems.push("phone fan not side by side");
+      const overlapY = Math.min(l.bottom, c.bottom, r.bottom) - Math.max(l.top, c.top, r.top);
+      if (!(overlapY > Math.min(l.height, c.height, r.height) * 0.6)) problems.push("phone fan not on one row");
+      if (!(c.top < l.top && c.top < r.top)) problems.push("phone centre not highest");
+      const vw = document.documentElement.clientWidth;
+      for (const [name, box] of [["left", l], ["centre", c], ["right", r]]) {
+        if (box.left < -0.5 || box.right > vw + 0.5) problems.push("phone " + name + " card cut at the edge");
+      }
+      const together = Math.max(l.bottom, c.bottom, r.bottom) - Math.min(l.top, c.top, r.top);
+      if (!(together <= window.innerHeight)) problems.push("phone fan taller than the screen " + Math.round(together));
+      if (getComputedStyle(document.querySelector(".fan")).flexDirection === "column") problems.push("phone stack");
     } else if (Math.abs(deg[0] + 5) > 0.6 || Math.abs(deg[1]) > 0.6 || Math.abs(deg[2] - 5) > 0.6) {
       problems.push("tilt " + deg.map((n) => n.toFixed(2)).join(","));
     }
