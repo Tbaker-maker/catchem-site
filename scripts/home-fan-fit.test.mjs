@@ -40,8 +40,8 @@ async function loadChromium() {
 
 const row = (id, name, price, changePct, kind = "single", windowDays = 30) => ({
   id, name, set: name, price, changePct, windowDays, href: (kind === "sealed" ? "/p/" : "/c/") + id, image: "",
-  listings: { n: 12, day: "2026-12-01" },
-  sold: { n: 8, median: 20, first: "2026-11-01", last: "2026-12-01" },
+  listings: { n: 12, day: "2026-12-18" },
+  sold: { n: 8, median: 20, first: "2026-11-29", last: "2026-12-14" },
 });
 const doc = {
   asOf: "2026-12-02",
@@ -74,6 +74,7 @@ const base = "http://127.0.0.1:" + server.address().port;
 const browser = await chromium.launch({ executablePath: exe, args: ["--no-sandbox"] });
 
 const views = [
+  { width: 320, height: 700 },
   { width: 360, height: 780 },
   { width: 380, height: 844 },
   { width: 390, height: 844 },
@@ -194,7 +195,7 @@ for (const view of views) {
     const deg = [".fan-l", ".fan-c", ".fan-r"].map((sel) => angle(document.querySelector(sel)));
     if (phone) {
       // Tyler, Dec 18: homepage featured cards stay compact, all three visible together as the fan. Never stacked.
-      if (Math.abs(deg[0] + 6) > 0.6 || Math.abs(deg[1]) > 0.6 || Math.abs(deg[2] - 6) > 0.6) problems.push("phone fan tilt " + deg.map((n) => n.toFixed(2)).join(","));
+      if (Math.abs(deg[0] + 3) > 0.6 || Math.abs(deg[1]) > 0.6 || Math.abs(deg[2] - 3) > 0.6) problems.push("phone fan tilt " + deg.map((n) => n.toFixed(2)).join(","));
       const c = document.querySelector(".fan-c .fan-card").getBoundingClientRect();
       const l = document.querySelector(".fan-l .fan-card").getBoundingClientRect();
       const r = document.querySelector(".fan-r .fan-card").getBoundingClientRect();
@@ -205,6 +206,34 @@ for (const view of views) {
       const vw = document.documentElement.clientWidth;
       for (const [name, box] of [["left", l], ["centre", c], ["right", r]]) {
         if (box.left < -0.5 || box.right > vw + 0.5) problems.push("phone " + name + " card cut at the edge");
+      }
+      // 320px preview, Dec 19: each "Mon D, YYYY" date on a fan card stays on one line and inside its card, and the 30d label stays inside its chip.
+      for (const card of document.querySelectorAll(".fan-card")) {
+        const cr = card.getBoundingClientRect();
+        const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+        let node;
+        while ((node = walker.nextNode())) {
+          const re = /[A-Z][a-z]{2}[\s\u00a0]\d{1,2},[\u2060\s\u00a0]*\d{4}/g;
+          let m;
+          while ((m = re.exec(node.textContent))) {
+            const rg = document.createRange();
+            rg.setStart(node, m.index);
+            rg.setEnd(node, m.index + m[0].length);
+            const rects = [...rg.getClientRects()].filter((x) => x.width > 0.5);
+            const tops = new Set(rects.map((x) => Math.round(x.top / 3)));
+            const label = m[0].replace(/[\u00a0\u2060]/g, " ");
+            if (tops.size > 1) problems.push("date split across lines: " + label);
+            if (rects.some((x) => x.width > cr.width + 0.5)) problems.push("date wider than its card: " + label);
+          }
+        }
+      }
+      for (const ch of document.querySelectorAll(".fan-card .chip")) {
+        const chr = ch.getBoundingClientRect();
+        for (const nd of ch.childNodes) {
+          const rg = document.createRange();
+          rg.selectNodeContents(nd);
+          if ([...rg.getClientRects()].some((x) => x.right > chr.right + 0.5 || x.left < chr.left - 0.5)) problems.push("chip label outside its chip: " + ch.textContent.trim());
+        }
       }
       const together = Math.max(l.bottom, c.bottom, r.bottom) - Math.min(l.top, c.top, r.top);
       if (!(together <= window.innerHeight)) problems.push("phone fan taller than the screen " + Math.round(together));

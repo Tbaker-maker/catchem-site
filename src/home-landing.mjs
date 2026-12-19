@@ -264,6 +264,11 @@ export function fanSlots(picks) {
 const EM_FAN = '<img class="em-fan" src="/img/em/em-cutout-face.png" alt="" width="1170" height="1416">';
 const EM_ASIDE = '<img class="em-aside" src="/img/em/em-cutout-face.png" alt="" width="1170" height="1416">';
 
+// Narrow fan cards: each "Mon D, YYYY" date stays on one line (no-break spaces, word joiner after the comma).
+function keepDate(text) {
+  return esc(text).replace(/([A-Z][a-z]{2}) (\d{1,2}), (\d{4})/g, "$1\u00a0$2,\u2060\u00a0$3");
+}
+
 function cardHtml(row, slot, em, index) {
   const up = Number(row.pct) >= 0;
   const mag = Math.abs(Math.round(Number(row.pct) * 10) / 10);
@@ -272,10 +277,10 @@ function cardHtml(row, slot, em, index) {
   const face = em ? EM_FAN : "";
   const cls = em ? `${slot} em-home` : slot;
   const priceDay = dayText(row.priceDay);
-  const priceLine = priceDay ? `<p class="fan-line">TCGplayer market, ${esc(priceDay)}</p>` : "";
+  const priceLine = priceDay ? `<p class="fan-line">TCGplayer market, ${keepDate(priceDay)}</p>` : "";
   const listed = listingsLine(row.listingsN, row.listingsDay);
   const sold = soldLine(row.sold);
-  return `<div class="fan-slot ${cls}">${face}<a class="fan-card" href="${esc(row.href)}"><div class="art"><img class="fan-photo" src="${esc(row.src)}" alt="${esc(displayName(row))}" width="245" height="342"${eager}></div><div class="price">${money(row.price)}</div>${priceLine}<div class="nm">${esc(displayName(row))}</div>${chip}${listed ? `<p class="fan-line">${esc(listed)}</p>` : ""}${sold ? `<p class="fan-line">${esc(sold)}</p>` : ""}</a></div>`;
+  return `<div class="fan-slot ${cls}">${face}<a class="fan-card" href="${esc(row.href)}"><div class="art"><img class="fan-photo" src="${esc(row.src)}" alt="${esc(displayName(row))}" width="245" height="342"${eager}></div><div class="price">${money(row.price)}</div>${priceLine}<div class="nm">${esc(displayName(row))}</div>${chip}${listed ? `<p class="fan-line">${keepDate(listed)}</p>` : ""}${sold ? `<p class="fan-line">${keepDate(sold)}</p>` : ""}</a></div>`;
 }
 
 export function renderFan(picks, boardAsOf) {

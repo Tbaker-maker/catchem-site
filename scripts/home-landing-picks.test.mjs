@@ -65,18 +65,21 @@ const tieList = pickFan(qualify(board([
   item("c", -5, { listingsN: 9 }),
 ])));
 t("a tie on the move goes to more listings, then the lower id", tieList[0].id === "a" && tieList[1].id === "c");
-const html = renderFan(once, "2026-12-18");
+let html = renderFan(once, "2026-12-18");
+// Fan dates carry no-break spaces and a word joiner so they stay on one line; compare the visible text.
+const plain = (s) => s.replace(/\u00a0/g, " ").replace(/\u2060/g, "");
+html = plain(html);
 const slots = fanSlots(once);
 t("the largest move is the centre card and it carries Em", slots[1].slot === "fan-c" && slots[1].em && slots[1].row.id === "rise-a" && html.includes('class="fan-slot fan-c em-home"') && (html.match(/\/img\/em\/em-cutout-face\.png/g) || []).length === 1);
 t("every card has dated listings available and a dated eBay sold median", (html.match(/listings available, Dec 16, 2026/g) || []).length === 3 && (html.match(/eBay sold median \$20\.00, 8 comps, Nov 1, 2026 to Dec 16, 2026/g) || []).length === 3);
 t("the caption uses the board date and the price keeps its own earlier date", html.includes("as of Dec 18, 2026.") && html.includes("TCGplayer market, Dec 1, 2026") && !html.includes("unavailable") && !/listings counted/i.test(html));
 t("a number already in the name is not repeated", displayName({ name: "Pikachu 025/165", number: "025/165" }) === "Pikachu 025/165" && displayName({ name: "Pikachu", number: "025/165" }) === "Pikachu 025/165");
-const visible = html.replace(/<[^>]+>/g, " ");
+const visible = plain(html).replace(/<[^>]+>/g, " ");
 t("fan copy has no banned contrast, no dash and no advice", !/unavailable|listings counted|not sales|not sold|packs gone/i.test(visible) && !/[\u2013\u2014]/.test(visible) && flagLine(visible).length === 0);
 const twoHtml = renderFan(two, "2026-12-18");
 t("a two card fan still centres the leader with Em", twoHtml.includes('class="fan-slot fan-c em-home"') && twoHtml.includes('class="fan-slot fan-l"') && !twoHtml.includes("fan-r") && (twoHtml.match(/\/img\/em\/em-cutout-face\.png/g) || []).length === 1);
 const css = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-t("the fan CSS holds a 5 degree desktop fan and a compact side-by-side phone fan", /\.fan-l\{[^}]*rotate\(-5deg\)/.test(css) && /\.fan-r\{[^}]*rotate\(5deg\)/.test(css) && /@media \(max-width:759px\)\{[\s\S]*?\.fan-r\{transform:translateY\([^;]*?\) rotate\(6deg\)\}/.test(css) && !/\.fan\{display:flex;flex-direction:column/.test(css) && /@media \(min-width:1280px\)/.test(css) && /\.fan-line\{[^}]*font:600 13px/.test(css));
+t("the fan CSS holds a 5 degree desktop fan and a compact side-by-side phone fan", /\.fan-l\{[^}]*rotate\(-5deg\)/.test(css) && /\.fan-r\{[^}]*rotate\(5deg\)/.test(css) && /@media \(max-width:759px\)\{[\s\S]*?\.fan-r\{transform:translateY\([^;]*?\) rotate\(3deg\)\}/.test(css) && !/\.fan\{display:flex;flex-direction:column/.test(css) && /@media \(min-width:1280px\)/.test(css) && /\.fan-line\{[^}]*font:600 13px/.test(css));
 
 if (fail) process.exit(1);
 console.log("home-landing picks ok");

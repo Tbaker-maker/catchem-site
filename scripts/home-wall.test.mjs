@@ -26,13 +26,16 @@ t("singles use the small card photo by product id, boxes use the cutout", picks[
 const held = pickWall(doc, cut, { ids: { "tcgcsv-101": 1 } });
 t("a held price is left out", !held.some((p) => p.id === "tcgcsv-101") && held.length === 6 && held[0].id === "tcgcsv-102");
 
-const html = wallHtml(doc, cut, null);
+let html = wallHtml(doc, cut, null);
+// Fan dates carry no-break spaces and a word joiner so they stay on one line; compare the visible text.
+const plain = (s) => s.replace(/\u00a0/g, " ").replace(/\u2060/g, "");
+html = plain(html);
 t("each card shows its price in cents and its own window", html.includes("$307.50") && html.includes("$440.48") && html.includes("$521.46") && html.includes("<small>7d</small>") && html.includes("<small>30d</small>"));
 t("the chip sign matches the change", /chip mv-up"[^>]*>\u25B2 99\.1%/.test(html) && /chip mv-down"[^>]*>\u25BC 26\.8%/.test(html));
 t("the wall stamp carries the year", html.includes("as of Dec 2, 2026."));
 t("names are escaped", html.includes("Fake &lt;Card&gt; &amp; F") && !html.includes("<Card>"));
 t("the fan prints three cards, two eager and one lazy, with Em on the centre mover", (html.match(/class="fan-card"/g) || []).length === 3 && html.includes('class="fan-slot fan-c em-home"') && (html.match(/fetchpriority="high"/g) || []).length === 2 && (html.match(/loading="lazy"/g) || []).length === 1 && (html.match(/class="em-fan"/g) || []).length === 1 && html.includes("12 listings available, Dec 1, 2026") && html.includes("eBay sold median $20.00") && !html.includes("unavailable"));
-const visible = html.replace(/<[^>]+>/g, " ");
+const visible = plain(html).replace(/<[^>]+>/g, " ");
 t("dated sold is labelled, listings stay available, no dash and no advice", !/[\u2014\u2013]/.test(visible) && !/listings counted/i.test(visible) && flagLine(visible).length === 0 && !/\bNM\b/.test(visible) && /\beBay sold median\b/.test(visible));
 t("no hex color or rgb value in the markup", !/#[0-9A-Fa-f]{6}\b/.test(html) && !/rgba?\(/.test(html));
 
