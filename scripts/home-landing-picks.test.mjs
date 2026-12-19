@@ -66,8 +66,8 @@ const tieList = pickFan(qualify(board([
 ])));
 t("a tie on the move goes to more listings, then the lower id", tieList[0].id === "a" && tieList[1].id === "c");
 let html = renderFan(once, "2026-12-18");
-// Fan dates carry no-break spaces and a word joiner so they stay on one line; compare the visible text.
-const plain = (s) => s.replace(/\u00a0/g, " ").replace(/\u2060/g, "");
+// Fan dates sit in a span so phones can keep them on one line; compare the visible text.
+const plain = (s) => s.replace(/<\/?span(?: class="fan-date")?>/g, "");
 html = plain(html);
 const slots = fanSlots(once);
 t("the largest move is the centre card and it carries Em", slots[1].slot === "fan-c" && slots[1].em && slots[1].row.id === "rise-a" && html.includes('class="fan-slot fan-c em-home"') && (html.match(/\/img\/em\/em-cutout-face\.png/g) || []).length === 1);

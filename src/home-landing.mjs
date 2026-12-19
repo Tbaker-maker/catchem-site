@@ -264,9 +264,9 @@ export function fanSlots(picks) {
 const EM_FAN = '<img class="em-fan" src="/img/em/em-cutout-face.png" alt="" width="1170" height="1416">';
 const EM_ASIDE = '<img class="em-aside" src="/img/em/em-cutout-face.png" alt="" width="1170" height="1416">';
 
-// Narrow fan cards: each "Mon D, YYYY" date stays on one line (no-break spaces, word joiner after the comma).
+// Narrow phone fan cards: each "Mon D, YYYY" date stays on one line (nowrap under 760px only).
 function keepDate(text) {
-  return esc(text).replace(/([A-Z][a-z]{2}) (\d{1,2}), (\d{4})/g, "$1\u00a0$2,\u2060\u00a0$3");
+  return esc(text).replace(/([A-Z][a-z]{2} \d{1,2}, \d{4})/g, '<span class="fan-date">$1</span>');
 }
 
 function cardHtml(row, slot, em, index) {

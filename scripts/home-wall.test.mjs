@@ -27,8 +27,8 @@ const held = pickWall(doc, cut, { ids: { "tcgcsv-101": 1 } });
 t("a held price is left out", !held.some((p) => p.id === "tcgcsv-101") && held.length === 6 && held[0].id === "tcgcsv-102");
 
 let html = wallHtml(doc, cut, null);
-// Fan dates carry no-break spaces and a word joiner so they stay on one line; compare the visible text.
-const plain = (s) => s.replace(/\u00a0/g, " ").replace(/\u2060/g, "");
+// Fan dates sit in a span so phones can keep them on one line; compare the visible text.
+const plain = (s) => s.replace(/<\/?span(?: class="fan-date")?>/g, "");
 html = plain(html);
 t("each card shows its price in cents and its own window", html.includes("$307.50") && html.includes("$440.48") && html.includes("$521.46") && html.includes("<small>7d</small>") && html.includes("<small>30d</small>"));
 t("the chip sign matches the change", /chip mv-up"[^>]*>\u25B2 99\.1%/.test(html) && /chip mv-down"[^>]*>\u25BC 26\.8%/.test(html));
