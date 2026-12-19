@@ -19,12 +19,13 @@ const pw = loadPlaywright();
 
 // min = how many of `sel` must exist, so an empty list or grid fails.
 export const PAGES = [
-  // Home tools: six .home-feat sections, each with a preview in its .shot box.
+  // Home tools: six .home-feat sections. Only the Feed has a preview box.
   { path: "/", checks: [
     { sel: ".hero h1", min: 1 },
     { sel: ".home-feat", min: 6 },
-    { sel: ".home-feat .shot img, .home-feat .shot .feed-preview", min: 6 },
-    { sel: ".home-feat", each: ".shot img, .shot .feed-preview" },
+    // Only the Feed keeps a preview (the live read preview). The other tools carry no repeated inner tile.
+    { sel: "#tool-feed .feed-preview", min: 1 },
+    { sel: ".home-feat:not(#tool-feed) .shot, .home-feat:not(#tool-feed) .feed-preview", max: 0 },
     { sel: ".hero-search input", min: 1 },
   ], scrollTop: true },
   { path: "/feed", checks: [{ sel: ".fv-link", min: 3 }] },

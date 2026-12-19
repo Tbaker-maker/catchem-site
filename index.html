@@ -92,7 +92,7 @@ a,a:visited,a:hover{color:var(--ink);text-decoration:underline;text-underline-of
 .btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
 
 /* Product fan. Desktop: #2 left, #1 centre, #3 right. Sides tilt 5 degrees.
-   Phone: #1 full width on top, then #2, then #3. */
+   Phone: the same three-card fan, compact, all three side by side. Never stacked, never scroll-grow. */
 .wall{position:relative;margin:8px 0 0}
 .wall:empty{display:none}
 .fan{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));justify-items:center;align-items:start;gap:18px 20px;width:100%;max-width:980px;margin:0 auto;padding:clamp(260px,30vw,340px) 8px 0;height:auto}
@@ -130,14 +130,19 @@ a,a:visited,a:hover{color:var(--ink);text-decoration:underline;text-underline-of
 .chip.mv-down{background:var(--heat-down);color:var(--ink)}
 .wall-src{position:static;grid-column:1 / -1;margin:18px 0 0;color:var(--dim);font:500 13px/1.35 var(--sans);text-align:center}
 @media (max-width:759px){
-  .fan{display:flex;flex-direction:column;align-items:stretch;gap:16px;padding:220px 0 0;max-width:none}
+  .fan{gap:12px 6px;padding:clamp(110px,32vw,180px) 32px 0}
   .fan-slot{max-width:none}
-  .fan-l,.fan-c,.fan-r{transform:none}
-  .fan-c{order:1}
-  .fan-l{order:2}
-  .fan-r{order:3}
-  .wall-src{order:4}
+  .fan-l{transform:translateY(clamp(16px,5vw,28px)) rotate(-6deg)}
+  .fan-r{transform:translateY(clamp(16px,5vw,28px)) rotate(6deg)}
+  .fan-card{border-width:2px;border-radius:14px;padding:5px 5px 7px}
+  .fan-card .art{border-radius:9px}
+  .fan-card .price{font-size:.86rem;margin-top:6px}
+  .fan-card .nm{font-size:.72rem;line-height:1.25;margin-top:3px}
+  .fan-line{margin-top:4px;font-size:12px;line-height:1.3}
+  .chip{white-space:normal;font-size:11px;padding:2px 6px;margin-top:5px}
+  .wall-src{margin-top:calc(12px + clamp(16px,5vw,28px))}
 }
+@media (max-width:380px){.fan{gap:10px 4px}.fan-card{padding:4px}}
 .quick-links{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}
 .quick-links a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--ink);background:var(--surface);color:var(--ink);text-decoration:none;font:600 14px/1.2 var(--sans)}
 .finder-didyou{margin:8px 0 0;color:var(--ink);font:500 15px/1.3 var(--sans)}
@@ -400,7 +405,6 @@ footer a{color:var(--ink);text-decoration:underline;text-underline-offset:2px;mi
     <h2>Track your collection.</h2>
     <a class="go" href="/collection">Open Collection</a>
   </div>
-  <div class="shot"><div class="feed-preview"><p class="fp-k">Collection</p><p>Your cards and sealed products, tracked over time.</p></div></div>
 </section>
 <section class="home-feat" id="tool-heatmap">
   <div class="copy">
@@ -408,7 +412,6 @@ footer a{color:var(--ink);text-decoration:underline;text-underline-offset:2px;mi
     <h2>Sealed prices, month by month, in one grid.</h2>
     <a class="go" href="/heatmap">Open the heatmap</a>
   </div>
-  <div class="shot"><div class="feed-preview"><p class="fp-k">Heatmap</p><p>Sealed prices, month by month, in one grid.</p></div></div>
 </section>
 <section class="home-feat" id="tool-explore">
   <div class="copy">
@@ -416,7 +419,6 @@ footer a{color:var(--ink);text-decoration:underline;text-underline-offset:2px;mi
     <h2>Search the catalog by name, set or number.</h2>
     <a class="go" href="/explore">Explore the catalog</a>
   </div>
-  <div class="shot"><div class="feed-preview"><p class="fp-k">Explore</p><p>Search by name, set or number.</p></div></div>
 </section>
 <section class="home-feat" id="tool-feed">
   <div class="copy">
@@ -432,7 +434,6 @@ footer a{color:var(--ink);text-decoration:underline;text-underline-offset:2px;mi
     <h2>Dated pull rates for a pack or box, next to its price.</h2>
     <a class="go" href="/rip">Open Rip value</a>
   </div>
-  <div class="shot"><div class="feed-preview"><p class="fp-k">Rip value</p><p>Dated pull rates next to the price of a pack or box.</p></div></div>
 </section>
 <section class="home-feat" id="tool-pack">
   <div class="copy">
@@ -440,7 +441,6 @@ footer a{color:var(--ink);text-decoration:underline;text-underline-offset:2px;mi
     <h2>Estimates of packs opened per set.</h2>
     <a class="go" href="/pack-destruction">Open Pack Destruction</a>
   </div>
-  <div class="shot"><div class="feed-preview"><p class="fp-k">Pack Destruction</p><p>Each estimate is labelled as an estimate on its page.</p></div></div>
 </section>
 </div>
 <section class="home-discord" id="tool-discord">

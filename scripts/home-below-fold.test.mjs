@@ -18,7 +18,7 @@ t("the six tools, Discord and the email form are in that order",
     return index.indexOf(`id="${arr[i-1]}"`) < index.indexOf(`id="${id}"`);
   }));
 
-t("each tool has one heading, one benefit line, one preview and one button",
+t("each tool has one heading, one benefit line and one button, and only the Feed keeps its live read preview",
   tools.includes("Daily reads, published each morning.") &&
   tools.includes("Search the catalog by name, set or number.") &&
   tools.includes("Dated pull rates for a pack or box, next to its price.") &&
@@ -33,7 +33,9 @@ t("each tool has one heading, one benefit line, one preview and one button",
   tools.includes('href="/pack-destruction">Open Pack Destruction') &&
   tools.includes("Research preview") &&
   !tools.includes("/img/home/") &&
-  (tools.match(/class="feed-preview"/g) || []).length === 6 &&
+  (tools.match(/class="feed-preview"/g) || []).length === 1 &&
+  (tools.match(/<div class="shot">/g) || []).length === 1 &&
+  tools.includes('<div class="feed-preview" id="feed-preview">') &&
   !tools.includes("Make a post") &&
   !tools.includes("Grade Worth It") &&
   !tools.includes("Ask Em") &&

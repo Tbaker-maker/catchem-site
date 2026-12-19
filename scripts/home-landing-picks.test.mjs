@@ -76,7 +76,7 @@ t("fan copy has no banned contrast, no dash and no advice", !/unavailable|listin
 const twoHtml = renderFan(two, "2026-12-18");
 t("a two card fan still centres the leader with Em", twoHtml.includes('class="fan-slot fan-c em-home"') && twoHtml.includes('class="fan-slot fan-l"') && !twoHtml.includes("fan-r") && (twoHtml.match(/\/img\/em\/em-cutout-face\.png/g) || []).length === 1);
 const css = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-t("the fan CSS holds a 5 degree desktop fan and a full-width phone stack", /\.fan-l\{[^}]*rotate\(-5deg\)/.test(css) && /\.fan-r\{[^}]*rotate\(5deg\)/.test(css) && /@media \(max-width:759px\)\{[\s\S]*?\.fan-l,\.fan-c,\.fan-r\{transform:none\}/.test(css) && /@media \(min-width:1280px\)/.test(css) && /\.fan-line\{[^}]*font:600 13px/.test(css));
+t("the fan CSS holds a 5 degree desktop fan and a compact side-by-side phone fan", /\.fan-l\{[^}]*rotate\(-5deg\)/.test(css) && /\.fan-r\{[^}]*rotate\(5deg\)/.test(css) && /@media \(max-width:759px\)\{[\s\S]*?\.fan-r\{transform:translateY\([^;]*?\) rotate\(6deg\)\}/.test(css) && !/\.fan\{display:flex;flex-direction:column/.test(css) && /@media \(min-width:1280px\)/.test(css) && /\.fan-line\{[^}]*font:600 13px/.test(css));
 
 if (fail) process.exit(1);
 console.log("home-landing picks ok");
