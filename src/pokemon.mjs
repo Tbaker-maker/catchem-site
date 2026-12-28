@@ -460,9 +460,8 @@ export function tcgStoreUrl(card, cfg = AFF) {
 // "Find listings on eBay" (Tyler, Dec 9, 2026): no "Paid link" label on the
 // buttons, and the one quiet disclosure is SHOP_NOTE under them.
 export const SHOP_NOTE = "Catch'em may earn a small commission, at no extra cost to you.";
-// Kept as the old short line so existing imports still resolve. The disclaimer
-// now sits on the listings figure, not under Buy: "A listing is not a sale."
-export const LISTING_NOTE = "A listing is not a sale.";
+// Shop buttons do not print this line. An eBay listing is an asking price until a sale is on file.
+export const LISTING_NOTE = "An eBay listing is an asking price on the date shown.";
 export function storeLinksHtml(card, esc) {
   const tcg = tcgStoreUrl(card);
   const ebay = ebaySearchUrl(card);

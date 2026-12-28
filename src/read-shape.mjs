@@ -4,6 +4,7 @@
 
 import { splitReadHeadline } from "./display-name.mjs";
 import { pathwayLabel, pathwayLead, kindLabel } from "./read-pathway.mjs";
+import { readEvidence } from "./read-evidence.mjs";
 
 export const LEVELS = ["beginner", "novice", "advanced"];
 export const TEACH_LINE = "Want to learn this? Open Learning, one short lesson at a time, Teach me if you want more.";
@@ -239,6 +240,12 @@ function listingsOf(row, item) {
     const date = dayOf(t.to);
     if (n != null && date) return { n, date };
   }
+  const thin = row && row.thin;
+  if (thin && typeof thin === "object") {
+    const n = intOf(thin.listingsCounted);
+    const date = dayOf(thin.listingsDate);
+    if (n != null && date) return { n, date };
+  }
   const it = item && item.listings;
   if (it && typeof it === "object") {
     const n = intOf(it.n != null ? it.n : it.count);
@@ -256,10 +263,13 @@ function listingsOf(row, item) {
 // at least 5 comps, a median, and comp dates), dated by the last comp.
 function soldOf(row, item) {
   const s = row && row.sold;
-  if (s && typeof s === "object") {
-    const n = intOf(s.n != null ? s.n : s.count);
-    const date = dayOf(s.date || s.last || s.asOf);
-    if (n != null && date) return { n, date, median: money(s.median) };
+  if (s && typeof s === "object" && (s.n != null || s.median != null || s.first || s.last)) {
+    const n = intOf(s.n);
+    const last = dayOf(s.last);
+    const first = dayOf(s.first);
+    const median = money(s.median);
+    if (n != null && n > 0 && median && first && last) return { n, date: last, median };
+    return null;
   }
   const it = item && item.sold;
   if (!it || typeof it !== "object") return null;
@@ -327,7 +337,6 @@ function numbersFor(row) {
       const out = [`${range.n} cards`, `${range.low} to ${range.high}`];
       const when = spoken(row.asOf);
       if (when) out.push(`TCGplayer market, ${when}`);
-      else out.push("A percent is not shown on a price range across cards.");
       return out;
     }
     const from = money(row.fromPrice);
@@ -344,21 +353,41 @@ function numbersFor(row) {
     const a = spoken(row.startDate);
     const b = spoken(row.endDate || row.asOf);
     if (a && b) out.push(`${a} to ${b}`);
-    if (!out.length) out.push("A start price and an end price are not both on this read.");
     return lines(out);
   }
   if (type === "lesson") {
     const price = money(row.price);
-    const source = one(row.source) || "the source line is not on this read";
-    if (price) return [`${price}`, source, spoken(row.asOf) || "The price date is not on this read."];
-    return [`No price is on this lesson.`, source];
+    const source = one(row.source);
+    const when = spoken(row.asOf);
+    if (price) {
+      const out = [price];
+      if (source) out.push(source);
+      if (when) out.push(when);
+      return out;
+    }
+    return source ? [source] : [];
   }
   const price = money(row.price);
   if (price) {
     const when = spoken(row.priceAsOf || row.asOf);
-    return [when ? `${price} on ${when}` : price, one(row.source) || "The source is not on this read."];
+    const out = [when ? `${price} on ${when}` : price];
+    const source = one(row.source);
+    if (source) out.push(source);
+    return out;
   }
-  return ["A price figure is not on this read."];
+  return lines(datedLinePrices(row));
+}
+
+function datedLinePrices(row) {
+  const blobs = [];
+  const push = (value) => {
+    const text = one(value);
+    if (text && /\$\d/.test(text)) blobs.push(text.replace(/\.+$/, ""));
+  };
+  if (Array.isArray(row && row.lines)) for (const line of row.lines) push(line);
+  if (Array.isArray(row && row.lineCards)) for (const card of row.lineCards) push(card && card.text);
+  push(row && row.example);
+  return blobs;
 }
 
 function plainFor(row) {
@@ -388,14 +417,28 @@ function firstExample(row) {
   return "";
 }
 
+function publishedLayer(row, level) {
+  const plain = one(row && row.plain);
+  const meaning = one(row && row.meaning);
+  const teach = one(row && row.teach);
+  if (!plain && !meaning && !teach) return null;
+  if (level === "advanced") return lines([teach || meaning || plain]);
+  if (level === "novice") return lines([plain && meaning && plain !== meaning ? plain : (meaning || plain)]);
+  return lines([meaning || plain]);
+}
+
 function meaningFor(row, level, nums) {
+  const published = publishedLayer(row, level);
+  if (published && published.length) return published;
   const name = nameOf(row);
   const type = learningType(row);
-  const lead = nums[0] || "the figure above";
+  const lead = nums[0] || name;
   if (type === "market") {
     if (level === "beginner") return [`${name}: ${lead}.`];
     if (level === "novice") return [`${name}: ${lead}.`, nums[1] || "The up, down, and barely moved counts are the second line."];
-    return [`${name}: ${lead}.`, nums[2] || "Anything left out of those counts is named on the third line.", one(row.source) || "The source is on the read."];
+    const source = one(row.source);
+    const third = nums[2] || "Anything left out of those counts is named on the third line.";
+    return source ? [`${name}: ${lead}.`, third, source] : [`${name}: ${lead}.`, third];
   }
   if (type === "grading") {
     const g = gradingOf(row);
@@ -404,32 +447,46 @@ function meaningFor(row, level, nums) {
     if (g.pop != null) extra.push(`Pop ${g.pop}.`);
     if (g.fee) extra.push(`Fee ${g.fee}.`);
     if (g.breakEven) extra.push(`Break-even ${g.breakEven} before shipping and selling fees.`);
-    if (level === "beginner") return [`${name}: raw, PSA 9, and PSA 10 are the three prices.`];
-    if (level === "novice") return [extra[0] || "Gem rate, pop, and fee are not on this read, so they are left off.", g.source || "Graded and pop are shown only when a grade file is on the read."];
-    return lines([extra.join(" ") || "Gem rate, pop, and fee are not on this read.", g.source || "No grade source is on this read."]);
+    const prices = `${name}: raw, PSA 9, and PSA 10 are the three prices.`;
+    if (level === "beginner") return [prices];
+    if (level === "novice") {
+      const bits = [];
+      if (extra[0]) bits.push(extra[0]);
+      if (g.source) bits.push(g.source);
+      return bits.length ? bits : [prices];
+    }
+    const bits = [];
+    const body = extra.join(" ");
+    if (body) bits.push(body);
+    if (g.source) bits.push(g.source);
+    return bits.length ? lines(bits) : [prices];
   }
   if (type === "destruction") {
     const d = destructionOf(row);
-    const rate = d.rate == null ? "A grading rate was not captured, so none is shown." : `Grading rate ${d.rate} is a Catch'em estimate.`;
+    const rate = d.rate == null ? "" : `Grading rate ${d.rate} is a Catch'em estimate.`;
+    const count = `${d.graded} graded, ${d.pulled} pulled, ${d.packs} packs per pull.`;
     if (level === "beginner") return [`${name}: floor, average, and ceiling are the three prices.`];
-    if (level === "novice") return [`${d.graded} graded, ${d.pulled} pulled, ${d.packs} packs per pull.`, rate];
-    return [`${d.graded} graded, ${d.pulled} pulled, ${d.packs} packs per pull.`, rate, "Shown only because those inputs are on the read."];
+    if (level === "novice") return [count, rate].filter(Boolean);
+    return [count, rate, "Shown only because those inputs are on the read."].filter(Boolean);
   }
   if (type === "lesson") {
-    const source = one(row.source) || "A source is not on this read.";
     if (level === "beginner") return ["Prices come from the open market."];
+    const source = one(row.source);
+    if (!source) return ["Prices come from the open market."];
     if (level === "novice") return [`Prices on this read come from ${source}.`];
     return [`Prices on this read come from ${source}.`, "Nothing on this lesson was filled in to make the box look full."];
   }
   if (type === "move" && printingSpread(row)) {
-    const rule = row.countRule && typeof row.countRule === "object" ? countRuleLine(row.countRule) : "Cards under $2, or with no rarity label, are not in this count.";
-    if (level === "beginner") return [`${name}: ${lead} is a price range, not a percent move.`];
-    if (level === "novice") return [`${name}: ${nums[1] || lead}.`, "A percent across different cards is not a move, so it is left off."];
-    return [`${name}: ${nums[1] || lead}.`, "A percent across different cards is not a move, so it is left off.", rule];
+    const rule = row.countRule && typeof row.countRule === "object" ? countRuleLine(row.countRule) : "Cards under $2, or with no rarity label, stay out of this count.";
+    if (level === "beginner") return [`${name}: ${lead} is a price range across the cards on this read.`];
+    if (level === "novice") return [`${name}: ${nums[1] || lead}.`];
+    return lines([`${name}: ${nums[1] || lead}.`, rule]);
   }
-  if (level === "beginner") return [`${name}: ${lead}.`];
+  if (level === "beginner") return nums.length ? [`${name}: ${lead}.`] : [`${name}.`];
   if (level === "novice") return [`${name}: ${nums.join(" ")}`.trim() || `${name}.`];
-  return [`${name}: ${nums.join(" ")}`.trim(), one(row.source) || "The source is not on this read."];
+  const source = one(row.source);
+  const head = `${name}: ${nums.join(" ")}`.trim() || `${name}.`;
+  return source ? [head, source] : [head];
 }
 
 function countRuleLine(rule) {
@@ -455,10 +512,11 @@ function exampleFor(row, level) {
     return [example];
   }
   if (level === "novice") {
-    return [example, one(row.source) || "The source is not on this read."];
+    const source = one(row.source);
+    return source ? [example, source] : [example];
   }
   const rule = row && row.countRule ? countRuleLine(row.countRule) : "";
-  return lines([example, one(row.source) || "The source is not on this read.", rule]);
+  return lines([example, one(row.source), rule]);
 }
 
 // The public slug for /feed/r/<slug>: the slug the nightly stamps on the
@@ -637,10 +695,9 @@ export function readChartHtml(chart, row) {
 // remaining canonical numbers lines, then a two-column grid of
 // label-over-value cells (listings counted, eBay sold, source, as of).
 // Label over value, never space-between, so phone and desktop read
-// identically. Listings counted and eBay sold stay two separate
-// cells, always. A cell with no figure on the read or the item says
-// "Not on file", the member pages' phrasing; the sold cell follows
-// the item pages and is left off when no sold stats exist anywhere.
+// the same grid. Listings and eBay sold stay two separate cells. The listings
+// cell is left out when no dated count is on the read or the item.
+// The sold cell is left off when no complete sold block is on file.
 function numbersPanel(shape, row, item) {
   const source = one(row && row.source);
   const asOf = spoken(row && (row.asOf || row.priceAsOf || row.endDate));
@@ -678,7 +735,7 @@ function numbersPanel(shape, row, item) {
   const cells = [];
   const cell = (k, v) => `<div class="rs-cell"><span class="rs-cell-k">${esc(k)}</span><span class="rs-cell-v">${esc(v)}</span></div>`;
   const l = listingsOf(row, item);
-  cells.push(cell("Listings available", l ? `${l.n} on ${spoken(l.date)}` : "Not on file"));
+  if (l) cells.push(cell("Listings available", `${l.n} on ${spoken(l.date)}`));
   const s = soldOf(row, item);
   if (s) cells.push(cell("eBay sold", `${s.n} comps counted${s.median ? `, median ${s.median}` : ""}, ${spoken(s.date)}`));
   cells.push(cell("Source", source || "Not on file"));
@@ -948,7 +1005,9 @@ export function renderReadShape(row, ctx = {}) {
     return `<button type="button" data-level="${level}" aria-pressed="${level === "beginner" ? "true" : "false"}">${label}</button>`;
   }).join("");
   const signals = ctx.signalHtml ? `<div class="rs-signals">${ctx.signalHtml}</div>` : "";
-  return `<article id="read-shape" class="rs-shape" data-read-shape="1" data-level="beginner" data-id="${esc(base.id)}" data-sku="${esc(base.sku)}" data-name="${esc(base.name)}"><style>${SHAPE_CSS}</style><div class="rs-levels" role="group" aria-label="Level">${switches}</div>${pwHtml}<div class="rs-side">${face(base)}${numbersPanel(base, row, ctx.item)}${signals}</div><div class="rs-main"><p class="rs-plain"><span class="rs-k">In plain words:</span> ${esc(base.plain)}</p>${readChartHtml(row && row.chart, row)}${readStripHtml(row)}${depths}<div class="rs-path">${prev}${pos ? `<p class="rs-pos">${esc(pos)}</p>` : ""}${next}</div><div class="rs-save"><p>Save to your collection. A calm return in 1, 3, or 7 days.</p><button type="button" data-return="1">1 day</button><button type="button" data-return="3">3 days</button><button type="button" data-return="7">7 days</button><p data-save-note></p></div>${teach}${recalls}</div><script>${SHAPE_JS}</script></article>`;
+  const evidence = readEvidence(row || {});
+  const plainShown = evidence.plain || base.plain;
+  return `<article id="read-shape" class="rs-shape" data-read-shape="1" data-level="beginner" data-id="${esc(base.id)}" data-sku="${esc(base.sku)}" data-name="${esc(base.name)}"><style>${SHAPE_CSS}</style><div class="rs-levels" role="group" aria-label="Level">${switches}</div>${pwHtml}<div class="rs-side">${face(base)}${numbersPanel(base, row, ctx.item)}${signals}</div><div class="rs-main"><p class="rs-plain"><span class="rs-k">In plain words:</span> ${esc(plainShown)}</p>${readChartHtml(row && row.chart, row)}${readStripHtml(row)}${depths}<div class="rs-path">${prev}${pos ? `<p class="rs-pos">${esc(pos)}</p>` : ""}${next}</div><div class="rs-save"><p>Save to your collection. A calm return in 1, 3, or 7 days.</p><button type="button" data-return="1">1 day</button><button type="button" data-return="3">3 days</button><button type="button" data-return="7">7 days</button><p data-save-note></p></div>${teach}${recalls}</div><script>${SHAPE_JS}</script></article>`;
 }
 
 // The chip row on a feed card face: the pathway when the read carries
@@ -1017,7 +1076,7 @@ export function scoreRead(row, ctx = {}) {
   if (!html.includes('class="rs-face"') && !html.includes('class="rs-tile"') && !html.includes('class="em-guide"') && !html.includes('class="rs-dist"') && !html.includes('class="rs-movers"')) miss.push("image");
   if (!html.includes("In plain words:")) miss.push("plain");
   if (!html.includes("1 The numbers") || !html.includes("2 What this means") || !html.includes("3 The example")) miss.push("blocks");
-  if (shapes.some((s) => s.numbers.length > 3 || s.meaning.length > 3 || s.example.length > 3 || s.numbers.length < 1)) miss.push("lines");
+  if (shapes.some((s) => s.numbers.length > 3 || s.meaning.length > 3 || s.example.length > 3)) miss.push("lines");
   if (!html.includes(">Beginner<") || !html.includes(">Novice<") || !html.includes(">Advanced<") || !html.includes('data-level="beginner" aria-pressed="true"')) miss.push("levels");
   if (!textOf(html).includes(TEACH_LINE)) miss.push("teach");
   if (!shapes.every((s) => /\?$/.test(s.recall)) || new Set(shapes.map((s) => s.recall)).size !== 3) miss.push("recall");

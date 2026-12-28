@@ -140,8 +140,8 @@ const panelMove = {
 };
 const panelHtml = renderReadShape(panelMove, { rows });
 t("the panel lead shows the price large and the percent as a pill with its period", panelHtml.includes('class="rs-price">$11.00<') && panelHtml.includes('class="rs-pct up">Up 10% over 7 days<'));
-t("the panel is a label-over-value grid, never space-between rows", panelHtml.includes('class="rs-grid"') && panelHtml.includes('class="rs-cell-k">Listings available<') && !panelHtml.includes("rs-data-row"));
-t("listings available with no data anywhere says Not on file", panelHtml.includes('class="rs-cell-k">Listings available</span><span class="rs-cell-v">Not on file<'));
+t("the panel is a label-over-value grid, never space-between rows", panelHtml.includes('class="rs-grid"') && panelHtml.includes('class="rs-cell-k">Source<') && !panelHtml.includes("rs-data-row"));
+t("listings available with no dated count is left off", !panelHtml.includes('class="rs-cell-k">Listings available'));
 t("no sold cell when no sold stats exist anywhere", !panelHtml.includes("eBay sold"));
 const filledHtml = renderReadShape(panelMove, { rows, item: { listings: { n: 22, day: "2026-12-08" }, sold: { n: 9, median: 10.5, first: "2026-11-20", last: "2026-12-07" } } });
 t("listings available fills from the item data with its date", filledHtml.includes('class="rs-cell-k">Listings available</span><span class="rs-cell-v">22 on Dec 8, 2026<'));
