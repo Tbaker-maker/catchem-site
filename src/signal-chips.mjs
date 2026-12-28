@@ -131,6 +131,7 @@ export function signalMarkup(card, escape, opts) {
     if (!hit) return "All time on file";
     const mon = MONTHS[Number(hit[2]) - 1];
     if (!mon) return "All time on file";
+    if (opts && opts.surface === "read") return "Since " + mon + " " + Number(hit[3]);
     return "Since " + mon + " " + hit[1];
   }
   function cash(n) {
@@ -231,7 +232,9 @@ export function signalMarkup(card, escape, opts) {
       const days = Math.round(Number(price.days));
       const windowLabel = priceWindowLabel(price);
       const from = cash(price.from) && day(price.fromDate) ? "from " + cash(price.from) + ", " + day(price.fromDate) : "";
-      const src = String(price.source || "TCGplayer market") + ", " + day(price.asOf, true);
+      const askOnRead = opts && opts.surface === "read" && /eBay asks/i.test(String(price.source || ""));
+      const srcName = askOnRead ? "eBay asks" : String(price.source || "TCGplayer market");
+      const src = srcName + ", " + day(price.asOf, true);
       const said = dir === "flat" ? "flat" : dir + " " + Number(price.pct) + " percent";
       const pst = stageOf(price.stage);
       out.push(tile(

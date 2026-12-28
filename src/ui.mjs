@@ -250,13 +250,13 @@ export function shownRead(card) {
   line = line.replace(/^[,.\s]+/, "").trim();
   if (name && line && !line.includes(name) && !line.includes(String(name).split(" - ")[0].trim())) line = name + ": " + line;
   if (!line) return "";
-  line = listingsWording(line);
+  line = listingsWording(line, card);
   return line.charAt(0).toUpperCase() + line.slice(1);
 }
 
 export function soldSafeText(row, text) {
   const raw = isVolumeRow(row) || isShapeRow(row) ? String(text ?? "").trim() : withoutSoldClaim(text);
-  return listingsWording(raw);
+  return listingsWording(raw, row);
 }
 
 
@@ -1269,7 +1269,7 @@ export function renderSupply(doc, stamp, opts = {}) {
   const body = `<main id="main" tabindex="-1" class="wrap">
 <h1>Listing supply</h1>
 <p class="muted">${on ? "The read is on." : "This read is off until the rule is kept."} Updated ${esc(doc?.asOf || "")}.</p>
-<p>Counts are active eBay listings, not sales. Both exact nights have to be on file.</p>
+<p>Counts are active eBay listings on the nights shown. Both exact nights have to be on file.</p>
 <p>Nights on file: ${Number(doc?.nightCount) || 0}. Products: ${Number(doc?.products) || 0}. Products on ${esc(doc?.asOf || "the latest night")}: ${Number(doc?.productsOnLatest) || 0}.</p>
 <p>7 days: ${Number(w7.qualify) || 0} would qualify. Exact start ${w7.exactStart ? esc(w7.exactStart) : naChip()} is ${w7.exactStartOnFile ? "on file" : "not a night on file"}. Products with both of their own exact days: ${Number(w7.productsWithBothDays) || 0}.</p>
 <p>30 days: ${Number(w30.qualify) || 0} would qualify. Exact start ${w30.exactStart ? esc(w30.exactStart) : naChip()} is ${w30.exactStartOnFile ? "on file" : "not a night on file"}. Products with both of their own exact days: ${Number(w30.productsWithBothDays) || 0}.</p>
@@ -4827,7 +4827,7 @@ export function renderPackDestruction(stamp, opts = {}) {
 }
 
 export const DEFINITIONS = [
-  ["Listings counted", "The number of active eBay listings we counted for a product on the date shown. Each night we ask eBay for listings that match the product's category, condition and title rules, look at a sample of them, and scale the total by the share that matched. It is a count of listings for sale, not sales. The 7-day change on this line is the change in that count, not in price."],
+  ["Listings counted", "The number of active eBay listings we counted for a product on the date shown. Each night we ask eBay for listings that match the product's category, condition and title rules, look at a sample of them, and scale the total by the share that matched. It is a count of listings for sale. The 7-day change on this line is the change in that count, not in price."],
   ["High and low on file", "The highest and lowest TCGplayer market price in the days we have on file for that product, from the start date shown in the heading to the date shown. If the same price appears on several days, the low and the high are each dated the first day that price was reached."],
   ["Set index", "A line that shows how the priced cards or products of one set moved together. Singles and sealed products are never mixed in one index. The level on the chart is the index level on that day, not a price in dollars."],
   ["Chain-linked", "Each day's index level is the day before multiplied by that day's move across the products that have a price on both days. A product that joins or leaves does not cause a jump, and a day without a price is left as a gap."],
@@ -5476,7 +5476,7 @@ export function renderFeed(bundle, startId, stamp, opts = {}) {
     ...(row.why ? { why: scrubMethod(soldSafeText(row, row.why)) } : {}),
   })) : reads;
   const opened = page === "read" ? pool.find((row) => String(row.id) === String(startId)) : null;
-  const signalHead = opened ? signalRowHtml(opened, { href: "" }) : "";
+  const signalHead = opened ? signalRowHtml(opened, { href: "", surface: "read" }) : "";
   const shaped = page === "read" && opened ? renderReadShape(opened, { rows: pool, item: opts.itemData || null, signalHtml: signalHead }) : "";
   // One implementation per read page: when the shaped read renders, the
   // legacy sheet is not rendered at all (not even hidden). The sheet stays
@@ -6188,7 +6188,7 @@ function matterLines(card){
     wrong="";
   }else if(head || priceText){
     why="This read is product id "+sku+(asOf?", as of "+asOf:"")+(priceText?", latest price "+priceText:"")+".";
-    wrong="Wrong if the sentence names a different product than "+sku+". A listing is not a sale.";
+    wrong="Wrong if the sentence names a different product than "+sku+".";
   }
   if(!why||!wrong) return null;
   return {why:why, wrong:wrong};
@@ -6638,7 +6638,7 @@ function cardEl(card, facts){
   const headline=String(card.headline||"").trim();
   const pathText=String(card.path||"").trim();
   const sameSentence=isFact(card) && headline && headline===pathText ? headline : "";
-  const shown=listingsWording(sameSentence||line||headline||pathText);
+  const shown=listingsWording(sameSentence||line||headline||pathText, card);
   const run=printRunLine(card);
   const runHtml=run?'<p class="print-run">'+html(run)+' <a href="/rotation">Rotation and print runs</a>.</p>':"";
   const rawTitle=readTitle(card)||(isVolumeRow(card)||isShapeRow(card)?card.headline:withoutSoldClaim(card.headline))||"Read";

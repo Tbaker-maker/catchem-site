@@ -633,7 +633,7 @@ export function renderArticle(doc, { unsubscribe = "", manage = SITE + "/reads",
     if (doc.report) body.push(reportCard(doc.report, L));
     else body.push(card(`<p class="ce-ink" style="margin:0;font:600 16px/1.45 ${FONT};color:${C.ink}">${emptyFilterLine(doc.premiumRatio === "below" || doc.premiumRatio === "above")}</p>`));
     const footer = [
-      "Prices are TCGplayer market on the dates shown. Listings counted are eBay listings on the dates shown. A listing is not a sale.",
+      "Prices are TCGplayer market on the dates shown. Listings counted are eBay listings on the dates shown.",
       SHOP_NOTE,
       page ? "" : `You follow this read. <a href="${esc(manage)}" style="color:${C.soft}">Change what you follow</a>${unsubscribe ? ` or <a href="${esc(unsubscribe)}" style="color:${C.soft}">unsubscribe</a>` : ""}.`,
       AFFILIATION + " " + TCGPLAYER_ATTRIBUTION,
@@ -660,7 +660,7 @@ export function renderArticle(doc, { unsubscribe = "", manage = SITE + "/reads",
     if (doc.tiles.length) body.push(card(h2(doc.path === "default" ? "The whole group today" : doc.label + " today") + tilesHtml(doc.tiles) + para(`Price change over each item's latest 7 days on file, up to ${when}. Listings counted are the last two nights.`, ";font-size:13px")));
     if (doc.ups.length) body.push(card(h2("Also moving up") + doc.ups.map((i) => `<div id="move-${esc(i.id)}">${row(i, { deep: L === "deep" })}</div>`).join(""), "moving-up"));
     if (doc.downs.length) body.push(card(h2("Moving down") + doc.downs.map((i) => `<div id="move-${esc(i.id)}">${row(i, { deep: L === "deep" })}</div>`).join(""), "moving-down"));
-    if (doc.supply.length) body.push(card(h2("Listings counted") + para("Draining means fewer eBay listings counted than the night before. Stacking means more. A listing is not a sale.", ";margin-top:0;font-size:13px") + doc.supply.map(supplyRow).join(""), "supply"));
+    if (doc.supply.length) body.push(card(h2("Listings counted") + para("Draining means fewer eBay listings counted than the night before. Stacking means more.", ";margin-top:0;font-size:13px") + doc.supply.map(supplyRow).join(""), "supply"));
     if (doc.breadthHtml) body.push(doc.breadthHtml);
     if (doc.building?.length) body.push(buildingCard(doc.building));
     if (L === "deep" && doc.setCompare.length) body.push(card(h2("Set by set") + doc.setCompare.map((r) => `<p class="ce-dim" style="margin:0 0 8px;font:400 14px/1.4 ${FONT};color:${C.dim}"><b class="ce-ink" style="color:${C.ink}">${esc(r.set)}</b>: ${r.up} up, ${r.down} down, of ${r.n} in this read.</p>`).join(""), "sets"));
@@ -681,7 +681,7 @@ export function renderArticle(doc, { unsubscribe = "", manage = SITE + "/reads",
     body.push(`<tr><td style="padding:4px 10px 4px;text-align:center"><p class="ce-soft" style="margin:0;font:400 12px/1.5 ${FONT};color:${C.soft}">${esc(suggest.text)}</p><a href="${esc(suggest.href)}" class="ce-btn-light" style="display:inline-block;margin-top:6px;min-height:44px;line-height:44px;padding:0 18px;border-radius:999px;background:${C.card};border:1px solid ${C.line};color:${C.ink};font:600 14px/44px ${FONT};text-decoration:none">${esc(suggest.label)}</a></td></tr>`);
   }
   const footer = [
-    "Prices are TCGplayer market on the dates shown. Listings counted are eBay listings on the dates shown. A listing is not a sale.",
+    "Prices are TCGplayer market on the dates shown. Listings counted are eBay listings on the dates shown.",
     SHOP_NOTE,
     page ? "" : `You follow this read. <a href="${esc(manage)}" style="color:${C.soft}">Change what you follow</a>${unsubscribe ? ` or <a href="${esc(unsubscribe)}" style="color:${C.soft}">unsubscribe</a>` : ""}.`,
     AFFILIATION + " " + TCGPLAYER_ATTRIBUTION,

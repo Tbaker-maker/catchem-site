@@ -113,9 +113,22 @@ export function pinIds(rows, ids, n) {
   return { lead: lead, rest: rest };
 }
 
-export function listingsWording(text) {
+export function listingsWording(text, row) {
   let s = String(text ?? "");
   if (!s) return s;
+  // A complete eBay sold block on the row is real sold comps. The word sold stays.
+  // Any other sold word is a listing count and keeps today's swap. Self-contained
+  // so the client script, which copies this function by toString(), can run it.
+  const sold = row && row.sold;
+  const n = sold && sold.n != null ? Number(sold.n) : 0;
+  const median = sold && sold.median != null ? Number(sold.median) : 0;
+  const first = sold ? String(sold.first || "") : "";
+  const last = sold ? String(sold.last || "") : "";
+  const keepSold = !!(sold && typeof sold === "object"
+    && Number.isInteger(n) && n > 0
+    && median > 0
+    && /^\d{4}-\d{2}-\d{2}$/.test(first)
+    && /^\d{4}-\d{2}-\d{2}$/.test(last));
   const swaps = [
     [/No sold counts on file/g, "No listings counted on file"],
     [/No sold count is on file, so no volume read ships\./g, "No count is on file, so no volume read ships."],
@@ -132,8 +145,8 @@ export function listingsWording(text) {
     [/copies sold/gi, "listings counted"],
     [/copy sold/gi, "listing counted"],
     [/\bsales\b/gi, "listings counted"],
-    [/\bsold\b/gi, "listings counted"],
   ];
+  if (!keepSold) swaps.push([/\bsold\b/gi, "listings counted"]);
   for (let i = 0; i < swaps.length; i++) s = s.replace(swaps[i][0], swaps[i][1]);
   return alignFlatLabel(s);
 }
