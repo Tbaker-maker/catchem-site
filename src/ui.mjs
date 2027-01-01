@@ -1789,6 +1789,8 @@ window.cropCardEdge=function(img){
   try{
     var w=img.naturalWidth,h=img.naturalHeight;
     if(!w||!h||w<16||h<16) return;
+    var s=img.currentSrc||img.src||"";
+    if(!/^(data|blob):/i.test(s)&&!img.crossOrigin){try{if(new URL(s,location.href).origin!==location.origin) return;}catch(e){return;}}
     var c=document.createElement("canvas");
     c.width=w;c.height=h;
     var x=c.getContext("2d",{willReadFrequently:true});
