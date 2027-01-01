@@ -1,5 +1,6 @@
-// Phone hero: "prices." stays readable under the sticky header, and never paints over the wordmark.
-// The z-index lift on the highlight put "prices." on top of catch'em. This test fails on that lift.
+// Phone hero: the whole "prices." line stays below the sticky header, and never paints over the wordmark.
+// A z-index lift on the highlight put "prices." on top of catch'em. Letting the line slide under the header cuts it.
+// This test fails on both.
 import http from "node:http";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -48,6 +49,63 @@ if (!chromium || !exe) {
 const browser = await chromium.launch({ executablePath: exe, args: ["--no-sandbox"] });
 const ua = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1";
 
+async function measure(page) {
+  return page.evaluate(() => {
+    const name = (el) => {
+      if (!el) return "null";
+      const cls = String(el.className || "").split(/\s+/).filter(Boolean)[0] || "";
+      return el.tagName + (cls ? "." + cls : "");
+    };
+    const logo = document.querySelector(".logo");
+    const bar = document.querySelector(".site-bar").getBoundingClientRect();
+    const h1 = document.querySelector(".hero h1");
+    const hl = h1.querySelector(".hl");
+    const search = document.querySelector(".hero-search");
+    const fan = document.querySelector(".fan, #home-wall");
+    const lr = logo.getBoundingClientRect();
+    const hr = hl.getBoundingClientRect();
+    const wx = lr.left + lr.width / 2;
+    const wy = lr.top + lr.height / 2;
+    const word = name(document.elementsFromPoint(wx, wy)[0]);
+    const wordOk = word === "A.logo" || word.startsWith("SPAN.logo");
+    const onScreen = hr.bottom > 1 && hr.top < window.innerHeight;
+    const hlTop = Math.round(hr.top);
+    const barBottom = Math.round(bar.bottom);
+    const topOk = !onScreen || hlTop >= barBottom - 1;
+    const samples = [0.05, 0.25, 0.5, 0.75, 0.95].map((p) => {
+      const x = hr.left + hr.width / 2;
+      const y = hr.top + hr.height * p;
+      const inView = y >= 0 && y < window.innerHeight && x >= 0 && x < window.innerWidth;
+      const hit = inView ? name(document.elementsFromPoint(x, y)[0]) : "";
+      const ok = !inView || hit === "SPAN.hl" || hit === "H1" || hit.startsWith("H1.");
+      return { p, inView, hit, ok };
+    });
+    const sampleOk = samples.every((s) => s.ok);
+    const hlZ = getComputedStyle(hl).zIndex;
+    const barZ = Number(getComputedStyle(document.querySelector(".site-bar")).zIndex);
+    const hlAbove = hlZ !== "auto" && Number(hlZ) >= barZ;
+    return {
+      text: h1.textContent,
+      bg: getComputedStyle(hl).backgroundImage,
+      h1Pos: getComputedStyle(h1).position,
+      h1Size: getComputedStyle(h1).fontSize,
+      search: Boolean(search),
+      fan: Boolean(fan),
+      word,
+      wordOk,
+      onScreen,
+      topOk,
+      sampleOk,
+      samples,
+      hlAbove,
+      hlZ,
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      hlTop,
+      barBottom,
+    };
+  });
+}
+
 for (const width of [320, 390]) {
   const height = width === 320 ? 568 : 844;
   const page = await browser.newPage({
@@ -63,80 +121,48 @@ for (const width of [320, 390]) {
     document.fonts && document.fonts.ready,
     new Promise((resolve) => setTimeout(resolve, 2500)),
   ]));
-  const rest = await page.evaluate(() => {
-    const hl = document.querySelector(".hero h1 .hl");
-    const r = hl.getBoundingClientRect();
-    const x = r.left + r.width * 0.45;
-    const y = r.top + r.height * 0.45;
-    const name = (el) => {
-      if (!el) return "null";
-      const cls = String(el.className || "").split(/\s+/).filter(Boolean)[0] || "";
-      return el.tagName + (cls ? "." + cls : "");
-    };
-    const top = name(document.elementsFromPoint(x, y)[0]);
-    return {
-      text: document.querySelector(".hero h1").textContent,
-      bg: getComputedStyle(hl).backgroundImage,
-      top,
-      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    };
-  });
+  const rest = await measure(page);
   t(width + " heading is the full line and the yellow highlight is still there", rest.text === "The Pokédex of prices." && rest.bg.includes("255, 210, 63"));
-  t(width + " at the top of the page the word is the hit target", rest.top === "SPAN.hl" || rest.top === "H1");
+  t(width + " at the top of the page the word is the hit target", rest.samples[2].hit === "SPAN.hl" || rest.samples[2].hit === "H1");
   t(width + " does not scroll sideways", rest.overflow === 0);
+  t(width + " highlight has no z-index above the header", rest.hlAbove === false);
 
-  for (const scroll of [0, 40, 70, 100]) {
+  for (const scroll of [0, 40, 70, 100, 160]) {
     await page.evaluate((y) => window.scrollTo(0, y), scroll);
-    const hit = await page.evaluate(() => {
-      const logo = document.querySelector(".logo");
-      const bar = document.querySelector(".site-bar").getBoundingClientRect();
-      const hl = document.querySelector(".hero h1 .hl");
-      const lr = logo.getBoundingClientRect();
-      const hr = hl.getBoundingClientRect();
-      const name = (el) => {
-        if (!el) return "null";
-        const cls = String(el.className || "").split(/\s+/).filter(Boolean)[0] || "";
-        return el.tagName + (cls ? "." + cls : "");
-      };
-      const ix1 = Math.max(lr.left + 2, hr.left + 2);
-      const iy1 = Math.max(lr.top + 2, hr.top + 2);
-      const ix2 = Math.min(lr.right - 2, hr.right - 2);
-      const iy2 = Math.min(lr.bottom - 2, hr.bottom - 2);
-      const overlaps = ix2 - ix1 > 2 && iy2 - iy1 > 2;
-      const wx = overlaps ? (ix1 + ix2) / 2 : lr.left + lr.width * 0.32;
-      const wy = overlaps ? (iy1 + iy2) / 2 : lr.top + lr.height * 0.5;
-      const word = name(document.elementsFromPoint(wx, wy)[0]);
-      const wordOk = (word === "A.logo" || word.startsWith("SPAN.logo")) && word !== "SPAN.hl" && word !== "H1";
-      const visTop = Math.max(hr.top, bar.bottom + 1);
-      const visBot = hr.bottom - 1;
-      const visible = visBot - visTop > 2;
-      let prices = "";
-      let pricesOk = true;
-      if (visible) {
-        const px = Math.min(Math.max(hr.left + 6, hr.left + hr.width * 0.4), hr.right - 6);
-        const py = (visTop + visBot) / 2;
-        prices = name(document.elementsFromPoint(px, py)[0]);
-        pricesOk = prices === "SPAN.hl" || prices === "H1" || prices.startsWith("H1.");
-      }
-      return {
-        overlaps,
-        word,
-        wordOk,
-        visible,
-        prices,
-        pricesOk,
-        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-        hlTop: Math.round(hr.top),
-        barBottom: Math.round(bar.bottom),
-      };
-    });
+    const hit = await measure(page);
     t(width + " scroll " + scroll + " wordmark is the logo, not prices", hit.wordOk);
-    t(width + " scroll " + scroll + " visible prices below the header is the heading", hit.pricesOk);
+    const visibleBelow = hit.samples.filter((s) => s.inView && s.hit);
+    const pricesOk = visibleBelow.every((s) => s.ok);
+    t(width + " scroll " + scroll + " visible prices below the header is the heading", !hit.onScreen || pricesOk);
     t(width + " scroll " + scroll + " does not scroll sideways", hit.overflow === 0);
-    if (!hit.wordOk || !hit.pricesOk) console.log(width, scroll, hit);
-    if (scroll === 70) t(width + " scroll 70 the heading meets the header", hit.hlTop < hit.barBottom);
+    t(width + " scroll " + scroll + " prices stays below the header while on screen", hit.topOk);
+    t(width + " scroll " + scroll + " every on-screen point of prices is the heading", hit.sampleOk);
+    if (!hit.wordOk || !hit.topOk || !hit.sampleOk) console.log(width, scroll, JSON.stringify(hit));
   }
   t(width + " has no console errors", errors.length === 0);
+  await page.close();
+}
+
+{
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const errors = [];
+  page.on("pageerror", (err) => errors.push(String(err)));
+  await page.goto(base + "/", { waitUntil: "load" });
+  await page.evaluate(() => Promise.race([
+    document.fonts && document.fonts.ready,
+    new Promise((resolve) => setTimeout(resolve, 2500)),
+  ]));
+  for (const scroll of [0, 70]) {
+    await page.evaluate((y) => window.scrollTo(0, y), scroll);
+    const hit = await measure(page);
+    t("1280 scroll " + scroll + " heading, search and fan match the desktop page", hit.text === "The Pokédex of prices." && hit.search && hit.fan && hit.h1Pos === "static" && hit.h1Size === "64px");
+    t("1280 scroll " + scroll + " wordmark is the logo", hit.wordOk);
+    t("1280 scroll " + scroll + " prices is fully visible", hit.onScreen && hit.topOk && hit.sampleOk);
+    t("1280 scroll " + scroll + " highlight has no z-index above the header", hit.hlAbove === false);
+    t("1280 scroll " + scroll + " does not scroll sideways", hit.overflow === 0);
+    if (!hit.wordOk || !hit.topOk || !hit.sampleOk || hit.h1Pos !== "static") console.log(1280, scroll, JSON.stringify(hit));
+  }
+  t("1280 has no console errors", errors.length === 0);
   await page.close();
 }
 
